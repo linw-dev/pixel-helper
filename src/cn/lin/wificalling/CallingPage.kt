@@ -33,7 +33,8 @@ internal fun MainActivity.renderConfig() {
     header.addView(symbol(R.drawable.ic_phone, if (active) GREEN else WARN, if (active) TINT else WARN_TINT, 46))
     val labels = column()
     labels.addView(bold(voice.label("WLAN 语音可用", "WLAN 语音不可用", "WLAN 语音未确认"), 18))
-    labels.addView(text("IMS ${ims.label("已注册", "未注册")}  ·  $configReadTime", 13, MUTED), fill(top = 4))
+    val path = wfc.activeImsPath
+    labels.addView(text("IMS ${path ?: ims.label("已注册", "未注册")}  ·  $configReadTime", 13, MUTED), fill(top = 4))
     header.addView(labels, flex(start = 12))
     header.addView(iconButton(R.drawable.ic_refresh, "刷新通话状态", this::refresh))
     status.addView(header, fill(top = 4, bottom = 6))
@@ -42,7 +43,8 @@ internal fun MainActivity.renderConfig() {
         voice == true -> null
         enabled == false -> "WLAN 通话开关已关闭，开启后再检查注册状态。"
         support == false -> "手机侧 WLAN 支持已关闭。是否允许接入还取决于运营商。"
-        ims == true -> "IMS 可能通过蜂窝网络注册。可在下方诊断网关和拒呼记录。"
+        path != null -> "本次 IMS 通过 $path 注册。可在下方核对连接详情和历史错误。"
+        ims == true -> "系统未确认 IMS 注册路径。可在下方诊断网关和拒呼记录。"
         ims == false -> "IMS 还没有注册，请检查网络或运行通话诊断。"
         else -> "系统未提供完整状态，稍后可重新读取。"
     }

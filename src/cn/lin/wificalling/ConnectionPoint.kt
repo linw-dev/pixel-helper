@@ -46,7 +46,10 @@ internal class ConnectionPoint(
             val name = "SIM ${current.slot}"
             compare("$name 通话开关", previous.enabled, current.enabled)
             compare("$name IMS", previous.ims, current.ims)
+            if (previous.path != null && current.path != null)
+                compare("$name IMS 注册路径", previous.path, current.path)
             compare("$name WLAN 语音", previous.voice, current.voice)
+            compare("$name 跨卡语音", previous.cross, current.cross)
         }
     }
 
@@ -85,7 +88,9 @@ internal class ConnectionPoint(
             else -> {
                 appendLine("通话状态" + callsAt?.let { " · $it" }.orEmpty())
                 for (card in calls) {
-                    appendLine("SIM ${card.slot}  WLAN 通话 ${card.enabled ?: "未知"}  ·  IMS ${card.ims ?: "未知"}  ·  WLAN 语音 ${card.voice ?: "未知"}")
+                    val path = card.path?.let { "（$it）" }.orEmpty()
+                    appendLine("SIM ${card.slot}  WLAN 通话 ${card.enabled ?: "未知"}  ·  IMS ${card.ims ?: "未知"}$path")
+                    appendLine("WLAN 语音 ${card.voice ?: "未知"}  ·  跨卡语音 ${card.cross ?: "未知"}")
                 }
             }
         }
@@ -103,13 +108,17 @@ internal class VoicePoint(sub: JSONObject) {
     val slot = sub.optInt("slot") + 1
     val enabled: String?
     val ims: String?
+    val path: String?
     val voice: String?
+    val cross: String?
 
     init {
         val wfc = sub.optJSONObject("wfc")
         enabled = (wfc?.opt("enabled") as? Boolean).word("开启", "关闭")
         ims = (wfc?.opt("imsRegistered") as? Boolean).word("已注册", "未注册")
+        path = wfc?.activeImsPath
         voice = (wfc?.opt("iwlanVoiceAvailable") as? Boolean).word("可用", "不可用")
+        cross = (wfc?.opt("crossVoice") as? Boolean).word("可用", "不可用")
     }
 }
 

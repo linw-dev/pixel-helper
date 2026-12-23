@@ -12,6 +12,7 @@ object WfcDiagnosis {
         if (flag(wfc, "enabled") == false) return "WLAN 通话用户开关已关闭。"
         if (flag(child(sim, "config"), RootBridge.WFC_AVAILABLE) == false) return "手机侧 WLAN 支持配置已关闭。"
         if (flag(wfc, "iwlanVoiceAvailable") == null) return "本次未能确认 WLAN 语音状态。"
+        wfc?.activeImsPath?.let { return "IMS 通过 $it 注册，WLAN 语音暂不可用。" }
         if (flag(wfc, "imsRegistered") == true) return "IMS 已注册，WLAN 语音暂不可用。"
         return "WLAN 语音暂不可用，当前原因尚未确认。"
     }

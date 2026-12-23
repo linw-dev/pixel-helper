@@ -58,6 +58,11 @@ public final class WfcDiagnosisTest {
         contains(report, "若正在漫游");
         contains(report, "这些值本身不能证明当前失败由漫游策略造成");
         equal("IMS 已注册，WLAN 语音暂不可用。", WfcDiagnosis.summary(sim(true, true, true, false)));
+        JSONObject cellular = sim(true, true, true, false);
+        cellular.getJSONObject("wfc").put("technology", 3);
+        contains(WfcDiagnosis.summary(cellular), "5G NR");
+        cellular.getJSONObject("wfc").put("imsRegistered", false);
+        notContains(WfcDiagnosis.summary(cellular), "5G NR");
     }
 
     private static void partialLogsLimitsAndPrivacy() throws Exception {

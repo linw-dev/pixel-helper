@@ -68,12 +68,18 @@ internal object WatchBridge {
     }
 }
 
-internal fun technology(value: Int?) = when (value) {
-    -1 -> "未注册"
+// The registration flag and the MmTel path come from separate Android calls.
+// Only attribute a path to an active registration when both are known.
+internal val JSONObject.activeImsPath: String?
+    get() = if (opt("imsRegistered") == true) imsPath(measurement("technology")) else null
+
+private fun imsPath(value: Int?) = when (value) {
     0 -> "LTE"
     1 -> "WLAN"
     2 -> "跨卡"
     3 -> "5G NR"
     4 -> "3G"
-    else -> "未知"
+    else -> null
 }
+
+internal fun technology(value: Int?) = if (value == -1) "未注册" else imsPath(value) ?: "未知"

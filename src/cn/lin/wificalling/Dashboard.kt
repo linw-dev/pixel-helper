@@ -165,7 +165,7 @@ private fun MainActivity.simStatusRow(sub: JSONObject): LinearLayout {
         ellipsize = TextUtils.TruncateAt.END
     })
     val imsLabel = when (ims) {
-        true -> "IMS 已注册"
+        true -> wfc.activeImsPath?.let { "IMS · $it" } ?: "IMS 已注册"
         false -> "IMS 未注册"
         null -> "IMS 未读取"
     }
