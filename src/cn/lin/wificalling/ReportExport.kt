@@ -6,6 +6,8 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.os.PersistableBundle
 import android.net.Uri
+import android.view.Gravity
+import android.widget.ScrollView
 import android.widget.Toast
 import java.io.File
 import java.text.SimpleDateFormat
@@ -90,27 +92,63 @@ internal fun MainActivity.copyReport(title: String, report: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
 
+// Bound TextView layout and clipboard transactions. Prefer complete lines, even in large reports.
+private fun reportPages(report: String) = buildList {
+    val limit = 16_000
+    var start = 0
+    while (report.length - start > limit) {
+        var end = start + limit
+        val newline = report.lastIndexOf('\n', end - 1)
+        if (newline >= start) end = newline + 1
+        else if (report[end - 1].isHighSurrogate()) end--
+        add(report.substring(start, end))
+        start = end
+    }
+    add(report.substring(start))
+}
+
 internal fun MainActivity.reportPreview(report: String, title: String, prefix: String,
                                         format: ReportType = ReportType.TXT) {
     val body = column()
     val csv = format == ReportType.CSV
+    val pages = reportPages(report)
+    val paged = pages.size > 1
+    var index = 0
     val hint = when (format) {
         ReportType.CSV -> "baseline 为基准，current 为本次。时间是相对各自开始的毫秒数，未上报的值留空。仅导出筛选范围内的观测，省略 PCI 编号。"
         ReportType.JSON -> "预设文件包含自定义名称和草稿内容，分享前请核对。未包含 SIM 身份、恢复记录或当前设备设置。"
-        ReportType.TXT -> "文件只包含以下内容，分享前请核对。保存位置由系统文件选择器决定。"
+        ReportType.TXT -> "分享前请核对报告内容。保存位置由系统文件选择器决定。"
     }
     paragraph(body, hint)
     val controls = row()
-    if (format != ReportType.JSON) controls.addView(button(if (csv) "复制数据" else "复制摘要", false) {
-        copyReport(title, report)
-    }, flex())
+    if (format != ReportType.JSON) {
+        val copy = when { paged -> "复制本页"; csv -> "复制数据"; else -> "复制摘要" }
+        controls.addView(button(copy, false) { copyReport(title, pages[index]) }, flex())
+    }
     controls.addView(button("导出 ${format.name}", true) { exportText(report, prefix, format) }, flex(start = if (format == ReportType.JSON) 0 else 10))
     body.addView(controls, fill(top = 6, bottom = 10))
     separator(body)
-    val preview = if (format == ReportType.JSON && report.length > 16_000) {
-        paragraph(body, "此处仅预览前 16,000 个字符，文件会导出所选的全部预设。", WARN)
-        report.take(16_000) + "…"
-    } else report
-    body.addView(if (csv) mono(preview, 13, INK) else text(preview, 14, INK), fill(top = 6))
+    val preview = if (csv) mono(pages.first(), 13, INK) else text(pages.first(), 14, INK)
+    if (!paged) body.addView(preview, fill(top = 6))
+    else {
+        paragraph(body, "内容较长，已分页显示。导出文件包含所有页。", WARN)
+        val top = row()
+        val bottom = row()
+        body.addView(top, fill(4, 6))
+        body.addView(preview, fill(top = 6))
+        body.addView(bottom, fill(8))
+        fun show(page: Int) {
+            index = page
+            preview.text = pages[page]
+            for (nav in listOf(top, bottom)) {
+                nav.removeAllViews()
+                nav.addView(button("上一页", false) { show(page - 1) }.apply { isEnabled = page > 0 }, flex())
+                nav.addView(bold("${page + 1} / ${pages.size}", 14).apply { gravity = Gravity.CENTER }, flex())
+                nav.addView(button("下一页", false) { show(page + 1) }.apply { isEnabled = page < pages.lastIndex }, flex())
+            }
+            (body.parent as? ScrollView)?.scrollTo(0, 0)
+        }
+        show(0)
+    }
     showPanel(title, body)
 }
