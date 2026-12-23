@@ -57,6 +57,9 @@ public final class WatchLogTest {
 
     private static void networkOnly() throws Exception {
         WatchConfig config = new WatchConfig(1700000000000L, WatchConfig.NETWORK_ONLY, 5,5,false,false);
+        // On Android a reading scheduled for 295 s arrived at 295.335 s. Keep the 300 s end.
+        if (config.nextDelay(5006L)!=4994L || config.nextDelay(21150L)!=3850L || config.nextDelay(295335L)!=4665L)
+            throw new AssertionError("Late sampling must not shift the next tick or replay missed ticks");
         WatchLog log = new WatchLog(WatchConfig.Companion.parse(config.json()));
         Object[][] samples = {
             {0,"无默认网络","OFFLINE"}, {5,"Wi-Fi","PORTAL"}, {10,"Wi-Fi","VALID"},

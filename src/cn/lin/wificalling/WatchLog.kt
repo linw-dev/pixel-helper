@@ -171,6 +171,13 @@ internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, 
     val label get() = if (networkOnly) "本机网络" else "SIM ${slot + 1}"
     fun continuous(millis: Long) = millis in 1L..(interval * 2500L)
 
+    // Stay on the original time grid. Skip missed ticks after sleep or a slow read.
+    fun nextDelay(elapsed: Long): Long {
+        val period = interval * 1000L
+        val next = (elapsed / period + 1) * period
+        return (minOf(next, minutes * 60_000L) - elapsed).coerceAtLeast(500)
+    }
+
     fun json() = JSONObject().put("at", at).put("slot", slot).put("interval", interval)
         .put("minutes", minutes).put("radio", radio).put("grid", grid)
 

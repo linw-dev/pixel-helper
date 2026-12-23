@@ -156,8 +156,7 @@ class WatchService : Service() {
                     getSystemService(NotificationManager::class.java).notify(ID, notice(summary))
                 }
                 updates?.invoke()
-                val next = minOf(begin + config.interval * 1000L, deadline)
-                main.postDelayed(poll, (next - SystemClock.elapsedRealtime()).coerceAtLeast(500))
+                main.postDelayed(poll, config.nextDelay(SystemClock.elapsedRealtime() - started))
             }
         }
     }
