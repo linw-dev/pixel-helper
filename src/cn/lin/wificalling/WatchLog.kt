@@ -7,7 +7,9 @@ internal data class Observation(
     val rat: String, val band: String?, val channel: Int?, val alias: Int?,
     val rsrp: Int?, val rsrq: Int?, val sinr: Int?
 ) {
-    val label get() = listOfNotNull(band ?: rat, channel?.toString(), alias?.let { "小区 $it" }).joinToString(" · ")
+    val bandConflict = CellRadioInfo.conflictingRange(rat, band?.drop(1)?.toIntOrNull(), channel) != null
+    val label get() = listOfNotNull(band ?: rat, channel?.toString(), alias?.let { "小区 $it" },
+        if (bandConflict) "频点待核对" else null).joinToString(" · ")
 }
 
 internal data class GridPoint(val east: Int, val north: Int)
@@ -100,6 +102,9 @@ internal class WatchLog(val config: WatchConfig) {
     val multiple = WatchDuration()
     val bands = mutableMapOf<String, Long>()
     val combinations = mutableMapOf<String, Int>()
+    private var conflicts = 0
+    val bandNotice get() = if (conflicts == 0) null else
+        "$conflicts 条主服务观测的频点超出所报频段的下行范围。保留原始读数，未将其计入频段驻留。"
     var handovers = 0
     var unknownGap = 0L
     val duration get() = points.lastOrNull()?.elapsed ?: 0L
@@ -108,6 +113,7 @@ internal class WatchLog(val config: WatchConfig) {
     fun add(next: WatchPoint) {
         val last = latest
         points.add(next)
+        conflicts += next.cells.count { it.bandConflict }
         if (next.combination != null && (next.carriers ?: 0) > 1) {
             combinations[next.combination] = (combinations[next.combination] ?: 0) + 1
         }
@@ -131,7 +137,7 @@ internal class WatchLog(val config: WatchConfig) {
         if (last.wifi != next.wifi || last.cross != next.cross) change += next.capabilities
         for (old in last.cells) {
             val cell = next.cells.singleOrNull { it.rat == old.rat } ?: continue
-            if (old.band != null) bands[old.band] = bands.getOrDefault(old.band, 0L) + dt
+            if (old.band != null && !old.bandConflict) bands[old.band] = bands.getOrDefault(old.band, 0L) + dt
             val newIdentity = old.alias != null && cell.alias != null && old.alias != cell.alias
             val newChannel = old.channel != null && cell.channel != null && old.channel != cell.channel
             if (newIdentity || newChannel) {
@@ -177,6 +183,7 @@ internal class WatchLog(val config: WatchConfig) {
         if (config.radio) {
             appendLine("多载波  ${multiple.label} · 可统计 ${span(multiple.known)}")
             appendLine("同制式主小区变化 $handovers 次")
+            bandNotice?.let { appendLine(it) }
             for ((key, value) in bands.toList().sortedByDescending { it.second }) appendLine("$key  ${span(value)}")
             for ((key, count) in combinations.toList().sortedByDescending { it.second }) appendLine("$key  $count 次")
         }

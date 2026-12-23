@@ -231,6 +231,10 @@ private fun MainActivity.addRadioActions(panel: LinearLayout, item: JSONObject, 
     val channel = item.measurement("channel")
     val bandText = if (carrier) item.measurement("band")?.toString().orEmpty() else cellBands(item)
     separator(panel)
+    CellRadioInfo.conflictingRange(rat, bandText.toIntOrNull(), channel)?.let { range ->
+        val band = if (rat == "LTE") "B$bandText" else "n$bandText"
+        paragraph(panel, "系统上报的 ${cellChannelLabel(item)} $channel 超出 $band 的下行范围 ${range.first}–${range.last}。请先核对，勿直接用于配置。", WARN)
+    }
     if (channel != null) {
         val khz = if (rat == "LTE") RadioSpectrum.lte(channel)?.frequency(channel) else RadioSpectrum.nrFrequency(channel)
         listRow(panel, R.drawable.ic_calculator, "频点查询", khz?.let { "${RadioSpectrum.formatMhz(it)} MHz" } ?: "") {

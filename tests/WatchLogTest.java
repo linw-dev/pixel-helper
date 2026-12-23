@@ -40,7 +40,24 @@ public final class WatchLogTest {
         if (first.length()!=1 || first.toString().contains("pci") ||
             WatchBridge.INSTANCE.primary(cells,11000,timestamps).length()!=0) throw new AssertionError("Cached or identifying measurement");
         interruptedRuns();
+        inconsistentBand();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
+    }
+
+    private static void inconsistentBand() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(1700000000000L,0,15,30,true,false));
+        // Android 16 AOSP reports n41 with NR-ARFCN 9000 (45 MHz). Keep the reading for inspection.
+        JSONObject row = new JSONObject("{radio:[{rat:'NR',band:'n41',channel:9000,rsrp:-83}]}");
+        log.add(new WatchPoint(row.put("ms",0)));
+        row.getJSONArray("radio").getJSONObject(0).put("channel",520000);
+        log.add(new WatchPoint(row.put("ms",15000)));
+        log.add(new WatchPoint(row.put("ms",30000)));
+        if (log.getBands().get("n41")!=15000 || log.getBandNotice()==null || !log.csv().contains(",n41,9000,"))
+            throw new AssertionError("Contradictory evidence must remain visible without inflating band dwell");
+        if (CellRadioInfo.conflictingRange("NR",78,640000)!=null ||
+            CellRadioInfo.conflictingRange("NR",999,640000)!=null ||
+            CellRadioInfo.conflictingRange("LTE",3,600)==null)
+            throw new AssertionError("Only flag a conflict for a known range");
     }
 
     private static void interruptedRuns() throws Exception {

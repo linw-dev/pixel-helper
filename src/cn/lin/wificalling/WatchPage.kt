@@ -315,6 +315,7 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
 private fun MainActivity.radioSummary(body: LinearLayout, log: WatchLog) {
     heading(body, "实际主服务频段")
     value(body, "同制式主小区变化", "${log.handovers} 次")
+    log.bandNotice?.let { paragraph(body, it, WARN) }
     for ((key, ms) in log.bands.toList().sortedByDescending { it.second }) {
         val total = log.bands.filterKeys { it.first() == key.first() }.values.sum()
         value(body, key, percentage(ms, total))

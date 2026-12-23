@@ -21,6 +21,13 @@ object CellRadioInfo {
         return RadioSpectrum.lte(channel)?.number?.takeUnless { it == 29 }
     }
 
+    /** Only flag a contradiction with a single known downlink band. Never infer a replacement. */
+    @JvmStatic fun conflictingRange(rat: String, band: Int?, channel: Int?): IntRange? {
+        if (band == null || channel == null || rat != "LTE" && rat != "NR") return null
+        val range = RadioSpectrum.downlink(rat == "LTE", band)?.channels ?: return null
+        return range.takeUnless { channel in it }
+    }
+
     /** Returns -1 if unavailable/unsupported, otherwise 0 (very weak) through 4 (excellent). */
     @JvmStatic fun strengthLevel(rat: String?, rsrp: Int?): Int = when (rat) {
         "LTE" -> level(rsrp, -140, -44, LTE_RSRP)
