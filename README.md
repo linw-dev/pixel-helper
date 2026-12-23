@@ -1,23 +1,30 @@
 # Pixel Helper · Pixel 助手
 
-[中文说明](README.zh-CN.md) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build) · [Validation notes](docs/validation.md)
+[中文说明](README.zh-CN.md) · [Try the replay](https://linw-dev.github.io/pixel-helper/replay.html) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build) · [Releases](https://github.com/linw-dev/pixel-helper/releases)
 
-**Why is a call still going over cellular when Wi-Fi Calling is on?** Pixel Helper shows the switch, the IMS registration path and the current Wi-Fi voice capability side by side for each SIM. Record a session to see when those signals changed as the phone moved between networks.
+**Wi-Fi is back. Is Wi-Fi Calling ready?** Pixel Helper shows each SIM’s Wi-Fi Calling switch, IMS registration path and current Wi-Fi voice capability. Replay a recording to see how these changed as the phone moved between networks.
 
-**4.0.0 · Android 13+ · Chinese interface**. This independent project is distributed as source. [Build a local APK](#build) to try it.
+**4.1.0 preview · Android 13+ · Chinese app · English and Chinese web viewer**. This independent project is distributed as source. [Build a local APK](#build) or explore the example in your browser.
+
+## A 15-second delay
+
+[Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
+
+- **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history.
+- **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. For your own recording, choose **Open local CSV**, select the original sample interval and pick the per-sample CSV from **长期采集**. The viewer processes the file in the tab without uploading it.
 
 ## Screenshots
 
-| Dual SIM | Session replay | Signal coverage | Local checks |
+| Dual SIM | By default network | Session replay | Signal coverage |
 | :---: | :---: | :---: | :---: |
-| ![IMS and Wi-Fi Calling status for each SIM](docs/screens/demo-home-4.png) | ![Timeline of IMS and network changes](docs/screens/demo-replay-b.png) | ![Mean signal strength by grid cell](docs/screens/demo-map-4.png) | ![Local WebRTC candidate check](docs/screens/health-local-done-4.png) |
+| ![IMS and Wi-Fi Calling status for each SIM](docs/screens/demo-home-4.png) | ![Wi-Fi versus mobile registration paths](docs/screens/sample-networks-4.1.png) | ![Wi-Fi returns while IMS is still on LTE](docs/screens/sample-replay-4.1.png) | ![Mean signal strength by grid cell](docs/screens/sample-coverage-4.1.png) |
 
-The screenshots use sample data. Open [docs/index.html](docs/index.html) locally for the full illustrated guide in Chinese.
+Screenshots use sample data. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
 
 ## What you can check
 
 - **Wi-Fi Calling (VoWiFi).** Compare both SIMs and check whether IMS registered over cellular or Wi-Fi. The [diagnostic report](src/cn/lin/wificalling/WfcDiagnosis.kt) separates current observations from earlier gateway and call errors.
-- **Signal history.** Compare two samples at the same spot, inspect LTE and 5G channel changes, or record up to eight hours. The [timeline](src/cn/lin/wificalling/WatchLog.kt) excludes long sampling gaps from availability figures. The optional grid shows where readings were taken.
+- **Signal history.** Compare two samples at the same spot or record up to eight hours. The [timeline](src/cn/lin/wificalling/WatchLog.kt) separates unknown time from outages. You can jump to the longest loss of IMS registration. Channels outside the reported band’s known downlink range stay visible and are excluded from time spent on that band.
 - **Network privacy.** Inspect local WebRTC candidates, then choose whether to run external DNS, HTTPS and STUN probes. Compare the results before and after switching networks.
 - **Configuration and recovery.** Preview Wi-Fi Calling settings, review APN changes, control Wi-Fi IPv6 and set up NetProxy rules. Review saved values before restoring them.
 
@@ -48,7 +55,7 @@ cd pixel-helper
 ./build.sh
 ```
 
-The script signs and verifies `build/pixel-helper-4.0.0.apk`. It generates a local debug key under `.signing/` by default. Keep it private and reuse it for updates. An APK signed with a different key cannot directly update an existing installation.
+The script signs and verifies `build/pixel-helper-4.1.0.apk`. It generates a local debug key under `.signing/` by default. Keep it private and reuse it for updates. An APK signed with a different key cannot directly update an existing installation.
 
 ### Focused tests
 

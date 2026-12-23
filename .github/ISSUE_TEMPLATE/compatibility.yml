@@ -13,7 +13,7 @@ body:
       description: |
         App version, model, Android version and access method. Add the baseband version only if relevant.
         应用版本、机型、Android 版本与授权方式。仅在涉及基带时补充固件版本。
-      placeholder: Pixel Helper 4.0.0 · Pixel 9 Pro · Android 16 · No root
+      placeholder: Pixel Helper 4.1.0 · Pixel 9 Pro · Android 16 · No root
     validations:
       required: true
   - type: textarea

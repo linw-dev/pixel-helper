@@ -1,18 +1,25 @@
 # Pixel 助手 · Pixel Helper
 
-[English](README.md) · [界面预览](#界面预览) · [设备与权限](#设备与权限) · [从源码构建](#从源码构建) · [验证记录](docs/validation.md)
+[English](README.md) · [在线体验](https://linw-dev.github.io/pixel-helper/replay.html) · [界面预览](#界面预览) · [设备与权限](#设备与权限) · [从源码构建](#从源码构建) · [版本发布](https://github.com/linw-dev/pixel-helper/releases)
 
 打开了 Wi-Fi 通话，为什么还是走蜂窝网络？Pixel 助手把每张 SIM 的用户开关、IMS 注册路径和当前 WLAN 语音能力分开显示，还能回放信号变化，查看通话能力在哪一次网络切换前后发生了变化。
 
-**4.0.0 · Android 13 及以上 · 中文界面**。这是一个独立的非官方项目。当前公开的是源码，安装包请在本地构建。
+**4.1.0 预览版 · Android 13 及以上 · 中文应用 · 中英双语网页回放**。这是一个独立的非官方项目。当前公开的是源码，安装包请在本地构建。
+
+## 示例中的 15 秒延迟
+
+[打开交互回放](https://linw-dev.github.io/pixel-helper/replay.html)，从 **08:05:00** 看起。手机已经连回 Wi-Fi，IMS 仍通过 LTE 注册。点「下一处」，15 秒后 IMS 切回 WLAN，语音也变为可用。这段模拟记录里，全程 WLAN 语音可用率为 **63.9%**，单看默认网络为 Wi-Fi 的时段则是 **95.8%**。两项都扣除了 1 分钟的采集空档。
+
+- **在手机上看**　搜索「采集示例」，无需 Root、SIM 或定位权限。示例不写入历史记录。
+- **回看自己的记录**　在「长期采集 → 导出采集结果」选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html)，点「打开本机 CSV」，按当时的采集间隔选 5、15、30 或 60 秒。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
 
 ## 界面预览
 
-| 双卡通话状态 | 采集时间轴 | 信号覆盖网格 | 本机网络体检 |
+| 双卡通话状态 | 按默认网络对照 | 采集时间轴 | 信号覆盖网格 |
 | :---: | :---: | :---: | :---: |
-| ![双卡 IMS 与 WLAN 语音](docs/screens/demo-home-4.png) | ![回看 IMS 和网络变化](docs/screens/demo-replay-b.png) | ![按相对网格查看平均信号强度](docs/screens/demo-map-4.png) | ![本机 WebRTC 候选检查](docs/screens/health-local-done-4.png) |
+| ![双卡 IMS 与 WLAN 语音](docs/screens/demo-home-4.png) | ![分别查看 Wi-Fi 和移动网络时段的注册路径](docs/screens/sample-networks-4.1.png) | ![连回 Wi-Fi 后 IMS 暂时仍走 LTE](docs/screens/sample-replay-4.1.png) | ![按相对网格查看平均信号强度](docs/screens/sample-coverage-4.1.png) |
 
-截图使用演示数据。下载源码后，在浏览器打开 [docs/index.html](docs/index.html) 可离线查看完整图文导览。
+截图使用演示数据。可查看[图文指南](https://linw-dev.github.io/pixel-helper/)和[验证记录](docs/validation.md)，下载源码后也能离线打开 [docs/index.html](docs/index.html)。
 
 ## 设备与权限
 
@@ -27,9 +34,9 @@
 
 > **先查看，再决定是否修改。** 4.0 的真机验证仅限只读，主要功能在模拟器上检查。修改 APN、通话策略或基带可能中断双卡连接。先在「设置 → 设备与权限」核对支持情况，在「修改与恢复」核对备份。卸载或清除数据前，请先恢复要撤销的设置，并将 Wi-Fi IPv6 切回「跟随系统」。
 
-## 从 3.0 升级
+## 从 3.0 或 4.0 升级
 
-4.0.0 版本号为 40000，沿用 Kotlin 2.x 和 3.0 的包名 `cn.lin.wificalling.kotlin`。覆盖升级需要沿用原签名，请在通话结束后更新。自行构建的 APK 默认使用新签名，不能直接覆盖不同签名的旧安装。卸载或清除数据会丢失原值备份和操作记录。早期 Java 版包名不同，数据独立。
+4.1.0 版本号为 40100，沿用 Kotlin 2.x、3.0 和 4.0 的包名 `cn.lin.wificalling.kotlin`。覆盖升级需要沿用原签名，请在通话结束后更新。自行构建的 APK 默认使用新签名，不能直接覆盖不同签名的旧安装。卸载或清除数据会丢失原值备份和操作记录。早期 Java 版包名不同，数据独立。
 
 - **第一次打开**　先看首页 Wi-Fi IPv6 的控制方式和网卡读回。更新时，已开启的 IPv6 后台服务会尝试重新启动，网卡可能短暂恢复原值。「配置保留与恢复」和 IPv6 控制分开管理。
 - **找到新功能**　在「设置 → 网络与隐私」打开网络体检、NetProxy 控制、应用网络、Tailscale 出口、网络场景和网络操作记录。新默认快捷入口为网络体检、代理控制、场景和频点查询。已自定义的首页保留原选择。长按可替换，也可在「常用工具 → 全部」按名称搜索。
@@ -64,6 +71,7 @@ Wi-Fi IPv6、NetProxy 管理、执行网络场景和长期采集需要直接 Roo
 ## 采集、设备与备份
 
 - **长期采集**　在「设置 → 采集与配置」选择 SIM、时长和间隔。支持 5 分钟、30 分钟、2 小时或 8 小时，间隔为 5、15、30 或 60 秒。查看 IMS 注册、WLAN 和跨卡语音可用率，点按时间轴回看状态变化。在线率按有效时长计算，超过 2.5 倍间隔的空档不计。未持有唤醒锁，休眠时可能有空档。
+- **看懂变化**　点「按网络对照」分开查看 Wi-Fi、移动网络和 VPN 时段。点最长未注册或不可用记录可定位到起点。灰色区间代表读数缺失。频点超出已知下行范围时保留原始读数，并从对应频段驻留时长中排除。长报告可分页预览，复制仅含当前页，导出文件包含所有页。
 - **信号和覆盖**　可选匿名主服务小区、LTE 与 NR 驻留、载波组合和约 60 米的相对网格。网格表示采样位置，无法定位基站。只保留最近 8 次，可逐次删除。TXT 和 CSV 省略位置、网格、真实小区 ID、PCI 及订阅标识。时间和频点仍可能透露位置。
 - **设备维护**　可比较一段时间内的净电量变化，查看系统或内核返回的电池、循环和容量读数。充电阈值只读。保存 OTA 基准可比较系统、补丁和基带变化，无法回退系统。
 - **加密备份**　可选备份无线电预设和网络场景。文件可能含 Wi-Fi 名称、组名和节点标签，不含代理凭据、SIM 数据、权限、采集记录或设备原值。口令由用户保管，遗忘后无法恢复。先解密预览，再按类别确认导入。同名场景及同类同名预设跳过，不会自动应用。普通预设 JSON 是明文。
@@ -101,7 +109,7 @@ cd pixel-helper
 ./build.sh
 ```
 
-构建产物为 `build/pixel-helper-4.0.0.apk`。脚本使用 SDK 自带的 R8 和 [tools/release.pro](tools/release.pro)，默认在 `.signing/` 生成本地调试密钥并验证 APK 签名。请保留密钥供后续本机升级使用，勿公开。也可以用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。
+构建产物为 `build/pixel-helper-4.1.0.apk`。脚本使用 SDK 自带的 R8 和 [tools/release.pro](tools/release.pro)，默认在 `.signing/` 生成本地调试密钥并验证 APK 签名。请保留密钥供后续本机升级使用，勿公开。也可以用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。
 
 定向检查另需 [Android 兼容的 org.json JAR](https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar)。如未放在 [test.sh](test.sh) 默认的 Maven 缓存目录，将 `JSON_JAR` 指向下载的文件。完成构建后运行：
 

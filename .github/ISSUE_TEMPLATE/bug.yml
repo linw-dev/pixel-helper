@@ -14,7 +14,7 @@ body:
       description: |
         App version, phone model, Android version and access method. For build issues, list the OS, JDK and SDK instead.
         可在「设置 → 设备与权限 → 问题反馈」预览并复制，或手动填写。构建问题请填写电脑系统、JDK 和 SDK 版本。
-      placeholder: Pixel Helper 4.0.0 · Pixel 9 Pro · Android 16 · Shizuku Shell
+      placeholder: Pixel Helper 4.1.0 · Pixel 9 Pro · Android 16 · Shizuku Shell
     validations:
       required: true
   - type: textarea
