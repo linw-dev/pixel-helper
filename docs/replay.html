@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Pixel Helper · GPL-3.0-only · https://github.com/linw-dev/pixel-helper/blob/main/LICENSE -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -34,6 +35,8 @@ nav button { border:1px solid var(--line); color:var(--ink); padding:8px 14px; b
 .intro { padding:30px 0 26px; gap:24px }
 h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em }
 .intro p { color:var(--muted); max-width:730px; margin-top:10px; text-wrap:pretty }
+.files { flex:none; display:grid; gap:9px; justify-items:center }
+#download { font-size:13px }
 .open { flex:none; justify-content:center; gap:9px; background:var(--teal); color:var(--surface); padding:12px 20px; font-weight:650; border-radius:25px }
 .open:hover { filter:brightness(1.1) }
 #totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:21px 0; border-radius:22px; color:white;
@@ -102,6 +105,7 @@ dialog .actions { margin-bottom:18px }
 @media(max-width:820px) {
   .panels { grid-template-columns:1fr }
   .intro { align-items:flex-start; flex-direction:column; gap:16px; padding:23px 0 }
+  .files { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
   footer { flex-wrap:wrap }
 }
 @media(max-width:560px) {
@@ -147,11 +151,14 @@ dialog .actions { margin-bottom:18px }
       <h1 id="heading"></h1>
       <p id="story"></p>
     </div>
-    <button class="open" id="open">
-      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16h14V6H9L7 4H3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/></svg>
-      <span data-en="Open local CSV">打开本机 CSV</span>
-    </button>
-    <input type="file" id="file" accept=".csv,text/csv" hidden>
+    <div class="files">
+      <button class="open" id="open">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16h14V6H9L7 4H3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/></svg>
+        <span data-en="Open local CSV">打开本机 CSV</span>
+      </button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+      <a id="download" href="replay.html" download="pixel-helper-replay.html" data-en="Download offline viewer">下载离线回放页</a>
+    </div>
   </div>
   <p id="error" role="alert" hidden></p>
   <dl id="totals"></dl>
@@ -209,7 +216,7 @@ dialog .actions { margin-bottom:18px }
   </div>
   <footer>
     <p id="privacy"></p>
-    <a href="index.html" data-en="Illustrated guide (中文) ↗">图文使用指南 ↗</a>
+    <a id="guide" href="index.html" data-en="Illustrated guide (中文) ↗">图文使用指南 ↗</a>
   </footer>
 </main>
 <dialog id="options" aria-labelledby="interval-title">
@@ -296,6 +303,10 @@ elapsed_ms,network,validation
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+if (location.protocol === "file:") {
+  $("download").hidden = true;
+  if (!location.pathname.endsWith("/replay.html")) $("guide").href = "https://linw-dev.github.io/pixel-helper/";
+}
 let chinese = navigator.language.startsWith("zh");
 const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
@@ -598,7 +609,7 @@ function render() {
   $("language").textContent = say("English","中文");
   $("heading").textContent = !demo ? say("回看本机采集","Your session") : networkOnly
     ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
-    : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling?");
+    : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling ready?");
   if (networkOnly) {
     $("story").textContent = demo
       ? say("这段模拟记录里，手机在 08:00:45 切入 Wi-Fi，Android 提示需要登录。点「下一处」看系统何时通过验证。",

@@ -18,6 +18,7 @@ On Android, search for **长期采集** and choose **开始网络采集**. Start
 
 - **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history. Tap **切入 Wi-Fi 后的语音能力** to jump between the first Wi-Fi reading and the first sign of voice availability. These are observations at the sampling interval. The actual transition may have happened earlier.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a per-sample export from **长期采集**. The viewer reads the interval from the 4.1 filename. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
+- **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains both examples and no imported records.
 
 ## Screenshots
 
