@@ -135,7 +135,9 @@ class MainActivity : PixelActivity() {
     internal lateinit var network: NetworkObserver
         private set
     internal val health by lazy { HealthState() }
-    internal val watch by lazy { WatchViewState() }
+    private val recordings by lazy { WatchViewState() }
+    private val example by lazy { WatchViewState(watchExample()) }
+    internal val watch get() = if (tab == Screen.EXAMPLE) example else recordings
     internal var bindWatch: (() -> Unit)? = null
     internal lateinit var traffic: TrafficData
     internal val visibleApps get() = if (::traffic.isInitialized) traffic.groups else emptyList()
@@ -362,7 +364,7 @@ class MainActivity : PixelActivity() {
             tab == Screen.CHECK -> renderConnectionCheck()
             tab == Screen.HEALTH -> renderHealth()
             tab == Screen.SCENES -> renderScenes()
-            tab == Screen.WATCH -> renderWatch()
+            tab == Screen.WATCH || tab == Screen.EXAMPLE -> renderWatch()
             tab == Screen.TRAFFIC -> {
                 if (!::traffic.isInitialized) traffic = TrafficData()
                 renderTraffic()

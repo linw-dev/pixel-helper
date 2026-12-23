@@ -19,10 +19,16 @@ public final class WatchLogTest {
         log.add(point(5000,true,false,2,"B8"));
         log.add(point(15000,false,false,2,"B8"));
         log.add(point(65000,true,true,3,"B1"));
-        if (log.nearest(19000)!=2 || log.nearest(60000)!=3 || log.nearest(5000)!=1 || log.nearest(0)!=0)
-            throw new AssertionError("Cursor must follow elapsed time across gaps");
+        if (log.locate(19000).getGap().getFirst()!=15000 || log.locate(60000).getGap().getLast()!=65000 ||
+            log.locate(15000).getGap()!=null || log.locate(65000).getGap()!=null || log.locate(5000).getIndex()!=1)
+            throw new AssertionError("The missing interval must not be shown as either endpoint");
+        WatchEvent gap = log.getEvents().get(log.getEvents().size()-1);
+        if (log.locate(4999).getIndex()!=0 || gap.getAt()!=15000 || log.locate(gap.getTarget()).getGap()==null)
+            throw new AssertionError("Replay and event navigation must match the displayed intervals");
         if (log.getWifi().getPositive()!=5000 || log.getCross().getPositive()!=10000 ||
             log.getIms().getKnown()!=15000 || log.getUnknownGap()!=50000) throw new AssertionError("Gap inflated availability");
+        if (log.getIms().getLongestUnavailable()!=0 || log.getWifi().getLongestUnavailable()!=10000 ||
+            log.getWifi().getLongestStart()!=5000) throw new AssertionError("An unregistered reading before a gap has no duration");
         if (log.getHandovers()!=1 || log.getBands().get("B3")!=5000 || log.getBands().get("B8")!=10000 ||
             log.getMultiple().getPositive()!=15000) throw new AssertionError("Incorrect radio durations");
         if (log.heat("LTE").size()!=1 || !log.heat("NR").isEmpty()) throw new AssertionError("Radio mixup");
@@ -33,6 +39,23 @@ public final class WatchLogTest {
         JSONArray first = WatchBridge.INSTANCE.primary(cells,10000,timestamps);
         if (first.length()!=1 || first.toString().contains("pci") ||
             WatchBridge.INSTANCE.primary(cells,11000,timestamps).length()!=0) throw new AssertionError("Cached or identifying measurement");
+        interruptedRuns();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
+    }
+
+    private static void interruptedRuns() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(1700000000000L,0,5,5,false,false));
+        for (int ms : new int[]{1000,6000,11000,16000,21000,41000,46000,53500}) {
+            JSONObject sample = new JSONObject().put("ms",ms);
+            if (ms!=11000) sample.put("imsRegistered",ms==53500);
+            log.add(new WatchPoint(sample));
+        }
+        // 10 s down, 5 s unknown, 5 s down, 20 s gap, 12.5 s down.
+        if (log.getIms().getKnown()!=27500 || log.getIms().getLongestStart()!=41000 ||
+            log.getIms().getLongestUnavailable()!=12500 || log.getWifi().getKnown()!=0)
+            throw new AssertionError("Do not join unavailable periods across missing evidence");
+        if (log.locate(0).getGap().getLast()!=1000 || log.locate(1000).getGap()!=null)
+            throw new AssertionError("Time waiting for the first reading is unknown");
+        if (log.report().contains("多载波")) throw new AssertionError("Radio recording was off");
     }
 }

@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 /** The scrubber also exposes the position through the accessible SeekBar under the strip. */
 internal class RegistrationStrip(private val ui: MainActivity, private val log: WatchLog,
-                                 private val select: (Int) -> Unit) : View(ui) {
+                                 private val seekTo: (Int) -> Unit) : View(ui) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gap = ui.dp(5).toFloat()
     private data class Segment(val start: Long, var end: Long, val color: Int)
@@ -23,7 +23,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         for (i in 0 until log.points.lastIndex) {
             val start = log.points[i].elapsed
             val end = log.points[i + 1].elapsed
-            if (end - start !in 1L..(log.config.interval * 2500L)) continue
+            if (!log.config.continuous(end - start)) continue
             val color = if (state(log.points[i]) ?: continue) ui.GREEN else ui.WARN
             val last = lastOrNull()
             if (last != null && last.color == color && last.end == start) last.end = end
@@ -32,7 +32,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
     }
     private val ims = segments { it.registered }
     private val wifi = segments { it.wifi }
-    var cursor = 0
+    var cursorMs = 0
         set(value) {
             field = value
             invalidate()
@@ -56,7 +56,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         }
         track(0f, ims)
         track(h + gap, wifi)
-        val x = log.points[cursor].elapsed * scale
+        val x = cursorMs * scale
         paint.color = ui.INK
         paint.strokeWidth = ui.dp(3).toFloat()
         canvas.drawLine(x, 0f, x, height.toFloat(), paint)
@@ -64,8 +64,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val stamp = (event.x / width * log.duration).toLong()
-            select(log.nearest(stamp))
+            seekTo((event.x / width * log.duration).roundToInt())
             performClick()
         }
         return true

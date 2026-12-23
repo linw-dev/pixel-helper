@@ -23,6 +23,7 @@ private enum class Tool(
     HEALTH("网络体检", "网络体检", R.drawable.ic_pulse, "Google DNS HTTPS WebRTC STUN 泄露 出口 IP 隐私 诊断 测试", Screen.HEALTH),
     SCENES("网络场景", "场景", R.drawable.ic_clock, "NetProxy 自动 触发 WiFi 漫游 时段 手动 恢复 代理", Screen.SCENES),
     WATCH("长期采集", "长期采集", R.drawable.ic_nav_cells, "热力图 覆盖 IMS 漫游 注册 时长 跨卡 ePDG 记录 时间轴 基站 频段 驻留 载波聚合", Screen.WATCH),
+    EXAMPLE("采集示例", "示例回放", R.drawable.ic_clock, "演示 体验 免授权 离线 免Root 回放 覆盖 IMS VoWiFi demo", Screen.EXAMPLE),
     TRAFFIC("应用网络", "应用网络", R.drawable.ic_nav_apn, "App 流量 分应用 黑名单 白名单 绕过 代理 蜂窝 WiFi", Screen.TRAFFIC),
     TAIL("Tailscale 出口", "Tailscale", R.drawable.ic_shield, "VPN 组网 出口节点 分流 局域网 exit node", Screen.TAIL),
     DEVICE("设备维护", "设备维护", R.drawable.ic_settings, "OTA 升级 基带 兼容性 检查 Root 模块 状态 电池 充电 耗电 温度", Screen.DEVICE),
@@ -46,6 +47,7 @@ private enum class Tool(
     KEEP("配置保留与恢复", "配置保留", R.drawable.ic_shield, "开机 重启 持久 保存 一键恢复"),
     ACCESS("授权方式", "授权", R.drawable.ic_access, "Root Shizuku KernelSU 权限 连接"),
     SUPPORT("设备与权限", "设备权限", R.drawable.ic_info, "适配 机型 SKU 系统 基带 版本 固件 硬件 支持 授权"),
+    FEEDBACK("问题反馈", "反馈", R.drawable.ic_edit, "GitHub issue bug 源码 开源 兼容性 环境信息"),
     WIDGET("桌面小组件", "小组件", R.drawable.ic_overview, "添加 主屏幕 Widget 网络 IPv6"),
     SETTINGS("设置", "设置", R.drawable.ic_settings, "外观 主题 深色 浅色 关于 隐私", Screen.SETTINGS);
 
@@ -53,8 +55,8 @@ private enum class Tool(
     val section get() = when (this) {
         WIFI, CHECK, NETWORK, COMPARE_IP, PROXY, CONTROLS, JOURNAL, HEALTH, SCENES, TRAFFIC, TAIL -> "网络与隐私"
         CALL, NAME, DIAGNOSIS, APN, LOGS -> "通话与 SIM"
-        CELL, BANDS, CHANNEL, SCAN, CALC, BAND_LOOKUP, PRESETS, WATCH -> "信号与无线电"
-        BACKUP, HISTORY, KEEP, ACCESS, SUPPORT, WIDGET, SETTINGS, DEVICE -> "设备与配置"
+        CELL, BANDS, CHANNEL, SCAN, CALC, BAND_LOOKUP, PRESETS, WATCH, EXAMPLE -> "信号与无线电"
+        BACKUP, HISTORY, KEEP, ACCESS, SUPPORT, FEEDBACK, WIDGET, SETTINGS, DEVICE -> "设备与配置"
     }
 }
 
@@ -78,6 +80,7 @@ private fun MainActivity.launch(tool: Tool) {
         Tool.KEEP -> showGlobalSettings()
         Tool.ACCESS -> showAccess()
         Tool.SUPPORT -> showDeviceSupport()
+        Tool.FEEDBACK -> showFeedback()
         Tool.WIDGET -> requestNetworkWidget()
         Tool.NAME, Tool.DIAGNOSIS -> {
             if (!rootReady || sim() == null) {

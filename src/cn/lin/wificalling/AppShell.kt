@@ -35,6 +35,7 @@ internal enum class Screen(val title: String) {
     HEALTH("网络体检"),
     SCENES("网络场景"),
     WATCH("长期采集"),
+    EXAMPLE("采集示例"),
     TRAFFIC("应用网络"),
     TAIL("Tailscale 出口"),
     DEVICE("设备维护");

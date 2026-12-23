@@ -99,6 +99,7 @@ internal fun MainActivity.addConnectionPrompt(parent: LinearLayout = page) {
             }
         }
         addButton(panel, "选择授权方式", true, this::showAccess)
+        if (tab == Screen.HOME) clickableRow(panel, "体验采集回放", "离线示例 · 无需授权") { open(Screen.EXAMPLE) }
     }
     parent.addView(panel)
 }

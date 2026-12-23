@@ -8,14 +8,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-internal class WatchViewState {
-    var log: WatchLog? = null
-    var cursor = 0
+internal class WatchViewState(var log: WatchLog? = null) {
+    var cursorMs = log?.duration?.toInt() ?: 0
     var part = 0
     var gridRat = "LTE"
 }
 
 internal fun MainActivity.renderWatch() {
+    if (tab == Screen.EXAMPLE) {
+        summaries(checkNotNull(watch.log))
+        return
+    }
     val panel = card(if (rootReady && sim() != null) 12 else 0)
     toolSectionHeader(panel, "IMS 与信号采集", "历史记录", this::watchSessions)
     val active = WatchService.current
@@ -32,6 +35,7 @@ internal fun MainActivity.renderWatch() {
         actions.addView(button("停止采集", true) { WatchService.stop() }, flex(start = 8))
         panel.addView(actions, fill(6))
     } else if (rootReady && sim() != null) {
+        if (root.usesShizuku()) paragraph(panel, "当前通过 Shizuku 读取 SIM。后台采集会另行请求直接 Root 权限。", WARN)
         addButton(panel, "开始新采集", true, this::startWatch)
     } else {
         paragraph(panel, "历史记录可离线回看。开始采集需先选择 SIM 并授予直接 Root。")
@@ -46,6 +50,7 @@ internal fun MainActivity.renderWatch() {
         heading(about, "注册状态与信号一起看")
         paragraph(about, "记录 IMS 注册、WLAN 和跨卡语音是否可用。可选采集 LTE 与 5G 主服务、载波组合和匿名小区切换。")
         paragraph(about, "覆盖图需单独打开。仅保存相对网格，图中位置代表采样点，无法推算基站实际位置。")
+        clickableRow(about, "体验采集回放", "离线示例 · 无需授权") { open(Screen.EXAMPLE) }
         page.addView(about)
     } else summaries(log)
     val recovery = card()
@@ -135,7 +140,7 @@ private fun MainActivity.watchSessions() {
 private fun MainActivity.loadWatch(session: WatchConfig) {
     runRead("整理采集结果与切换记录…", { WatchArchive(this).read(session) }, { log ->
         watch.log = log
-        watch.cursor = log.points.lastIndex.coerceAtLeast(0)
+        watch.cursorMs = log.duration.toInt()
         watch.part = 0
         watch.gridRat = if (log.points.any { p -> p.cells.any { it.rat == "LTE" } }) "LTE" else "NR"
         shell.scroll.scrollTo(0, 0)
@@ -143,9 +148,13 @@ private fun MainActivity.loadWatch(session: WatchConfig) {
 }
 
 private fun MainActivity.summaries(log: WatchLog) {
-    val head = card()
+    val example = tab == Screen.EXAMPLE
+    val head = if (example) card(0) else card()
     val config = log.config
-    heading(head, "SIM ${config.slot + 1}  ·  ${displayTime(config.at, true)}")
+    if (example) {
+        heading(head, "离开 Wi-Fi 后，通话能力怎么变？")
+        paragraph(head, "离线演示 · 全部为模拟数据，不读取 SIM 或位置，不写入历史。", GREEN)
+    } else heading(head, "SIM ${config.slot + 1}  ·  ${displayTime(config.at, true)}")
     paragraph(head, "${span(log.duration)}  ·  ${log.points.size} 次采集  ·  间隔 ${config.interval} 秒")
     val tabs = buildList {
         add("通话")
@@ -165,20 +174,39 @@ private fun MainActivity.summaries(log: WatchLog) {
             heading(section, "注册与语音在线率")
             for ((key, metric) in listOf("IMS 注册" to log.ims, "WLAN 语音" to log.wifi, "跨卡语音" to log.cross)) {
                 value(section, key, metric.label)
-                if (metric.known > 0) watchBar(section, metric.positive, metric.known, "${span(metric.positive)} / ${span(metric.known)}")
+                if (metric.known > 0) {
+                    val missing = log.duration - metric.known
+                    val unknown = if (missing >= 1000) " · 未知 ${span(missing)}" else ""
+                    watchBar(section, metric.positive, metric.known, "${span(metric.positive)} / ${span(metric.known)}$unknown")
+                } else paragraph(section, "没有可统计的已知时长。")
             }
-            paragraph(section, "已知状态延续至下次采样，超过 2.5 倍间隔的空档不计。中断 ${span(log.unknownGap)}。语音能力可用不代表实际发生通话。")
-            paragraph(section, log.latest!!.caption, INK)
-            addButton(section, "回放 ${log.events.size} 次状态变化", false) {
+            paragraph(section, "按已知时长计算。状态延续至下次采样，超过 2.5 倍间隔的空档不计。语音可用不代表实际发生通话。")
+            if (log.unknownGap > 0) paragraph(section, "采集空档共 ${span(log.unknownGap)}，已计入未知时长。", WARN)
+            fun openReplay(ms: Int) {
+                val y = minOf(shell.scroll.scrollY, section.top)
+                watch.cursorMs = ms
                 watch.part = 1
                 render()
+                shell.scroll.scrollTo(0, y)
             }
+            fun longest(label: String, data: WatchDuration) {
+                if (data.longestUnavailable == 0L) return
+                val at = displayTime(config.at + data.longestStart)
+                clickableRow(section, label, "$at · ${span(data.longestUnavailable)}") {
+                    openReplay(data.longestStart.toInt())
+                }
+            }
+            longest("IMS 最长未注册", log.ims)
+            longest("WLAN 语音最长不可用", log.wifi)
+            paragraph(section, log.latest!!.caption, INK)
+            addButton(section, "回放 ${log.events.size} 个事件", false) { openReplay(watch.cursorMs) }
         }
         1 -> replay(section, log)
         2 -> radioSummary(section, log)
         3 -> heatMap(section, log)
     }
     page.addView(section)
+    if (example) return
     val files = card()
     listRow(files, R.drawable.ic_save, "导出采集结果", "TXT 或 CSV") {
         val body = column()
@@ -225,17 +253,29 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
         max = log.duration.toInt()
         contentDescription = "选择采集时刻"
     }
-    fun jump(index: Int) { seek.progress = log.points[index].elapsed.toInt() }
-    val strip = RegistrationStrip(this, log, ::jump)
-    body.addView(strip, fill(6).apply { height = dp(48) })
+    val strip = RegistrationStrip(this, log) { seek.progress = it }
+    body.addView(strip, fill(6).apply {
+        height = dp(48)
+        leftMargin = seek.paddingLeft
+        rightMargin = seek.paddingRight
+    })
     body.addView(seek, fill(4, 4))
     val time = bold("", 16)
     body.addView(time)
     val detail = paragraph(body, "", INK)
-    fun select(index: Int) {
-        watch.cursor = index
-        strip.cursor = index
-        val point = log.points[index]
+    fun select(ms: Int) {
+        val position = log.locate(ms.toLong())
+        val point = log.points[position.index]
+        val gap = position.gap
+        watch.cursorMs = if (gap != null) ms else point.elapsed.toInt()
+        strip.cursorMs = watch.cursorMs
+        if (gap != null) {
+            val from = displayTime(log.config.at + gap.first)
+            val to = displayTime(log.config.at + gap.last)
+            time.text = "${displayTime(log.config.at + ms)} · 采集空档"
+            detail.text = "$from → $to · ${span(gap.last - gap.first)}\n这段时间没有连续读数，无法判断注册和语音状态，未计入在线率。"
+            return
+        }
         time.text = "${displayTime(log.config.at + point.elapsed)} · ${point.route}"
         detail.text = buildList {
             add(point.caption)
@@ -243,31 +283,30 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
             point.combination?.let { add(it) }
         }.joinToString("\n")
     }
-    jump(watch.cursor)
-    select(watch.cursor)
+    seek.progress = watch.cursorMs
+    select(watch.cursorMs)
     seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
-            val index = log.nearest(value.toLong())
-            if (index != watch.cursor) select(index)
+            if (value != watch.cursorMs) select(value)
         }
         override fun onStartTrackingTouch(bar: SeekBar) = Unit
-        override fun onStopTrackingTouch(bar: SeekBar) = jump(watch.cursor)
+        override fun onStopTrackingTouch(bar: SeekBar) { bar.progress = watch.cursorMs }
     })
     paragraph(body, "上排 IMS，下排 WLAN。绿色可用，橙色不可用，灰色为缺失。拖动或点按时间轴查看。")
     val nav = row()
     nav.addView(button("上次变化", false) {
-        jump(log.events.lastOrNull { it.index < watch.cursor }?.index ?: 0)
+        seek.progress = (log.events.lastOrNull { it.target < watch.cursorMs }?.target ?: log.points.first().elapsed).toInt()
     }, flex())
     nav.addView(button("下次变化", false) {
-        jump(log.events.firstOrNull { it.index > watch.cursor }?.index ?: log.points.lastIndex)
+        seek.progress = (log.events.firstOrNull { it.target > watch.cursorMs }?.target ?: log.duration).toInt()
     }, flex(start = 8))
     body.addView(nav, fill(4, 10))
-    heading(body, "最近变化 · ${log.events.size} 次")
+    heading(body, "最近事件 · 共 ${log.events.size} 个")
     if (log.events.isEmpty()) paragraph(body, "尚未观察到变化。")
     for (event in log.events.takeLast(20).asReversed()) {
-        val stamp = displayTime(log.config.at + log.points[event.index].elapsed)
+        val stamp = displayTime(log.config.at + event.at)
         clickableRow(body, event.text, stamp) {
-            jump(event.index)
+            seek.progress = event.target.toInt()
             shell.scroll.smoothScrollTo(0, body.top)
         }
     }

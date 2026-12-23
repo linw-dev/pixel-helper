@@ -36,15 +36,34 @@ internal class WatchPoint(json: JSONObject) {
     private fun availability(value: Boolean?) = when (value) { true -> "可用"; false -> "不可用"; null -> "未知" }
 }
 
-internal data class WatchEvent(val index: Int, val text: String)
+internal data class WatchEvent(val at: Long, val text: String, val target: Long = at)
+internal data class WatchPosition(val index: Int, val gap: LongRange? = null)
 
 internal class WatchDuration {
     var known = 0L
     var positive = 0L
-    fun add(flag: Boolean?, millis: Long) {
+    var longestUnavailable = 0L
+        private set
+    var longestStart = 0L
+        private set
+    private var run = 0L
+    private var runEnd = -1L
+
+    fun add(flag: Boolean?, start: Long, end: Long) {
         if (flag == null) return
+        val millis = end - start
         known += millis
-        if (flag) positive += millis
+        if (flag) {
+            positive += millis
+            return
+        }
+        // An available reading, an unknown value or a skipped interval breaks the run.
+        run = if (runEnd == start) run + millis else millis
+        runEnd = end
+        if (run > longestUnavailable) {
+            longestUnavailable = run
+            longestStart = end - run
+        }
     }
     val label get() = percentage(positive, known)
 }
@@ -60,6 +79,8 @@ internal fun span(ms: Long): String = when {
 
 internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, val minutes: Int,
                                 val radio: Boolean, val grid: Boolean) {
+    fun continuous(millis: Long) = millis in 1L..(interval * 2500L)
+
     fun json() = JSONObject().put("at", at).put("slot", slot).put("interval", interval)
         .put("minutes", minutes).put("radio", radio).put("grid", grid)
 
@@ -86,24 +107,24 @@ internal class WatchLog(val config: WatchConfig) {
 
     fun add(next: WatchPoint) {
         val last = latest
-        val index = points.size
         points.add(next)
         if (next.combination != null && (next.carriers ?: 0) > 1) {
             combinations[next.combination] = (combinations[next.combination] ?: 0) + 1
         }
         if (last == null) return
         val dt = next.elapsed - last.elapsed
-        if (dt !in 1L..(config.interval * 2500L)) {
+        if (!config.continuous(dt)) {
             if (dt > 0) {
                 unknownGap += dt
-                events.add(WatchEvent(index, "采集中断 ${span(dt)}"))
+                // The timestamp marks the start. Seek inside the gap, not to either valid reading.
+                events.add(WatchEvent(last.elapsed, "采集空档 ${span(dt)}", last.elapsed + dt / 2))
             }
             return
         }
-        ims.add(last.registered, dt)
-        wifi.add(last.wifi, dt)
-        cross.add(last.cross, dt)
-        multiple.add(last.carriers?.let { it > 1 }, dt)
+        ims.add(last.registered, last.elapsed, next.elapsed)
+        wifi.add(last.wifi, last.elapsed, next.elapsed)
+        cross.add(last.cross, last.elapsed, next.elapsed)
+        multiple.add(last.carriers?.let { it > 1 }, last.elapsed, next.elapsed)
         val change = mutableListOf<String>()
         if (last.route != next.route) change += "${last.route} → ${next.route}"
         if (last.voice != next.voice) change += "${last.voice} → ${next.voice}"
@@ -118,19 +139,19 @@ internal class WatchLog(val config: WatchConfig) {
                 change += "${old.label} → ${cell.label}"
             }
         }
-        if (change.isNotEmpty()) events.add(WatchEvent(index, change.joinToString("\n")))
+        if (change.isNotEmpty()) events.add(WatchEvent(next.elapsed, change.joinToString("\n")))
     }
 
-    fun nearest(ms: Long): Int {
+    fun locate(ms: Long): WatchPosition {
         val index = points.binarySearchBy(ms) { it.elapsed }
-        if (index >= 0) return index
+        if (index >= 0) return WatchPosition(index)
         val right = -index - 1
-        return when {
-            right == 0 -> 0
-            right == points.size -> points.lastIndex
-            ms - points[right - 1].elapsed <= points[right].elapsed - ms -> right - 1
-            else -> right
-        }
+        if (right == points.size) return WatchPosition(points.lastIndex)
+        val end = points[right].elapsed
+        if (right == 0) return WatchPosition(0, 0L..end)
+        val start = points[right - 1].elapsed
+        // The same left-hand sample supplies the timeline colour and duration totals.
+        return WatchPosition(right - 1, if (config.continuous(end - start)) null else start..end)
     }
 
     fun heat(rat: String): Map<GridPoint, List<Int>> = points.mapNotNull { point ->
@@ -142,16 +163,25 @@ internal class WatchLog(val config: WatchConfig) {
     fun report() = buildString {
         appendLine("Pixel 助手 4 · ${displayTime(config.at, true)} · SIM ${config.slot + 1}")
         appendLine("采集 ${span(duration)} · ${points.size} 次 · 目标间隔 ${config.interval} 秒")
-        for ((title, data) in listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross, "多载波" to multiple))
-            appendLine("$title  ${data.label} · 可统计 ${span(data.known)}")
+        val metrics = listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
+        for ((title, data) in metrics) {
+            appendLine("$title  ${data.label} · 可统计 ${span(data.known)} · 未知 ${span(duration - data.known)}")
+            if (data.longestUnavailable > 0) {
+                val from = config.at + data.longestStart
+                val to = from + data.longestUnavailable
+                val state = if (data === ims) "未注册" else "不可用"
+                appendLine("  最长$state  ${span(data.longestUnavailable)} · ${displayTime(from)} → ${displayTime(to)}")
+            }
+        }
         appendLine("未知与长间隔未计入在线率。较长中断合计 ${span(unknownGap)}。")
         if (config.radio) {
+            appendLine("多载波  ${multiple.label} · 可统计 ${span(multiple.known)}")
             appendLine("同制式主小区变化 $handovers 次")
             for ((key, value) in bands.toList().sortedByDescending { it.second }) appendLine("$key  ${span(value)}")
             for ((key, count) in combinations.toList().sortedByDescending { it.second }) appendLine("$key  $count 次")
         }
         appendLine()
-        for (change in events) appendLine("${displayTime(config.at + points[change.index].elapsed)}  ${change.text}")
+        for (change in events) appendLine("${displayTime(config.at + change.at)}  ${change.text}")
         appendLine("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。")
     }
 
