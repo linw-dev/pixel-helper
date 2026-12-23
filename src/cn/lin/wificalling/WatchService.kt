@@ -1,0 +1,190 @@
+package cn.lin.wificalling
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import org.json.JSONObject
+import java.util.concurrent.Executors
+import kotlin.math.cos
+import kotlin.math.roundToInt
+
+/** Bounded user-started foreground observation. No wake lock or boot receiver. */
+class WatchService : Service() {
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val archive by lazy { WatchArchive(this) }
+    private var child: BridgeSession? = null
+    private var started = 0L
+    private lateinit var config: WatchConfig
+    private var initial = ""
+    private var count = 0
+    private var lastUpdate = -1L
+    @Volatile private var stopped = false
+    @Volatile private var grid: Pair<Long, GridPoint>? = null
+    private var origin: Location? = null
+    private val location = LocationListener { next ->
+        if (stopped || !next.hasAccuracy() || next.accuracy > 60) return@LocationListener
+        val base = origin ?: next.also { origin = it }
+        val dx = ((next.longitude - base.longitude + 540) % 360 - 180) * cos(Math.toRadians(base.latitude))
+        val dy = next.latitude - base.latitude
+        grid = next.elapsedRealtimeMillis to GridPoint((dx * 111320 / 60).roundToInt(), (dy * 111320 / 60).roundToInt())
+    }
+    private val poll = Runnable { capture() }
+
+    override fun onBind(intent: Intent?) = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null || intent.action == STOP) {
+            finish("采集已结束")
+            return START_NOT_STICKY
+        }
+        if (running != null) return START_NOT_STICKY
+        config = WatchConfig.parse(JSONObject(intent.getStringExtra("config")!!))
+        initial = JSONObject().put("sim", intent.getStringExtra("sim")).put("radio", config.radio).toString()
+        running = this
+        current = config
+        recorded = null
+        started = SystemClock.elapsedRealtime()
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        notificationManager.cancel(RESULT_ID)
+        notificationManager.createNotificationChannel(NotificationChannel(CHANNEL, "长期采集", NotificationManager.IMPORTANCE_LOW))
+        try {
+            val type = (if (config.grid) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0) or
+                (if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+            summary = "正在连接所选 SIM…"
+            startForeground(ID, notice(summary), type)
+            if (config.grid) getSystemService(LocationManager::class.java).requestLocationUpdates(
+                LocationManager.FUSED_PROVIDER, config.interval * 1000L, 0f, mainExecutor, location)
+        } catch (_: RuntimeException) {
+            finish("无法开始采集，请检查定位与前台服务权限。", notify = true)
+            return START_NOT_STICKY
+        }
+        updates?.invoke()
+        capture()
+        return START_NOT_STICKY
+    }
+
+    private fun notice(text: String): Notification {
+        val open = PendingIntent.getActivity(this, ID, Intent(this, MainActivity::class.java).setAction(OPEN),
+            PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, ID, Intent(this, WatchService::class.java).setAction(STOP),
+            PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
+            .setContentTitle("SIM ${config.slot + 1} · 长期采集").setContentText(text)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, "停止采集", stop).build())
+            .setOnlyAlertOnce(true).setOngoing(true).build()
+    }
+
+    private fun network(): String {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "无默认网络"
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "移动网络"
+            else -> "其他"
+        }
+    }
+
+    private fun capture() {
+        if (stopped) return
+        val begin = SystemClock.elapsedRealtime()
+        if (begin - started >= config.minutes * 60_000L) {
+            finish("已到设定时长，采集结束。", notify = true)
+            return
+        }
+        val first = count == 0
+        io.execute {
+            val outcome = runCatching {
+                val pipe = child ?: BridgeSession.watch(applicationInfo.sourceDir).also { child = it }
+                val json = pipe.request(if (first) initial else "READ", 20)
+                if (json.optBoolean("changed")) return@runCatching null
+                check(!json.has("error"))
+                val now = SystemClock.elapsedRealtime()
+                json.put("ms", now - started).put("network", network())
+                val fix = grid
+                if (config.grid && fix != null && now - fix.first in 0..30000L)
+                    json.put("x", fix.second.east).put("y", fix.second.north)
+                val point = WatchPoint(json)
+                if (!stopped) {
+                    if (first) archive.start(config)
+                    archive.append(config, json)
+                }
+                point
+            }
+            main.post {
+                if (stopped) return@post
+                val point = outcome.getOrNull()
+                if (point == null) {
+                    finish(if (outcome.isFailure) "采集中断，请检查直接 Root 和存储空间。" else "所选 SIM 已变化，已结束采集。", notify = true)
+                    return@post
+                }
+                count++
+                if (first) recorded = config
+                summary = "${span(point.elapsed)} · $count 次 · ${point.voice}"
+                if (point.elapsed / 60_000 != lastUpdate) {
+                    lastUpdate = point.elapsed / 60_000
+                    getSystemService(NotificationManager::class.java).notify(ID, notice(summary))
+                }
+                updates?.invoke()
+                val next = minOf(begin + config.interval * 1000L, started + config.minutes * 60_000L)
+                main.postDelayed(poll, (next - SystemClock.elapsedRealtime()).coerceAtLeast(500))
+            }
+        }
+    }
+
+    private fun finish(reason: String, notify: Boolean = false) {
+        if (stopped) return
+        stopped = true
+        summary = reason
+        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, "长期采集已结束", reason)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        if (!stopped) summary = "系统已停止采集"
+        stopped = true
+        if (::config.isInitialized && config.grid) getSystemService(LocationManager::class.java).removeUpdates(location)
+        grid = null
+        origin = null
+        main.removeCallbacksAndMessages(null)
+        io.execute { child?.close() }
+        io.shutdown()
+        if (running === this) {
+            running = null
+            current = null
+            updates?.invoke()
+        }
+        super.onDestroy()
+    }
+
+    companion object {
+        const val OPEN = "cn.lin.wificalling.OPEN_WATCH"
+        private const val STOP = "cn.lin.wificalling.STOP_WATCH"
+        private const val CHANNEL = "registration-observation"
+        private const val ID = 40002
+        private const val RESULT_ID = 40102
+        private var running: WatchService? = null
+        internal var current: WatchConfig? = null
+            private set
+        internal var recorded: WatchConfig? = null
+        var summary = "未在采集"
+            private set
+        internal var updates: (() -> Unit)? = null
+        fun stop() { running?.finish("采集已结束") }
+    }
+}

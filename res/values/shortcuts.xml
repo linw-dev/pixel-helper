@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_ipv6">Wi-Fi IPv6</string>
+    <string name="shortcut_cells">小区监测</string>
+    <string name="shortcut_calculator">频点查询</string>
+    <string name="shortcut_health">网络体检</string>
+</resources>

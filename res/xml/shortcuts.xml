@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="ipv6" android:icon="@drawable/shortcut_ipv6"
+        android:shortcutShortLabel="@string/shortcut_ipv6">
+        <intent android:action="cn.lin.wificalling.OPEN_IPV6"
+            android:targetPackage="cn.lin.wificalling.kotlin"
+            android:targetClass="cn.lin.wificalling.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="health" android:icon="@drawable/shortcut_health"
+        android:shortcutShortLabel="@string/shortcut_health">
+        <intent android:action="cn.lin.wificalling.OPEN_HEALTH"
+            android:targetPackage="cn.lin.wificalling.kotlin"
+            android:targetClass="cn.lin.wificalling.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="cells" android:icon="@drawable/shortcut_cells"
+        android:shortcutShortLabel="@string/shortcut_cells">
+        <intent android:action="cn.lin.wificalling.OPEN_CELLS"
+            android:targetPackage="cn.lin.wificalling.kotlin"
+            android:targetClass="cn.lin.wificalling.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="calculator" android:icon="@drawable/shortcut_calculator"
+        android:shortcutShortLabel="@string/shortcut_calculator">
+        <intent android:action="cn.lin.wificalling.OPEN_CALCULATOR"
+            android:targetPackage="cn.lin.wificalling.kotlin"
+            android:targetClass="cn.lin.wificalling.MainActivity" />
+    </shortcut>
+</shortcuts>

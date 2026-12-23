@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pixel 助手 4 · 离线使用指南</title>
+<style>
+:root{--bg:#f1f5f5;--ink:#152426;--muted:#506369;--surface:#fff;--brand:#00695d;--tint:#d1f4e8;--border:#d7e2e3;--edge:clamp(20px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}
+main{width:min(1120px,100%);padding:24px 24px 52px;margin:auto}
+header,header div,.path,nav,footer,figcaption{display:flex;align-items:center}
+header{background:#083f43;color:white;border-radius:26px;justify-content:space-between;gap:20px;padding:28px var(--edge);overflow:hidden;position:relative}
+header div{gap:20px;flex:none}
+header svg{width:54px;flex:none}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(26px,3.1vw,36px);font-weight:650;letter-spacing:-.035em;line-height:1.35}
+header small{display:block;font-size:13px;letter-spacing:.06em;color:#b6eada;font-weight:500}
+header p{color:#d8f3ef;max-width:385px;font-size:14px}
+header strong{color:#e2ff91}
+a{color:var(--brand);text-underline-offset:4px}
+a:focus-visible{outline:3px solid #467dca;outline-offset:2px}
+nav{position:sticky;z-index:5;top:0;overflow-x:auto;padding:15px 2px;gap:6px;background:var(--bg);scrollbar-width:thin}
+nav a{flex:none;color:var(--muted);font-size:15px;font-weight:600;border-radius:40px;padding:9px 18px;text-decoration:none}
+nav a:hover{background:var(--tint)}
+nav a[aria-current]{background:var(--ink);color:var(--surface)}
+section{background:var(--surface);border:1px solid var(--border);border-radius:30px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:var(--edge);padding:var(--edge);margin:0 0 24px;scroll-margin-top:78px}
+.instructions{align-self:center}
+.path{color:var(--brand);font-size:14px;font-weight:600;word-spacing:.2em;gap:12px}
+.path span{font:600 13px/29px ui-monospace,monospace;letter-spacing:.04em;padding:0 10px;background:var(--tint);border-radius:9px}
+h2{margin:16px 0 12px;font-size:clamp(26px,3.4vw,38px);font-weight:650;letter-spacing:-.035em;line-height:1.25;text-wrap:balance}
+.lead,.step span,.note,figcaption{color:var(--muted)}
+.lead{margin-bottom:22px}
+.steps{display:grid;gap:8px}
+.step{display:block;padding:15px 18px 16px;text-decoration:none;border-radius:18px;border:1px solid var(--border)}
+.step:hover{border-color:var(--brand)}
+.step[aria-current]{background:var(--tint);border-color:transparent}
+.step b{display:flex;align-items:center;justify-content:space-between;gap:9px;color:var(--ink);font-size:17px;font-weight:620}
+.step b:after{content:"›";color:var(--muted);font-size:22px;font-weight:400;line-height:1}
+.step[aria-current] b,.step[aria-current] b:after{color:var(--brand)}
+.step[aria-current] b:after{content:"●";font-size:11px}
+.step span{display:block;font-size:15px;margin-top:4px}
+.step[aria-current] span{color:var(--ink)}
+.note{font-size:14px;border-left:3px solid var(--border);padding-left:12px;margin:21px 0 0}
+figure{position:sticky;align-self:start;top:88px;text-align:center}
+.expand{display:block;max-width:min(100%,clamp(220px,calc((100svh - 162px) * .45),318px));margin:auto;border-radius:32px;box-shadow:0 14px 32px #002b301c;cursor:zoom-in}
+img{width:100%;height:auto;display:block;border-radius:inherit;border:5px solid #173538;background:var(--bg)}
+figcaption{margin-top:18px;font-size:13px;justify-content:center;gap:16px}
+figcaption span{font-variant-numeric:tabular-nums;color:var(--brand);font-weight:600}
+footer{gap:16px;flex-wrap:wrap;font-size:14px;padding:8px 4px;color:var(--muted)}
+footer a:last-child{margin-left:auto}
+@media(max-width:900px){
+  header{display:block}header p{max-width:100%;margin-top:12px}
+  section{grid-template-columns:minmax(0,1fr) 246px;gap:22px}nav a{padding:9px 14px}
+}
+@media(max-width:690px){
+  main{padding:12px 12px 30px}header,section{border-radius:22px}
+  header{padding:22px 20px}header svg{width:40px}header div{gap:12px}
+  header small{font-size:12px}nav{padding:10px 1px;gap:3px}
+  nav a{padding:8px 12px;font-size:14px}
+  section{display:block;scroll-margin-top:64px;margin-bottom:15px;padding:20px 16px}
+  .step{padding:14px}.step b:after{content:"↗";font-size:15px}
+  .path{font-size:13px;word-spacing:0}.lead{font-size:15px;margin-bottom:16px}
+  figure{margin-top:24px;position:static}.expand{max-width:min(100%,260px)}
+  footer a:last-child{margin-left:0}
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0e1b1d;--surface:#17292a;--ink:#effbfa;--brand:#88ebce;--muted:#b0c9c7;--tint:#16483e;--border:#324a4c}
+  img{border-color:#4d696b}
+}
+</style>
+</head>
+<body>
+<main id="top">
+<header>
+  <div>
+    <svg viewBox="24 18 66 71" aria-hidden="true"><circle cx="40" cy="69" r="7" fill="#e2ff91"/><g fill="none" stroke-width="9" stroke-linecap="round"><path stroke="#71efca" d="M37 49C49 49 60 59 60 71"/><path stroke="#d5fff4" d="M37 32C59 32 77 49 77 71"/></g></svg>
+    <h1>Pixel 助手 4<small>离线使用指南　·　4.0.0　·　Android 13+</small></h1>
+  </div>
+  <p><strong>点选步骤查看对应界面。</strong>图为模拟器操作示例，双卡、节点、分应用名单和覆盖数据均用于演示。</p>
+</header>
+<nav aria-label="章节">
+  <a href="#start" aria-current="location">上手</a>
+  <a href="#proxy">代理</a>
+  <a href="#health">隐私</a>
+  <a href="#scene">场景与出口</a>
+  <a href="#watch">信号采集</a>
+  <a href="#device">设备与恢复</a>
+  <a href="#more">通话与小区</a>
+</nav>
+<section id="start" aria-labelledby="start-heading">
+  <div class="instructions">
+    <div class="path"><span>01</span>概览  /  常用工具</div>
+    <h2 id="start-heading">从首页开始</h2>
+    <p class="lead">升级后先核对 Wi-Fi IPv6 的控制方式和网卡读回。已自定义的四个首页工具会保留。</p>
+    <div class="steps">
+      <a href="screens/demo-home-4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>把常用功能放到首页</b><span>点「全部」浏览工具，长按任一工具替换首页入口。搜索框能直接查询 n78、B3、频点或 GSCN。</span>
+      </a>
+      <a href="screens/settings-grouped-4.png" class="step" target="_blank" rel="noopener">
+        <b>找到设置与授权</b><span>点右上角齿轮。网络工具集中在「网络与隐私」，长期采集和加密备份在「采集与配置」。先看「设备与权限」了解功能范围。</span>
+      </a>
+      <a href="screens/wifi-controls-4.png" class="step" target="_blank" rel="noopener">
+        <b>选择手动或联动</b><span>手动开启或关闭后，切换节点、重连 Wi-Fi、重启解锁都会保留选择。重新选「NetProxy 联动」才会跟随出站。「跟随系统」尝试恢复接管前同一网卡的原值。</span>
+      </a>
+    </div>
+    <p class="note">关闭 wlan0 的 IPv6 会影响使用这张网卡的所有应用，移动数据仍可能有 IPv6。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/demo-home-4.png" target="_blank" rel="noopener">
+      <img src="screens/demo-home-4.png" alt="把常用功能放到首页界面" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 3</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="proxy" aria-labelledby="proxy-heading">
+  <div class="instructions">
+    <div class="path"><span>02</span>设置  /  网络与隐私  /  NetProxy 控制</div>
+    <h2 id="proxy-heading">核对节点与分流</h2>
+    <p class="lead">先点「读取当前状态」。如果基础模式和实际出站不同，请检查 NetProxy 是否对当前 Wi-Fi 设置了单独策略。</p>
+    <div class="steps">
+      <a href="screens/proxy-overview-4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>看当前模式、策略组和网卡</b><span>核对目标组的已选成员和实际模式。组内延迟沿用上次测速。仅 IPv4 出站下仍见公网 IPv6 时，继续看 wlan0 和移动网络。</span>
+      </a>
+      <a href="screens/demo-change-4.png" class="step" target="_blank" rel="noopener">
+        <b>预览切换，再看读回</b><span>点模式或策略组成员，核对原值与目标值。确认后助手会检查通话状态和当前值。需要反悔时，去「网络操作记录」选择「核对与撤销」。</span>
+      </a>
+      <a href="screens/traffic-two-lists4.png" class="step" target="_blank" rel="noopener">
+        <b>核对代理与绕过两份名单</b><span>在「应用网络」读取名单。编辑备用名单不会切换当前策略。启用代理名单时，其余应用可能直连。只管理名单无需授予流量统计权限。</span>
+      </a>
+    </div>
+    <p class="note">管理 NetProxy 需要直接 Root。切换、重载或修改分应用规则可能使连接短暂中断。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/proxy-overview-4.png" target="_blank" rel="noopener">
+      <img src="screens/proxy-overview-4.png" alt="看当前模式、策略组和网卡界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 3</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="health" aria-labelledby="health-heading">
+  <div class="instructions">
+    <div class="path"><span>03</span>设置  /  网络与隐私  /  网络体检</div>
+    <h2 id="health-heading">排查 Google 与 WebRTC</h2>
+    <p class="lead">先在本机找线索，再决定是否向外部服务发送请求。助手与 Chrome 的权限和分流可能不同。</p>
+    <div class="steps">
+      <a href="screens/health-split4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>查看浏览器和助手是否同路</b><span>在「应用网络」读取 NetProxy 名单后，回到联网确认页查看分流提示。若助手和 Chrome 的处理不同，请分别核对。</span>
+      </a>
+      <a href="screens/health-local-done-4.png" class="step" target="_blank" rel="noopener">
+        <b>只检查本机候选</b><span>点「WebRTC 本机检查」。系统 WebView 不使用 STUN，局域网内可能出现 mDNS。若浏览器已显示 IPv6，可在「核对浏览器候选」粘贴完整地址匹配。</span>
+      </a>
+      <a href="screens/health-private-confirm4.png" class="step" target="_blank" rel="noopener">
+        <b>选择一次性联网检测</b><span>Google 项查 A、AAAA、递归解析器样本和 HTTPS 204。出口项请求 ipify 和 Google STUN，按 IPv4、IPv6 分开对照。所选服务可能看到真实公网地址。</span>
+      </a>
+      <a href="screens/health-report4.png" class="step" target="_blank" rel="noopener">
+        <b>对照前后结果</b><span>先设为基准，再用相同项目检测一次。预览报告省略 IP。临时地址离页或切到后台即清空。</span>
+      </a>
+    </div>
+    <p class="note">未见公网候选无法排除 Chrome 泄露。解析器与代理地址不同，也不足以单独判定 DNS 泄露。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/health-split4.png" target="_blank" rel="noopener">
+      <img src="screens/health-split4.png" alt="查看浏览器和助手是否同路界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 4</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="scene" aria-labelledby="scene-heading">
+  <div class="instructions">
+    <div class="path"><span>04</span>设置  /  网络与隐私  /  网络场景</div>
+    <h2 id="scene-heading">按网络切换，随时暂停</h2>
+    <p class="lead">从本机 NetProxy 选择模式或策略组成员。保存后可手动应用，也可按默认网络、Wi-Fi 名称、漫游或本地时段匹配。</p>
+    <div class="steps">
+      <a href="screens/scene-preview4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>勾选本次要启用的规则</b><span>预览当前条件下会执行哪一项。多条匹配时第一条优先。条件稳定约 3.5 秒后才执行。指定 Wi-Fi 需要精确位置。VPN 作为独立默认网络匹配。</span>
+      </a>
+      <a href="screens/scene-home-4.png" class="step" target="_blank" rel="noopener">
+        <b>决定保留还是还原</b><span>运行中可从首页回到场景。「暂停并保留」维持当前选择，「停止并还原」尝试恢复进入前的选择。修改代理会暂停自动场景，重启后需重新开启。</span>
+      </a>
+      <a href="screens/tail-request-4.png" class="step" target="_blank" rel="noopener">
+        <b>单独请求 Tailscale 出口</b><span>进入「Tailscale 出口」，填写官方客户端中获准作为出口的唯一显示名。局域网选项可单独预览。停止使用出口可保留 VPN。图中仅演示请求。</span>
+      </a>
+    </div>
+    <p class="note">Tailscale 自行处理请求，需在客户端确认生效。它不会出现在 NetProxy 策略组里。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/scene-preview4.png" target="_blank" rel="noopener">
+      <img src="screens/scene-preview4.png" alt="勾选本次要启用的规则界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 3</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="watch" aria-labelledby="watch-heading">
+  <div class="instructions">
+    <div class="path"><span>05</span>设置  /  采集与配置  /  长期采集</div>
+    <h2 id="watch-heading">从注册变化看到信号覆盖</h2>
+    <p class="lead">选择一张 SIM。没有采集需求时无需开启。只保留最近 8 次，可从历史记录回看或删除。</p>
+    <div class="steps">
+      <a href="screens/watch-setup-4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>设定时长与采集间隔</b><span>首次可用 5 分钟观察，最长 8 小时。只关心注册时可关闭小区与载波。采集需要直接 Root，休眠期间可能有空档。</span>
+      </a>
+      <a href="screens/demo-ims-4.png" class="step" target="_blank" rel="noopener">
+        <b>读懂语音在线率</b><span>分别查看 IMS 注册、WLAN 和跨卡语音。统计按时间计算，超过 2.5 倍间隔的空档不计。能力可用不代表实际发生通话。</span>
+      </a>
+      <a href="screens/demo-replay-b.png" class="step" target="_blank" rel="noopener">
+        <b>回到发生变化的一刻</b><span>拖动时间轴或跳到上次、下次变化。上排为 IMS，下排为 WLAN 语音。绿色可用，橙色不可用，灰色表示缺少观测。</span>
+      </a>
+      <a href="screens/demo-map-4.png" class="step" target="_blank" rel="noopener">
+        <b>查看相对覆盖</b><span>可选精确定位。每格约 60 米，点按查看采样位置的信号。空白处没有数据。网格不显示基站位置。</span>
+      </a>
+    </div>
+    <p class="note">TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/watch-setup-4.png" target="_blank" rel="noopener">
+      <img src="screens/watch-setup-4.png" alt="设定时长与采集间隔界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 4</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="device" aria-labelledby="device-heading">
+  <div class="instructions">
+    <div class="path"><span>06</span>设置  /  设备维护</div>
+    <h2 id="device-heading">升级系统前后怎么对照</h2>
+    <p class="lead">保留系统版本和设备原值有不同用途。OTA 基准用于比较，预设和场景可迁移，通话和无线电的原值留在本机。</p>
+    <div class="steps">
+      <a href="screens/device-overview-4.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>记录电量和 OTA 基准</b><span>点「记下当前电量」可看含充电在内的净变化。保存升级前基准后，对比系统、补丁和基带。充电阈值只读。图中为模拟器电池。</span>
+      </a>
+      <a href="screens/preset-confirm-sim2.png" class="step" target="_blank" rel="noopener">
+        <b>迁移草稿与网络场景</b><span>在「加密备份」选择类别并设置独立长口令。导入会跳过同名项，需另行确认应用。图为 3.0 的副卡预设载入示例。</span>
+      </a>
+      <a href="screens/restore-scope.png" class="step" target="_blank" rel="noopener">
+        <b>恢复通话和无线电原值</b><span>在「修改与恢复」核对作用范围，按需恢复。应用卸载或清除数据会丢失恢复记录。图为 3.0 的恢复预览。</span>
+      </a>
+    </div>
+    <p class="note">加密备份不包含通话与无线电原值、代理凭据或采集记录。忘记口令后无法恢复。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/device-overview-4.png" target="_blank" rel="noopener">
+      <img src="screens/device-overview-4.png" alt="记录电量和 OTA 基准界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 3</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<section id="more" aria-labelledby="more-heading">
+  <div class="instructions">
+    <div class="path"><span>07</span>概览  /  常用工具  /  全部</div>
+    <h2 id="more-heading">通话、信号和频点工具</h2>
+    <p class="lead">这组图沿用 3.0 的操作示例。可通过 4.0 搜索直接进入对应工具。</p>
+    <div class="steps">
+      <a href="screens/sample-calls.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>按 SIM 核对 WLAN 通话</b><span>把手机侧设置与 IMS 注册分开看。设备端开关无法代替运营商开通。</span>
+      </a>
+      <a href="screens/logs-c.png" class="step" target="_blank" rel="noopener">
+        <b>筛选通话日志</b><span>按来源、关键词与卡槽核对。未标明卡槽的记录可单独查看。分享前先预览。</span>
+      </a>
+      <a href="screens/apn-editor.png" class="step" target="_blank" rel="noopener">
+        <b>核对 APN 类型</b><span>编辑前先辨认专用 IMS 项。修改可能影响同运营商的其他 SIM。</span>
+      </a>
+      <a href="screens/cells-change-a.png" class="step" target="_blank" rel="noopener">
+        <b>回看最近一分钟</b><span>拖动曲线查看信号，或跳到频点和 PCI 变化处。连续短采集适合比较同一地点调整前后的表现。</span>
+      </a>
+      <a href="screens/cell-pci-144-a.png" class="step" target="_blank" rel="noopener">
+        <b>比较同一频点</b><span>按频点和 PCI 筛选两组样本，留意有效观测次数。PCI 可复用，无法单独识别基站。</span>
+      </a>
+      <a href="screens/calculator-gscn-7811.png" class="step" target="_blank" rel="noopener">
+        <b>离线换算频点</b><span>搜索频段、频点、MHz 或 GSCN。同步栅格换算无法证明设备实际使用了对应的 SSB。</span>
+      </a>
+    </div>
+    <p class="note">未适配的基带保留读写限制。离线查询与草稿预览不会放开这些限制。</p>
+  </div>
+  <figure>
+    <a class="expand" href="screens/sample-calls.png" target="_blank" rel="noopener">
+      <img src="screens/sample-calls.png" alt="按 SIM 核对 WLAN 通话界面" loading="lazy" width="1080" height="2400">
+    </a>
+    <figcaption aria-live="polite"><span>1 / 6</span> 点图查看原图 ↗</figcaption>
+  </figure>
+</section>
+<footer><span>Pixel 助手 4.0.0</span><a href="../README.zh-CN.md">完整说明</a><a href="validation.md">发布前验证记录</a><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<script>
+const chapters = Array.from(document.querySelectorAll("section"))
+const navigation = document.querySelector("nav")
+const links = Array.from(navigation.children)
+for (const chapter of chapters) {
+  const steps = Array.from(chapter.querySelectorAll(".step"))
+  const picture = chapter.querySelector("img")
+  steps.forEach((step, index) => step.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    for (const item of steps) item.removeAttribute("aria-current")
+    step.setAttribute("aria-current", "step")
+    picture.src = step.href
+    picture.alt = step.querySelector("b").textContent + "界面"
+    picture.parentElement.href = step.href
+    chapter.querySelector("figcaption span").textContent = (index + 1) + " / " + steps.length
+    if (matchMedia("(max-width:690px)").matches) picture.scrollIntoView({block:"center"})
+  }))
+}
+function markChapter() {
+  let active = 0
+  for (let i = 1; i < chapters.length; i++) {
+    if (chapters[i].getBoundingClientRect().top > innerHeight * .3) break
+    active = i
+  }
+  const link = links[active]
+  if (link.hasAttribute("aria-current")) return
+  for (const item of links) item.removeAttribute("aria-current")
+  link.setAttribute("aria-current", "location")
+  navigation.scrollLeft = link.offsetLeft - (navigation.clientWidth - link.offsetWidth) / 2
+}
+addEventListener("scroll", markChapter, {passive:true})
+markChapter()
+</script>
+</body>
+</html>

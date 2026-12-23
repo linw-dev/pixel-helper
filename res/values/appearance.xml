@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PlatformTheme" parent="android:style/Theme.Material.Light.NoActionBar" />
+    <style name="PlatformDialog" parent="android:style/Theme.Material.Light.Dialog.Alert" />
+    <bool name="light_system_bars">true</bool>
+    <color name="ink">#152426</color>
+    <color name="muted">#55686D</color>
+    <color name="accent">#00695D</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="background">#F1F5F5</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="soft">#E8EFF0</color>
+    <color name="border">#D7E2E3</color>
+    <color name="highlight">#D1F4E8</color>
+    <color name="warning">#955004</color>
+    <color name="warning_soft">#FFF0DC</color>
+    <color name="danger">#B83437</color>
+    <color name="sky">#245E9D</color>
+    <color name="sky_soft">#E2EFFD</color>
+    <color name="iris">#69539E</color>
+    <color name="iris_soft">#EEE9FD</color>
+    <color name="scrim">#1400695D</color>
+</resources>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="12dp">
+
+    <LinearLayout
+        android:id="@+id/widget_home"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="4dp" android:paddingHorizontal="4dp"
+        android:gravity="center_vertical" android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageView
+            android:layout_width="26dp" android:layout_height="26dp"
+            android:src="@drawable/ic_brand" android:importantForAccessibility="no" />
+        <TextView
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="9dp" android:text="@string/widget_overview"
+            android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textStyle="bold" android:textColor="@color/ink" android:textSize="15sp" />
+        <ImageView
+            android:layout_width="20dp" android:layout_height="20dp"
+            android:src="@drawable/ic_chevron_right" android:tint="@color/muted"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout
+            android:id="@+id/widget_wifi"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:gravity="center_vertical" android:orientation="horizontal"
+            android:paddingEnd="6dp" android:foreground="?android:attr/selectableItemBackground">
+            <ImageView
+                android:id="@+id/widget_icon"
+                android:layout_width="42dp" android:layout_height="42dp"
+                android:layout_marginEnd="10dp" android:padding="9dp"
+                android:background="@drawable/widget_shortcut" android:src="@drawable/ic_wifi"
+                android:tint="@color/accent" android:importantForAccessibility="no" />
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:gravity="center_vertical" android:orientation="vertical">
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/shortcut_ipv6" android:textColor="@color/ink"
+                    android:textSize="16sp" android:textStyle="bold"
+                    android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+                <TextView
+                    android:id="@+id/widget_detail"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp" android:text="@string/widget_initial"
+                    android:textColor="@color/muted" android:textSize="12sp"
+                    android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_check_label"
+            android:layout_width="80dp" android:layout_height="48dp"
+            android:text="@string/widget_check" android:textColor="@color/accent"
+            android:gravity="center" android:background="@drawable/widget_action"
+            android:includeFontPadding="false" android:textSize="14sp" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" />
+        <ImageView
+            android:id="@+id/widget_check"
+            android:visibility="gone"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="12dp" android:src="@drawable/ic_pulse"
+            android:tint="@color/accent" android:background="@drawable/widget_action"
+            android:contentDescription="@string/widget_check" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_tools"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp" android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/widget_proxy" android:layout_width="0dp"
+            android:layout_height="48dp" android:layout_weight="1" android:gravity="center"
+            android:text="@string/widget_proxy" android:textColor="@color/accent"
+            android:background="@drawable/widget_action" android:textStyle="bold"
+            android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/widget_cells" android:layout_width="0dp"
+            android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="8dp"
+            android:gravity="center" android:text="@string/shortcut_cells" android:textColor="@color/ink"
+            android:background="@drawable/widget_shortcut" android:textStyle="bold"
+            android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_more"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp" android:gravity="center_vertical"
+        android:orientation="horizontal" android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_calls" android:layout_width="0dp"
+            android:layout_height="48dp" android:layout_weight="1" android:gravity="center"
+            android:text="@string/widget_calls" android:textColor="@color/ink"
+            android:background="@drawable/widget_shortcut" android:textStyle="bold"
+            android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/widget_calc" android:layout_width="0dp"
+            android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="8dp"
+            android:gravity="center" android:text="@string/shortcut_calculator" android:textColor="@color/ink"
+            android:background="@drawable/widget_shortcut" android:textStyle="bold"
+            android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

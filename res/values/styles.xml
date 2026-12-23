@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_bg">#083F43</color>
+    <style name="AppTheme" parent="PlatformTheme">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackgroundFloating">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:editTextColor">@color/ink</item>
+        <item name="android:colorControlNormal">@color/muted</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/scrim</item>
+        <item name="android:colorButtonNormal">@color/soft</item>
+        <item name="android:colorError">@color/danger</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:alertDialogTheme">@style/AppDialogTheme</item>
+        <item name="android:spinnerStyle">@style/AppSpinner</item>
+        <item name="android:popupMenuStyle">@style/AppPopupMenu</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="AppDialogTheme" parent="PlatformDialog">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackgroundFloating">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:editTextColor">@color/ink</item>
+        <item name="android:colorControlNormal">@color/muted</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/scrim</item>
+        <item name="android:colorButtonNormal">@color/soft</item>
+        <item name="android:colorError">@color/danger</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:dialogCornerRadius">26dp</item>
+    </style>
+
+    <style name="AppSpinner" parent="android:style/Widget.Material.Spinner">
+        <item name="android:popupBackground">@color/surface</item>
+        <item name="android:popupTheme">@style/AppDialogTheme</item>
+    </style>
+
+    <style name="AppPopupMenu" parent="android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@color/surface</item>
+    </style>
+</resources>

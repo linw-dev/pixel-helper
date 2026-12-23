@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">网络与 IPv6</string>
+    <string name="widget_description">查看 Wi-Fi IPv6 控制方式，快速打开连接检查、NetProxy 检查和小区监测。</string>
+    <string name="widget_initial">跟随系统</string>
+    <string name="widget_check">连接检查</string>
+    <string name="widget_proxy">NetProxy 检查</string>
+    <string name="widget_overview">Pixel 助手 4</string>
+    <string name="widget_calls">WLAN 通话</string>
+</resources>
