@@ -47,6 +47,10 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 #totals strong { font-size:clamp(28px,3.4vw,40px); letter-spacing:-.045em; line-height:1.38; font-weight:650 }
 #totals div:last-child strong { color:#d7fb8a }
 #totals small { display:block; color:#b7dcd5; font-size:13px }
+#totals .base { margin-top:10px; padding-top:9px; border-top:1px solid #ffffff38; color:#fff }
+#totals .difference { margin-top:5px; color:#d7fb8a; font-weight:650 }
+#comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
+#compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -106,6 +110,7 @@ dialog .actions { margin-bottom:18px }
   .panels { grid-template-columns:1fr }
   .intro { align-items:flex-start; flex-direction:column; gap:16px; padding:23px 0 }
   .files { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+  #comparison { flex-wrap:wrap }
   footer { flex-wrap:wrap }
 }
 @media(max-width:560px) {
@@ -162,6 +167,11 @@ dialog .actions { margin-bottom:18px }
   </div>
   <p id="error" role="alert" hidden></p>
   <dl id="totals"></dl>
+  <div id="comparison" hidden>
+    <p class="note" id="compare-note"></p>
+    <button id="compare"></button>
+    <input type="file" id="compare-file" accept=".csv,text/csv" hidden>
+  </div>
   <div class="panels">
     <section class="panel">
       <div class="panel-head">
@@ -312,6 +322,7 @@ const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
 const networkSample = $("network-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
+let summary, baseline;
 const fiveMinutes = 300000;
 let zoomed = false, from, to;
 const keys = ["LTE", "NR"];
@@ -392,6 +403,22 @@ function readSession(text) {
   return points;
 }
 
+function rate(up, known) {
+  if (!known) return "—";
+  const tenths = Math.round(up * 1000 / known);
+  if (up && tenths === 0) return "<0.1%";
+  if (up < known && tenths === 1000) return ">99.9%";
+  return (tenths/10).toFixed(1)+"%";
+}
+
+function difference(up, known, before, baseTime) {
+  if (!known || !baseTime) return say("无法对比","No comparison");
+  const change = (up/known - before/baseTime)*100;
+  if (!change) return say("相同","No change");
+  const amount = Math.abs(change) < 0.05 ? "<0.1" : Math.abs(change).toFixed(1);
+  return (change > 0 ? "↑ " : "↓ ")+amount+say(" 个百分点"," pp");
+}
+
 function summarize() {
   const totals = [[0,0],[0,0],[0,0]];
   moments = [];
@@ -434,15 +461,33 @@ function summarize() {
   const titles = networkOnly
     ? [say("有默认网络","Default network visible"),say("系统已验证","Android validated"),say("Wi-Fi 时段已验证","Validated on Wi‑Fi")]
     : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
+  // Keep just these aggregate counters when replacing a recording for comparison.
+  summary = {totals,interval,count:readings.length};
+  const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
   $("totals").replaceChildren();
   totals.forEach(([up,known],i) => {
     const part = element("div"), dd = element("dd");
-    const tenths = Math.round(up * 1000 / known);
-    const ratio = !known ? "—" : up && tenths === 0 ? "<0.1%" : up < known && tenths === 1000 ? ">99.9%" : (tenths/10).toFixed(1)+"%";
-    dd.append(element("strong",ratio),element("small",known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time")));
+    dd.append(element("strong",rate(up,known)),element("small",times(up,known)));
+    if (baseline) {
+      const [before,baseTime] = baseline.totals[i];
+      const old = element("small",say("基准 ","Baseline ")+rate(before,baseTime));
+      old.className = "base";
+      const delta = element("small",difference(up,known,before,baseTime));
+      delta.className = "difference";
+      dd.append(old,element("small",times(before,baseTime)),delta);
+    }
     part.append(element("dt",titles[i]),dd);
     $("totals").append(part);
   });
+  $("comparison").hidden = demo;
+  $("compare").textContent = baseline ? say("结束对比","End comparison") : say("对比另一份 CSV","Compare another CSV");
+  const describe = data => data.count+say(" 次"," samples")+" · "+data.interval+" s";
+  $("compare-note").textContent = baseline
+    ? say("基准 ","Baseline ")+describe(baseline)+say(" → 本次 "," → Current ")+describe(summary)+
+      say("。下方回放本次记录。两次有效时长可能不同，请结合采样条件解读差值。",
+          ". Replaying the current file. Changes are in percentage points (pp). Compare the known times and conditions too.")
+    : say("用此记录作基准，再选一份同类记录。仅在本页保留基准统计。",
+          "Use this session as a baseline and choose another of the same type. Only baseline totals stay in this tab.");
 }
 
 function line(svg, d, color, width) {
@@ -680,16 +725,22 @@ $("plot").onpointerdown = e => {
 $("plot").onpointermove = e => { if ($("plot").hasPointerCapture(e.pointerId)) inspect(e); };
 $("language").onclick = () => { chinese = !chinese; render(); };
 $("open").onclick = () => $("file").click();
+$("compare").onclick = () => {
+  if (!baseline) return $("compare-file").click();
+  baseline = null;
+  render();
+};
 $("edit-interval").onclick = () => $("options").showModal();
 $("cancel").onclick = () => $("options").close();
 
-function loadRecording(points, seconds) {
+function loadRecording(recording, seconds) {
   demo = false;
   zoomed = false;
   $("kind").value = "";
   interval = seconds;
-  if (points) {
-    readings = points;
+  if (recording) {
+    baseline = recording.baseline;
+    readings = recording.points;
     cursor = readings[0].ms;
   }
   render();
@@ -704,10 +755,11 @@ document.querySelectorAll("#options .actions button").forEach(button => {
   };
 });
 
-$("file").onchange = async () => {
-  const file = $("file").files[0];
+$("file").onchange = $("compare-file").onchange = async event => {
+  const input = event.target;
+  const file = input.files[0];
   if (!file) return;
-  $("file").value = "";
+  input.value = "";
   const error = $("error");
   error.hidden = true;
   let points;
@@ -719,16 +771,25 @@ $("file").onchange = async () => {
     error.hidden = false;
     return;
   }
+  const comparing = input === $("compare-file");
+  if (comparing && !!points[0].validation !== networkOnly) {
+    error.textContent = networkOnly ? say("基准是网络采集，请选择另一份网络采集 CSV。","Choose another network-only CSV to compare with this session.")
+      : say("基准是 IMS 采集，请选择另一份 IMS 采集 CSV。","Choose another IMS session CSV to compare with this session.");
+    error.hidden = false;
+    return;
+  }
+  const recording = {points,baseline:comparing ? summary : null};
   // Preserve both CSV schemas. Only the export name carries the configured interval.
   const match = /^pixel-helper-watch-(5|15|30|60)s-/.exec(file.name);
-  if (match) loadRecording(points,Number(match[1]));
+  if (match) loadRecording(recording,Number(match[1]));
   else {
-    pending = points;
+    pending = recording;
     $("options").showModal();
   }
 };
 function reset() {
   demo = true;
+  baseline = null;
   zoomed = false;
   $("kind").value = "";
   interval = 15;
