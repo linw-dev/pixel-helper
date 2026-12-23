@@ -12,6 +12,7 @@ import kotlin.math.roundToInt
 
 /** The scrubber also exposes the position through the accessible SeekBar under the strip. */
 internal class RegistrationStrip(private val ui: MainActivity, private val log: WatchLog,
+                                 private val window: IntRange,
                                  private val seekTo: (Int) -> Unit) : View(ui) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gap = ui.dp(5).toFloat()
@@ -23,6 +24,8 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         for (i in 0 until log.points.lastIndex) {
             val start = log.points[i].elapsed
             val end = log.points[i + 1].elapsed
+            if (end <= window.first) continue
+            if (start >= window.last) break
             if (!log.config.continuous(end - start)) continue
             val color = if (state(log.points[i]) ?: continue) ui.GREEN else ui.WARN
             val last = lastOrNull()
@@ -43,7 +46,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
     }
 
     override fun onDraw(canvas: Canvas) {
-        val scale = width.toFloat() / max(1L, log.duration)
+        val scale = width.toFloat() / max(1, window.last - window.first)
         val h = (height - gap) / 2f
         paint.color = ui.SOFT
         canvas.drawRect(0f, 0f, width.toFloat(), h, paint)
@@ -51,12 +54,12 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         fun track(y: Float, segments: List<Segment>) {
             for (segment in segments) {
                 paint.color = segment.color
-                canvas.drawRect(segment.start * scale, y, segment.end * scale, y + h, paint)
+                canvas.drawRect((segment.start - window.first) * scale, y, (segment.end - window.first) * scale, y + h, paint)
             }
         }
         track(0f, ims)
         track(h + gap, wifi)
-        val x = cursorMs * scale
+        val x = (cursorMs.coerceIn(window) - window.first) * scale
         paint.color = ui.INK
         paint.strokeWidth = ui.dp(3).toFloat()
         canvas.drawLine(x, 0f, x, height.toFloat(), paint)
@@ -64,7 +67,8 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
-            seekTo((event.x / width * log.duration).roundToInt())
+            val offset = (event.x / width * (window.last - window.first)).roundToInt()
+            seekTo((window.first + offset).coerceIn(window))
             performClick()
         }
         return true

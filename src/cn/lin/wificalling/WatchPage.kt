@@ -10,6 +10,8 @@ import kotlin.math.roundToInt
 
 internal class WatchViewState(var log: WatchLog? = null) {
     var cursorMs = log?.duration?.toInt() ?: 0
+    var zoomed = false
+    var eventKind: WatchChange? = null
     var part = 0
     var gridRat = "LTE"
 }
@@ -141,6 +143,8 @@ private fun MainActivity.loadWatch(session: WatchConfig) {
     runRead("整理采集结果与切换记录…", { WatchArchive(this).read(session) }, { log ->
         watch.log = log
         watch.cursorMs = log.duration.toInt()
+        watch.zoomed = false
+        watch.eventKind = null
         watch.part = 0
         watch.gridRat = if (log.points.any { p -> p.cells.any { it.rat == "LTE" } }) "LTE" else "NR"
         shell.scroll.scrollTo(0, 0)
@@ -175,6 +179,7 @@ private fun MainActivity.summaries(log: WatchLog) {
                 detailPanel?.dismiss()
                 val y = minOf(shell.scroll.scrollY, section.top)
                 watch.cursorMs = ms.toInt()
+                watch.eventKind = null
                 watch.part = 1
                 render()
                 shell.scroll.scrollTo(0, y)
@@ -305,12 +310,24 @@ private fun MainActivity.watchBar(body: LinearLayout, part: Long, total: Long, d
 }
 
 private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
-    heading(body, "IMS 注册 / WLAN 语音")
+    val duration = log.duration.toInt()
+    val fiveMinutes = 300_000
+    val title = "IMS 注册 / WLAN 语音"
+    if (duration > fiveMinutes) toolSectionHeader(body, title, if (watch.zoomed) "查看全程" else "放大 5 分钟") {
+        watch.zoomed = !watch.zoomed
+        render()
+    } else heading(body, title)
+    val window = if (watch.zoomed && duration > fiveMinutes) {
+        val start = (watch.cursorMs - fiveMinutes / 2).coerceIn(0, duration - fiveMinutes)
+        val at = log.config.at + start
+        paragraph(body, "局部时间轴  ·  ${displayTime(at)} — ${displayTime(at + fiveMinutes)}")
+        start..start + fiveMinutes
+    } else 0..duration
     val seek = SeekBar(this).apply {
-        max = log.duration.toInt()
+        max = window.last - window.first
         contentDescription = "选择采集时刻"
     }
-    val strip = RegistrationStrip(this, log) { seek.progress = it }
+    val strip = RegistrationStrip(this, log, window) { seek.progress = it - window.first }
     body.addView(strip, fill(6).apply {
         height = dp(48)
         leftMargin = seek.paddingLeft
@@ -342,7 +359,7 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
             point.combination?.let { add(it) }
         }.joinToString("\n")
     }
-    seek.progress = watch.cursorMs
+    seek.progress = watch.cursorMs - window.first
     select(watch.cursorMs)
     paragraph(body, "上排 IMS，下排 WLAN。绿色可用，橙色不可用，灰色为缺失。拖动或点按时间轴查看。")
     val options = WatchChange.entries.filter { kind -> log.events.any { kind in it.kinds } }
@@ -354,26 +371,34 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     fun bindEvents() {
         nearby.removeAllViews()
         renderNearby(nearby, events, eventTime, log.config.at) { event ->
-            seek.progress = event.target.toInt()
-            shell.scroll.smoothScrollTo(0, body.top)
+            val y = minOf(shell.scroll.scrollY, body.top)
+            val target = event.target.toInt()
+            if (target in window) seek.progress = target - window.first
+            else {
+                watch.cursorMs = target
+                render()
+            }
+            shell.scroll.smoothScrollTo(0, y)
         }
     }
     fun filter(index: Int) {
         filters.removeAllViews()
         filters.addView(segments(listOf("全部") + options.map { it.title }, index, ::filter))
+        watch.eventKind = options.getOrNull(index - 1)
         events = if (index == 0) log.events else log.events.filter { options[index - 1] in it.kinds }
         bindEvents()
     }
-    if (options.size > 1) filter(0) else bindEvents()
+    if (options.size > 1) filter(options.indexOfFirst { it == watch.eventKind } + 1) else bindEvents()
     seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
         private var dragging = false
         override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
-            if (value != watch.cursorMs) select(value)
+            val at = window.first + value
+            if (at != watch.cursorMs) select(at)
             if (!dragging) bindEvents()
         }
         override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
         override fun onStopTrackingTouch(bar: SeekBar) {
-            bar.progress = watch.cursorMs
+            bar.progress = watch.cursorMs - window.first
             dragging = false
             bindEvents()
         }
