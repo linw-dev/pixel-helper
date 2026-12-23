@@ -78,14 +78,14 @@ footer a:last-child{margin-left:auto}
     <svg viewBox="24 18 66 71" aria-hidden="true"><circle cx="40" cy="69" r="7" fill="#e2ff91"/><g fill="none" stroke-width="9" stroke-linecap="round"><path stroke="#71efca" d="M37 49C49 49 60 59 60 71"/><path stroke="#d5fff4" d="M37 32C59 32 77 49 77 71"/></g></svg>
     <h1>Pixel 助手 4<small>离线使用指南　·　Android 13+</small></h1>
   </div>
-  <p><a href="replay.html">体验 10 分钟的采集回放 →</a><br>也可以点选下方步骤查看应用界面。截图来自模拟器，双卡、节点、名单和覆盖数据均用于演示。</p>
+  <p><a href="replay.html">体验通话回放 →</a>　<a href="replay.html#network">体验网络切换 →</a><br>点选下方步骤查看应用界面。截图来自模拟器，双卡、节点、名单和覆盖数据均用于演示。</p>
 </header>
 <nav aria-label="章节">
   <a href="#start" aria-current="location">上手</a>
   <a href="#proxy">代理</a>
   <a href="#health">隐私</a>
   <a href="#scene">场景与出口</a>
-  <a href="#watch">信号采集</a>
+  <a href="#watch">长期采集</a>
   <a href="#device">设备与恢复</a>
   <a href="#more">通话与小区</a>
 </nav>
@@ -195,10 +195,16 @@ footer a:last-child{margin-left:auto}
 <section id="watch" aria-labelledby="watch-heading">
   <div class="instructions">
     <div class="path"><span>05</span>设置  /  采集与配置  /  长期采集</div>
-    <h2 id="watch-heading">从注册变化看到信号覆盖</h2>
-    <p class="lead">搜索「采集示例」，无需授权即可体验。也可以直接在<a href="replay.html">浏览器回放同一段记录</a>，或选择间隔后打开本机导出的逐次 CSV。</p>
+    <h2 id="watch-heading">连上 Wi-Fi 后发生了什么？</h2>
+    <p class="lead">没有 Root 也能记录默认网络。先在网页体验<a href="replay.html#network">网络验证</a>或<a href="replay.html">通话注册</a>，也可以按原采集间隔打开本机导出的逐次 CSV。</p>
     <div class="steps">
-      <a href="screens/sample-summary-4.1.png" class="step" aria-current="step" target="_blank" rel="noopener">
+      <a href="screens/network-replay-4.1.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>对照网络类型和系统验证</b><span>这段模拟器实测中，手机曾切到移动网络约 35 秒。上排蓝色为移动网络，绿色为 Wi-Fi。下排一直为绿，表示每次采样时 Android 都报告已验证。</span>
+      </a>
+      <a href="screens/network-start-4.1.png" class="step" target="_blank" rel="noopener">
+        <b>记录自己的网络</b><span>点「开始网络采集」，建议先试 5 分钟。无需 SIM、Root 或定位。助手只读取系统状态，不探测外网。需要通话与小区读数时，选择「采集 IMS 与信号」，需直接 Root 和已选择的 SIM。</span>
+      </a>
+      <a href="screens/sample-summary-4.1.png" class="step" target="_blank" rel="noopener">
         <b>读懂语音在线率</b><span>示例全长 10 分钟，扣除 1 分钟的采集空档后，有效时长为 9 分钟。其中 WLAN 语音可用 5 分 45 秒，占 63.9%。点「IMS 最长未注册」回看 45 秒的中断。</span>
       </a>
       <a href="screens/sample-networks-4.1.png" class="step" target="_blank" rel="noopener">
@@ -213,17 +219,14 @@ footer a:last-child{margin-left:auto}
       <a href="screens/sample-coverage-4.1.png" class="step" target="_blank" rel="noopener">
         <b>查看相对覆盖</b><span>可选精确定位。每格约 60 米，点按查看采样位置的信号。空白处没有数据。网格不显示基站位置。</span>
       </a>
-      <a href="screens/watch-setup-4.png" class="step" target="_blank" rel="noopener">
-        <b>采集自己的记录</b><span>选择 SIM 并确认直接 Root。建议先试 5 分钟，最长 8 小时。休眠可能造成空档。只保留最近 8 次，可在历史记录逐条删除。</span>
-      </a>
     </div>
-    <p class="note">TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
+    <p class="note">两种模式最长 8 小时，共保留最近 8 次，可逐次删除。休眠可能造成空档。TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
   </div>
   <figure>
-    <a class="expand" href="screens/sample-summary-4.1.png" target="_blank" rel="noopener">
-      <img src="screens/sample-summary-4.1.png" alt="十分钟示例中的 IMS 注册、WLAN 语音可用率及采集空档" loading="lazy" width="1080" height="2400">
+    <a class="expand" href="screens/network-replay-4.1.png" target="_blank" rel="noopener">
+      <img src="screens/network-replay-4.1.png" alt="模拟器从 Wi-Fi 切到移动网络，再切回 Wi-Fi 的 5 分钟记录" loading="lazy" width="1080" height="2400">
     </a>
-    <figcaption aria-live="polite"><span>1 / 6</span> 点图查看原图 ↗</figcaption>
+    <figcaption aria-live="polite"><span>1 / 7</span> 点图查看原图 ↗</figcaption>
   </figure>
 </section>
 <section id="device" aria-labelledby="device-heading">

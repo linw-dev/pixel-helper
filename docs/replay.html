@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Replay a Pixel Helper session to see Wi-Fi voice and IMS changes. Includes a 10-minute example and a local CSV viewer.">
+<meta name="description" content="Explore Wi-Fi Calling and Android network validation with two interactive examples. Open a Pixel Helper CSV locally in your browser.">
 <title>Pixel 助手 · 采集回放</title>
 <style>
 :root {
   color-scheme:light dark;
   --bg:#f4f7f6; --ink:#102c2f; --muted:#536b6b; --surface:#fff; --line:#dce7e4;
   --teal:#00695d; --mint:#d6f5ea; --good:#008374; --off:#bd6018; --gap:#e4e9e9;
-  --lte:#007d73; --nr:#7455b9; --ruler:#21383c; --pad:clamp(16px,2.5vw,28px);
+  --lte:#007d73; --nr:#7455b9; --mobile:#275f9d; --ruler:#21383c; --pad:clamp(16px,2.5vw,28px);
 }
 * { box-sizing:border-box }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif; font-variant-numeric:tabular-nums }
@@ -40,7 +40,7 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
   background:radial-gradient(ellipse at 95% 0%,#0a695d,transparent 70%),#073c41 }
 #totals div { padding:0 var(--pad) }
 #totals div + div { border-left:1px solid #ffffff38 }
-#totals dt { color:#d0eee6; font-size:14px; font-weight:500 }
+#totals dt { color:#d0eee6; font-size:14px; font-weight:500; text-wrap:balance }
 #totals strong { font-size:clamp(28px,3.4vw,40px); letter-spacing:-.045em; line-height:1.38; font-weight:650 }
 #totals div:last-child strong { color:#d7fb8a }
 #totals small { display:block; color:#b7dcd5; font-size:13px }
@@ -87,7 +87,7 @@ figure { --rail:48px }
 #events button[aria-current] time { color:inherit }
 #events p { padding:10px }
 .link { color:var(--teal); font-weight:600 }
-#reset { margin-top:14px }
+#reset,#alternate { display:inline-block; margin-top:14px; font-size:14px }
 footer { gap:16px; padding:20px 0 0; align-items:baseline }
 footer p { max-width:735px }
 footer a { flex:none }
@@ -126,7 +126,7 @@ dialog .actions { margin-bottom:18px }
 @media(prefers-color-scheme:dark) {
   :root { --bg:#10191a; --ink:#e4f1ef; --muted:#a5bdb9; --surface:#182728; --line:#304445;
     --teal:#8ae7cf; --mint:#18473f; --good:#37aa95; --off:#e89a53; --gap:#425355;
-    --lte:#82e2ce; --nr:#c3a5fc; --ruler:#f6faf9 }
+    --lte:#82e2ce; --nr:#c3a5fc; --mobile:#88bbff; --ruler:#f6faf9 }
 }
 </style>
 </head>
@@ -160,7 +160,7 @@ dialog .actions { margin-bottom:18px }
       <dl id="status" aria-live="polite"></dl>
       <figure>
         <div id="plot" aria-hidden="true">
-          <div class="labels"><span>IMS</span><span>WLAN</span><span id="high"></span><span id="low"></span></div>
+          <div class="labels"><span id="upper"></span><span id="lower"></span><span id="high"></span><span id="low"></span></div>
           <svg class="track" id="ims" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
           <svg class="track" id="voice" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
           <svg id="signal" viewBox="0 0 1000 110" preserveAspectRatio="none"></svg>
@@ -170,9 +170,10 @@ dialog .actions { margin-bottom:18px }
         <div class="axis" id="axis"></div>
         <div id="levels"></div>
         <figcaption>
+          <div class="legend" id="routes" hidden></div>
           <div class="legend">
-            <span style="--color:var(--good)" data-en="Available">可用</span>
-            <span style="--color:var(--off)" data-en="Unavailable">不可用</span>
+            <span style="--color:var(--good)" id="positive"></span>
+            <span style="--color:var(--off)" id="negative"></span>
             <span style="--color:var(--gap)" data-en="Unknown">未知</span>
             <button class="link" id="zoom"></button>
           </div>
@@ -187,6 +188,7 @@ dialog .actions { margin-bottom:18px }
           <option value="" data-en="All">全部</option>
           <option value="call" data-en="Voice">通话</option>
           <option value="network" data-en="Network">网络</option>
+          <option value="validation" data-en="Validation">验证</option>
           <option value="cell" data-en="Cell">小区</option>
           <option value="gap" data-en="Gaps">空档</option>
         </select>
@@ -197,11 +199,12 @@ dialog .actions { margin-bottom:18px }
         <button id="next" data-en="Next →">下一处 →</button>
       </div>
       <div id="events"></div>
+      <a class="link" id="alternate" href="#network"></a>
       <button class="link" id="reset" data-en="Close file and return to the example" hidden>关闭文件并返回示例</button>
     </section>
   </div>
   <footer>
-    <p data-en="Files are read in this tab only. No upload or tracking. IMS and voice availability describe network capabilities. A recording cannot confirm that a call took place.">文件只在当前页面读取，无上传和访问统计脚本。IMS 注册与语音可用性反映网络能力，无法据此确认实际通话。</p>
+    <p id="privacy"></p>
     <a href="index.html" data-en="Illustrated guide (中文) ↗">图文使用指南 ↗</a>
   </footer>
 </main>
@@ -261,17 +264,53 @@ elapsed_ms,ims,iwlan,cross_sim,registration,network,carriers,rat,band,channel,ce
 585000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
 600000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
 </script>
+<!-- A synthetic five-minute route change, captive portal and validation sequence. -->
+<script id="network-sample" type="text/plain">
+elapsed_ms,network,validation
+0,移动网络,VALID
+15000,移动网络,VALID
+30000,移动网络,VALID
+45000,Wi-Fi,PORTAL
+60000,Wi-Fi,PORTAL
+75000,Wi-Fi,PORTAL
+90000,Wi-Fi,PORTAL
+105000,Wi-Fi,VALID
+120000,Wi-Fi,VALID
+135000,Wi-Fi,VALID
+150000,Wi-Fi,VALID
+165000,Wi-Fi,VALID
+180000,Wi-Fi,VALID
+195000,无默认网络,OFFLINE
+210000,移动网络,VALID
+225000,移动网络,VALID
+240000,VPN,VALID
+255000,VPN,VALID
+270000,VPN,VALID
+285000,VPN,VALID
+300000,VPN,VALID
+</script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 let chinese = navigator.language.startsWith("zh");
 const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
-let demo = true, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
+const networkSample = $("network-sample").textContent.trim();
+let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 const fiveMinutes = 300000;
 let zoomed = false, from, to;
 const keys = ["LTE", "NR"];
-const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","Offline"],["其他","Other"]]);
+const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","No default"],
+  ["以太网","Ethernet"],["蓝牙网络","Bluetooth"],["其他网络","Other"],["其他","Other"]]);
+const routeTimes = new Map();
+const colors = new Map([["Wi-Fi","good"],["移动网络","mobile"],["VPN","nr"],["无默认网络","off"]]);
+const routeColor = route => "var(--"+(colors.get(route) || "muted")+")";
+const validationNames = new Map([
+  ["VALID",["系统已验证","Validated"]],["WAITING",["尚未验证","Unvalidated"]],
+  ["PORTAL",["需要登录","Sign-in needed"]],["LOCAL",["仅本地","Local only"]],
+  ["OFFLINE",["未见默认网络","No default visible"]],["PENDING",["未知","Unknown"]]
+]);
+const validationName = state => say(...validationNames.get(state));
 const unknown = () => say("未知","Unknown");
 const routeName = route => knownRoutes.has(route) ? (chinese ? route : knownRoutes.get(route)) : unknown();
 const pathName = path => path === "跨卡" ? say(path,"Cross-SIM") : path;
@@ -299,19 +338,30 @@ function element(tag, text) {
   return el;
 }
 
-// The app writes a fixed, unquoted CSV schema. LTE and NR rows at the same time share one call state.
+// Both formats are unquoted. LTE and NR rows at the same time share one call state.
 function readSession(text) {
   const lines = text.trim().split(/\r?\n/);
-  if (lines.shift() !== sample.split("\n",1)[0]) throw Error();
+  const header = lines.shift();
+  const network = header === networkSample.split("\n",1)[0];
+  if (!network && header !== sample.split("\n",1)[0]) throw Error();
   const points = [];
   const flags = new Map([["true",true],["false",false],["",null]]);
   for (const line of lines) {
     const row = line.split(",");
-    const [time,ims,wifi,cross,path,route,,rat,band,channel,cell,power] = row;
-    const ms = Number(time);
+    const ms = Number(row[0]);
     let last = points.at(-1);
-    if (row.length !== 14 || !time || !Number.isSafeInteger(ms) || ms < 0 || ms < last?.ms ||
-        !flags.has(ims) || !flags.has(wifi) || !flags.has(cross) || (rat && !keys.includes(rat))) throw Error();
+    if (!row[0] || !Number.isSafeInteger(ms) || ms < 0 || ms < last?.ms) throw Error();
+    if (network) {
+      const [,route,validation] = row;
+      if (row.length !== 3 || ms === last?.ms || !validationNames.has(validation) ||
+          !(knownRoutes.has(route) || route === "未知")) throw Error();
+      const pending = validation === "PENDING";
+      points.push({ms,route,validation,connected:pending ? null : validation !== "OFFLINE",
+        validated:pending ? null : validation === "VALID"});
+      continue;
+    }
+    const [,ims,wifi,cross,path,route,,rat,band,channel,cell,power] = row;
+    if (row.length !== 14 || !flags.has(ims) || !flags.has(wifi) || !flags.has(cross) || (rat && !keys.includes(rat))) throw Error();
     if (last?.ms !== ms) {
       const registeredPath = ims === "true" && ["LTE","WLAN","跨卡","5G NR","3G"].includes(path) ? path : "";
       last = {ms, ims:flags.get(ims), wifi:flags.get(wifi), cross:flags.get(cross), path:registeredPath, route};
@@ -330,13 +380,17 @@ function readSession(text) {
 function summarize() {
   const totals = [[0,0],[0,0],[0,0]];
   moments = [];
+  routeTimes.clear();
   for (let i = 1; i < readings.length; i++) {
     const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
     if (!continuous(dt)) {
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
-    const flags = [prev.ims, prev.wifi, prev.route === "Wi-Fi" ? prev.wifi : null];
+    const first = networkOnly ? prev.connected : prev.ims;
+    const second = networkOnly ? prev.validated : prev.wifi;
+    if (networkOnly && first != null) routeTimes.set(prev.route,(routeTimes.get(prev.route) || 0) + dt);
+    const flags = [first,second,prev.route === "Wi-Fi" ? second : null];
     flags.forEach((flag,j) => {
       if (flag == null) return;
       totals[j][1] += dt;
@@ -345,6 +399,7 @@ function summarize() {
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
     if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
+    if (prev.validation !== p.validation) change("validation",validationName(prev.validation)+" → "+validationName(p.validation));
     if (prev.ims !== p.ims || prev.path !== p.path) change("call","IMS · "+registration(p));
     if (prev.wifi !== p.wifi) change("call",say("WLAN 语音","Wi-Fi voice")+" · "+available(p.wifi));
     if (prev.cross !== p.cross) change("call",say("跨卡语音","Cross-SIM voice")+" · "+available(p.cross));
@@ -361,7 +416,9 @@ function summarize() {
   $("kind").setAttribute("aria-label",say("筛选事件","Filter events"));
   for (const option of $("kind").options) option.hidden = !!option.value && !kinds.has(option.value);
   filterEvents();
-  const titles = [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
+  const titles = networkOnly
+    ? [say("有默认网络","Default network visible"),say("系统已验证","Android validated"),say("Wi-Fi 时段已验证","Validated on Wi‑Fi")]
+    : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   $("totals").replaceChildren();
   totals.forEach(([up,known],i) => {
     const part = element("div"), dd = element("dd");
@@ -387,7 +444,7 @@ function line(svg, d, color, width) {
 }
 
 function draw() {
-  $("zoom").hidden = duration <= fiveMinutes;
+  $("zoom").hidden = duration < fiveMinutes + interval * 1000;
   $("zoom").textContent = zoomed ? say("查看全程","Full session") : say("放大 5 分钟","Zoom to 5 min");
   from = zoomed ? Math.max(0,Math.min(duration-fiveMinutes,cursor-fiveMinutes/2)) : 0;
   to = zoomed ? from+fiveMinutes : duration;
@@ -396,17 +453,20 @@ function draw() {
   // Keep the adjacent readings so the plot clips existing segments at both edges.
   const points = readings.slice(Math.max(0,atOrBefore(readings,"ms",from)),atOrBefore(readings,"ms",to)+2);
   const x = ms => Math.round(100000 * (ms-from) / Math.max(to-from,1)) / 100;
-  for (const [id,key] of [["ims","ims"],["voice","wifi"]]) {
+  const stateColor = state => state == null ? null : state ? "var(--good)" : "var(--off)";
+  const upper = networkOnly ? p => p.connected == null ? null : routeColor(p.route) : p => stateColor(p.ims);
+  const lower = p => stateColor(networkOnly ? p.validated : p.wifi);
+  for (const [id,colorOf] of [["ims",upper],["voice",lower]]) {
     const plot = $(id);
     plot.replaceChildren();
-    for (const state of [true,false]) {
-      let path = "";
-      for (let i = 1; i < points.length; i++) {
-        const p = points[i-1], end = points[i].ms;
-        if (p[key] === state && continuous(end-p.ms)) path += "M"+x(p.ms)+" .5H"+x(end);
-      }
-      if (path) line(plot,path,state ? "var(--good)" : "var(--off)",1);
+    const paths = new Map();
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i-1], end = points[i].ms;
+      if (!continuous(end-p.ms)) continue;
+      const color = colorOf(p);
+      if (color) paths.set(color,(paths.get(color) || "")+"M"+x(p.ms)+" .5H"+x(end));
     }
+    for (const [color,path] of paths) line(plot,path,color,1);
   }
   const graph = $("signal");
   graph.replaceChildren();
@@ -506,8 +566,13 @@ function select(ms) {
     detail(say("到","Until"),clock(following.ms));
   } else {
     detail(say("默认网络","Default network"),routeName(p.route));
-    detail(say("IMS 注册","IMS path"),registration(p));
-    detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
+    if (networkOnly) {
+      detail(say("系统验证","Android status"),validationName(p.validation));
+      detail(say("该类型累计","Total on this route"),p.connected == null ? "—" : lengthLabel(routeTimes.get(p.route) || 0));
+    } else {
+      detail(say("IMS 注册","IMS path"),registration(p));
+      detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
+    }
   }
   $("scrub").setAttribute("aria-valuetext",$("stamp").textContent+" · "+Array.from(status.children,div=>div.children[1].textContent).join(" · "));
   $("levels").replaceChildren(...keys.map(rat => {
@@ -519,6 +584,7 @@ function select(ms) {
 
 function render() {
   duration = readings.at(-1).ms;
+  networkOnly = !!readings[0].validation;
   document.documentElement.lang = chinese ? "zh-CN" : "en";
   document.title = say("Pixel 助手 · 采集回放","Pixel Helper · Session replay");
   document.querySelectorAll("[data-en]").forEach(node => {
@@ -526,17 +592,46 @@ function render() {
     node.textContent = say(node.dataset.zh,node.dataset.en);
   });
   $("language").textContent = say("English","中文");
-  $("heading").textContent = demo ? say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling?") : say("回看本机采集","Your session");
-  $("story").textContent = demo
-    ? say("示例中，手机在 08:05 重新连上 Wi-Fi。IMS 仍通过 LTE 注册，15 秒后才切回 WLAN。",
-          "In this example, the phone rejoined Wi-Fi at 08:05. IMS stayed on LTE for another 15 seconds. Select a moment to see the switch.")
-    : say("时间从采集开始计算。将默认网络和 SIM 的 IMS 注册路径对照，查看 WLAN 语音何时恢复。",
-          "Times are relative to the start of your recording. Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
+  $("heading").textContent = !demo ? say("回看本机采集","Your session") : networkOnly
+    ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
+    : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling?");
+  if (networkOnly) {
+    $("story").textContent = demo
+      ? say("这段模拟记录里，手机在 08:00:45 切入 Wi-Fi，Android 提示需要登录。点「下一处」看系统何时通过验证。",
+            "At 08:00:45 in this example, the phone joined Wi-Fi but needed a sign-in. Choose Next to see when Android validated the connection.")
+      : say("时间从采集开始计算。上排记录助手看到的默认网络，下排显示 Android 是否已验证联网。未见默认网络时按未验证计算。",
+            "Time starts with your recording. The upper track shows the app’s default network. The lower track shows Android validation. Time without a visible network counts as unvalidated.");
+  } else {
+    $("story").textContent = demo
+      ? say("示例中，手机在 08:05 重新连上 Wi-Fi。IMS 仍通过 LTE 注册，15 秒后才切回 WLAN。",
+            "In this example, the phone rejoined Wi-Fi at 08:05. IMS stayed on LTE for another 15 seconds. Select a moment to see the switch.")
+      : say("时间从采集开始计算。将默认网络和 SIM 的 IMS 注册路径对照，查看 WLAN 语音何时恢复。",
+            "Times are relative to the start of your recording. Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
+  }
+  $("upper").textContent = networkOnly ? say("网络","Route") : "IMS";
+  $("lower").textContent = networkOnly ? say("验证","Check") : "WLAN";
+  $("positive").textContent = networkOnly ? say("已验证","Validated") : available(true);
+  $("negative").textContent = networkOnly ? say("未验证","Unvalidated") : available(false);
+  $("privacy").textContent = say("文件只在当前标签页读取，无上传和访问统计脚本。","Files stay in this tab. No upload or tracking. ") +
+    (networkOnly ? say("无需 Root。系统限制助手联网时也可能看不到默认网络。验证通过无法保证特定网站可用。",
+                       "No root needed. Android can hide the default network when the app is blocked. Validation does not guarantee access to a specific site.")
+                 : say("IMS 注册与语音可用性反映网络能力，无法据此确认实际通话。",
+                       "IMS and voice availability describe network capabilities. A recording cannot confirm that a call took place."));
   $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
   $("reset").hidden = demo;
+  $("alternate").hidden = !demo;
+  $("alternate").href = networkOnly ? "#calling" : "#network";
+  $("alternate").textContent = networkOnly ? say("体验通话回放 →","Try Wi-Fi Calling replay →") : say("体验免 Root 网络采集 →","Try network replay without root →");
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
+  $("routes").hidden = !networkOnly;
+  $("routes").replaceChildren();
+  for (const [route,ms] of routeTimes) {
+    const label = element("span",routeName(route)+" "+lengthLabel(ms));
+    label.style.setProperty("--color",routeColor(route));
+    $("routes").append(label);
+  }
   draw();
   select(cursor);
 }
@@ -606,12 +701,18 @@ function reset() {
   zoomed = false;
   $("kind").value = "";
   interval = 15;
-  readings = readSession(sample);
-  cursor = 300000;
+  const network = location.hash === "#network";
+  readings = readSession(network ? networkSample : sample);
+  cursor = network ? 45000 : 300000;
   $("error").hidden = true;
   render();
 }
 $("reset").onclick = reset;
+window.onhashchange = () => {
+  if (!demo) return;
+  reset();
+  window.scrollTo(0,0);
+};
 reset();
 </script>
 </body>

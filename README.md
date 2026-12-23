@@ -6,7 +6,13 @@
 
 **4.1.0 preview · Android 13+ · Chinese app · English and Chinese web viewer**. This independent project is distributed as source. [Build a local APK](#build) or explore the example in your browser.
 
-## A 15-second delay
+## Start without root
+
+[Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. Both examples use simulated data.
+
+On Android, search for **长期采集** and choose **开始网络采集**. Start with five minutes. No SIM, root or location access is required. The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
+
+## A 15-second Wi-Fi Calling delay
 
 [Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
 
@@ -15,11 +21,11 @@
 
 ## Screenshots
 
-| Dual SIM | By default network | Session replay | Signal coverage |
+| Network changes · no root | By default network | Wi-Fi Calling replay | Signal coverage |
 | :---: | :---: | :---: | :---: |
-| ![IMS and Wi-Fi Calling status for each SIM](docs/screens/demo-home-4.png) | ![Wi-Fi versus mobile registration paths](docs/screens/sample-networks-4.1.png) | ![Wi-Fi returns while IMS is still on LTE](docs/screens/sample-replay-4.1.png) | ![Mean signal strength by grid cell](docs/screens/sample-coverage-4.1.png) |
+| ![A 35-second switch from Wi-Fi to mobile on an emulator](docs/screens/network-replay-4.1.png) | ![Wi-Fi versus mobile registration paths](docs/screens/sample-networks-4.1.png) | ![Wi-Fi returns while IMS is still on LTE](docs/screens/sample-replay-4.1.png) | ![Mean signal strength by grid cell](docs/screens/sample-coverage-4.1.png) |
 
-Screenshots use sample data. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
+The first screenshot shows a five-minute emulator recording. The others use sample data. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
 
 ## What you can check
 
@@ -34,8 +40,9 @@ Start with **设置 → 设备与权限** (Settings → Device and permissions).
 
 | Task | Requirements |
 | --- | --- |
+| Record default network changes and Android validation | Android 13+. No root, Shizuku, SIM or location access required. |
 | Read per-SIM status and cell data | Root or Shizuku 13+. Shell access has system restrictions. |
-| Record long sessions, manage Wi-Fi IPv6 or run NetProxy rules | Direct root. The coverage grid and named Wi-Fi rules also require precise location. |
+| Record IMS and radio sessions, manage Wi-Fi IPv6 or run NetProxy rules | Direct root. The coverage grid and named Wi-Fi rules also require precise location. |
 | Edit carrier settings | Direct root or root-backed Shizuku. Your carrier must support and provision the service. |
 | Change Android scan ranges | Pixel 9 Pro (`caiman`) only, subject to system support. |
 | Write modem bands or channels **(experimental)** | Root privileges, Pixel 9 Pro and baseband `g5400c-260604-260807-B-16035863`. LTE edits also require SKU `GR83Y`. |
@@ -66,6 +73,8 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 ```
 
 ## Privacy and feedback
+
+Both recorders run only after confirmation, for up to eight hours. They keep the latest eight sessions together. The app takes no wake lock, so sleep can leave gaps. Refresh the recording after it stops to include all saved readings. Network-only CSV files contain elapsed time, network type and Android validation state.
 
 External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **导出采集结果 → 预览统计摘要** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
 
