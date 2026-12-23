@@ -31,10 +31,9 @@ internal fun MainActivity.reviewTrend() {
     val slider = SeekBar(this).apply {
         thumbTintList = ColorStateList.valueOf(GREEN)
         progressTintList = ColorStateList.valueOf(GREEN)
-        minimumHeight = dp(48)
         contentDescription = "选择要回看的测量"
     }
-    body.addView(slider, fill(top = 4))
+    body.addView(slider, fill(top = 4).apply { height = dp(48) })
     val readings = row()
     val values = SignalMetric.entries.mapIndexed { i, field ->
         val tile = column()

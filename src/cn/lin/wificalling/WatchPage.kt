@@ -367,7 +367,6 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     } else 0..duration
     val seek = SeekBar(this).apply {
         max = window.last - window.first
-        minimumHeight = dp(48)
         contentDescription = "选择采集时刻"
     }
     val strip = RegistrationStrip(this, log, window) { seek.progress = it - window.first }
@@ -376,7 +375,7 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
         leftMargin = seek.paddingLeft
         rightMargin = seek.paddingRight
     })
-    body.addView(seek, fill(4, 4))
+    body.addView(seek, fill(4, 4).apply { height = dp(48) })
     val time = bold("", 16)
     body.addView(time)
     val detail = paragraph(body, "", INK)
