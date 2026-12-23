@@ -1,5 +1,8 @@
 package cn.lin.wificalling
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 
 /** Same device and firmware conditions as the NV controllers. Does not probe the modem. */
@@ -10,17 +13,42 @@ internal fun modemDeviceIssue(version: String? = Build.getRadioVersion()): Strin
     else -> null
 }
 
+private fun MainActivity.accessStatus() = when {
+    connecting -> "${accessLabel()} · 正在读取"
+    !rootReady -> "${accessLabel()} · 未连接"
+    !root.usesShizuku() -> "直接 Root"
+    root.hasRootIdentity() -> "Shizuku · Root"
+    else -> "Shizuku · Shell"
+}
+
+internal fun MainActivity.showFeedback() {
+    val body = column()
+    val details = "Pixel Helper $appVersion\n${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n${accessStatus()}"
+    heading(body, "环境信息预览")
+    paragraph(body, details, INK)
+    addButton(body, "复制以上信息", true) { copyReport("Pixel Helper", details) }
+    paragraph(body, "打开 GitHub 不会附带以上信息。请自行粘贴，并补充操作步骤、预期和实际结果。")
+    paragraph(body, "反馈公开可见，请勿上传原始日志、号码、SIM 标识、网络地址、位置、密钥或备份。", WARN)
+    listRow(body, R.drawable.ic_edit, "在 GitHub 反馈", "外部打开") {
+        openProject("/issues/new/choose")
+    }
+    listRow(body, R.drawable.ic_info, "查看项目源码", "外部打开") { openProject("") }
+    showPanel("问题反馈", body)
+}
+
+private fun MainActivity.openProject(path: String) {
+    val url = "https://github.com/linw-dev/pixel-helper$path"
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        showHelp("没有可用的浏览器", url)
+    }
+}
+
 internal fun MainActivity.showDeviceSupport() {
     val body = column()
     val firmware = Build.getRadioVersion()
     val modemIssue = modemDeviceIssue(firmware)
-    val access = when {
-        connecting -> "正在读取"
-        !rootReady -> "未连接"
-        !root.usesShizuku() -> "直接 Root"
-        root.hasRootIdentity() -> "Shizuku · Root"
-        else -> "Shizuku · Shell"
-    }
     val rootAccess = rootReady && root.hasRootIdentity()
     val simReady = rootReady && sim() != null
     val info = card(top = 0, inset = 14).apply { background = surface(SOFT, false, 16) }
@@ -30,7 +58,8 @@ internal fun MainActivity.showDeviceSupport() {
     value(info, "硬件 SKU", Build.SKU.takeUnless { it == Build.UNKNOWN || it.isEmpty() } ?: "未提供")
     value(info, "基带版本", firmware?.split(',')?.distinct()?.joinToString("\n").orEmpty().ifBlank { "未提供" })
     body.addView(info, fill(bottom = 8))
-    listRow(body, R.drawable.ic_access, "授权方式", access, this::showAccess)
+    listRow(body, R.drawable.ic_access, "授权方式", accessStatus(), this::showAccess)
+    listRow(body, R.drawable.ic_edit, "问题反馈", "预览环境信息", this::showFeedback)
     if (connectionIssue.isNotEmpty() && !rootReady) paragraph(body, connectionIssue, WARN)
     heading(body, "当前条件")
     fun item(label: String, reason: String?, ready: String = "条件符合") {

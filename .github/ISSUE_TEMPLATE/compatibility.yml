@@ -1,0 +1,25 @@
+name: Device compatibility · 设备兼容性
+description: Share what you observed on your device. 分享已实际使用的功能及结果。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report only what you already observed. A read-only check is useful. Please leave modem settings untouched and omit identifiers, logs and backups.
+        只需提供已有的观察结果，只读检查也有帮助。请勿为提交反馈而修改基带，请勿附上个人标识、日志和备份。
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment · 使用环境
+      description: |
+        App version, model, Android version and access method. Add the baseband version only if relevant.
+        应用版本、机型、Android 版本与授权方式。仅在涉及基带时补充固件版本。
+      placeholder: Pixel Helper 4.0.0 · Pixel 9 Pro · Android 16 · No root
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Feature and result · 功能与实测结果
+      description: Which screen did you try? Which values were available, missing or unexpected? 请说明页面及能看到、缺失或异常的项目。
+    validations:
+      required: true

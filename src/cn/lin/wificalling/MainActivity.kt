@@ -2,6 +2,7 @@ package cn.lin.wificalling
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -21,6 +22,9 @@ import java.util.concurrent.Future
 
 class MainActivity : PixelActivity() {
     private val worker = commands
+    internal val appVersion by lazy {
+        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).versionName.orEmpty()
+    }
 
     private val reports = ReportExport(this, worker)
     internal lateinit var root: RootRunner

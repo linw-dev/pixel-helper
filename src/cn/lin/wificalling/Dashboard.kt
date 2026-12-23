@@ -239,7 +239,7 @@ internal fun MainActivity.renderSettings() {
     summary.addView(bold("Pixel 助手 4", 20))
     summary.addView(text("${Build.MODEL}  ·  Android ${Build.VERSION.RELEASE}", 13, MUTED), fill(top = 4))
     top.addView(summary, flex(start = 14))
-    top.addView(badge("4.0.0"))
+    top.addView(badge(appVersion))
     pad(top, 0, 8, 0, 6)
     device.addView(top)
     clickableRow(device, "设备维护", "电池、Root 与 OTA") { open(Screen.DEVICE) }
@@ -295,12 +295,13 @@ private fun MainActivity.chooseTheme() {
 
 private fun MainActivity.showAbout() {
     val body = column()
-    heading(body, "Pixel 助手 4.0.0")
+    heading(body, "Pixel 助手 $appVersion")
     paragraph(body, "适配 Pixel 9 Pro 的网络和通话工具，支持 Android 13 及以上。基带修改受设备型号、SKU 和基带接口限制。")
     heading(body, "数据与联网")
     paragraph(body, "默认使用本机信息。网络体检会在每次确认后向所选服务发起请求，对方可看到来源 IP。原始地址只在体检页临时显示。NetProxy 通过直接 Root 进程访问本机管理接口，密钥不会传给界面。")
     paragraph(body, "工作记录和预设保存在本机。建议分享诊断文件前先预览内容。卸载应用前，请先恢复需要撤销的修改，并将 Wi-Fi IPv6 切回跟随系统。")
-    heading(body, "开源组件")
-    paragraph(body, "Kotlin 标准库、Shizuku API、AndroidX Annotation 和 Lucide 图标。许可证随 APK 同包提供。")
+    heading(body, "开源与反馈")
+    paragraph(body, "Pixel 助手采用 GPL-3.0 许可。Kotlin 标准库、Shizuku API、AndroidX Annotation 和 Lucide 图标保留各自许可。许可证随 APK 提供。")
+    listRow(body, R.drawable.ic_edit, "问题反馈与项目源码", "GitHub", this::showFeedback)
     showPanel("关于与隐私", body)
 }

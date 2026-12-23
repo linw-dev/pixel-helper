@@ -1,0 +1,33 @@
+name: Bug report · 问题反馈
+description: Describe an unexpected result or a build failure. 报告使用或构建问题。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not attach raw logs, phone numbers, SIM identifiers, network addresses, locations, credentials or backups.
+        反馈内容公开可见。请勿上传原始日志、电话号码、SIM 标识、网络地址、位置、密钥或备份。复现问题无需重复高风险操作。
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment · 使用环境
+      description: |
+        App version, phone model, Android version and access method. For build issues, list the OS, JDK and SDK instead.
+        可在「设置 → 设备与权限 → 问题反馈」预览并复制，或手动填写。构建问题请填写电脑系统、JDK 和 SDK 版本。
+      placeholder: Pixel Helper 4.0.0 · Pixel 9 Pro · Android 16 · Shizuku Shell
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps · 操作步骤
+      description: Where did you start and what did you tap? 请写出页面和操作顺序。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results · 预期与实际结果
+      description: Include the short error message if safe to share. 可附不含隐私的简短报错。
+    validations:
+      required: true

@@ -62,7 +62,9 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 
 External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were.
 
-When [reporting a problem](https://github.com/linw-dev/pixel-helper/issues), include the phone model, Android version, access method, steps to reproduce and what you expected to see. Include the baseband version for modem issues. Leave out raw logs, phone numbers, SIM identifiers, IP addresses, credentials and backups.
+[Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report.
+
+Under **设置 → 设备与权限 → 问题反馈**, preview and copy the app version, phone model, Android version and access method. Opening GitHub sends none of those fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
 
 ## License
 

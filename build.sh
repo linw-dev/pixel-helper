@@ -5,6 +5,8 @@ sdk_dir="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 build_tools_dir="$sdk_dir/build-tools/36.1.0"
 android_jar="$sdk_dir/platforms/android-36/android.jar"
 build_dir="$project_dir/build"
+version="$(rg -o --replace '$1' 'android:versionName="([^"]+)"' "$project_dir/AndroidManifest.xml")"
+apk="$build_dir/pixel-helper-$version.apk"
 keystore_path="${KEYSTORE_PATH:-}"
 if [[ -z "$keystore_path" && -f "$project_dir/.signing/keystore-path" ]]; then
     keystore_path="$(cat "$project_dir/.signing/keystore-path")"
@@ -44,6 +46,6 @@ cp "$build_dir/base.apk" "$build_dir/unsigned.apk"
 )
 "$build_tools_dir/zipalign" -f -p 4 "$build_dir/unsigned.apk" "$build_dir/aligned.apk"
 "$build_tools_dir/apksigner" sign --ks "$keystore_path" --ks-key-alias androiddebugkey \
-    --ks-pass pass:android --key-pass pass:android --out "$build_dir/pixel-helper-4.0.0.apk" "$build_dir/aligned.apk"
-"$build_tools_dir/apksigner" verify "$build_dir/pixel-helper-4.0.0.apk"
-printf 'APK ready: %s\n' "$build_dir/pixel-helper-4.0.0.apk"
+    --ks-pass pass:android --key-pass pass:android --out "$apk" "$build_dir/aligned.apk"
+"$build_tools_dir/apksigner" verify "$apk"
+printf 'APK ready: %s\n' "$apk"
