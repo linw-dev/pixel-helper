@@ -171,7 +171,16 @@ private fun MainActivity.summaries(log: WatchLog) {
     if (log.points.isEmpty()) paragraph(section, "尚未保存有效记录，请稍后再看。")
     else when (watch.part) {
         0 -> {
-            heading(section, "注册与语音在线率")
+            fun openReplay(ms: Long) {
+                detailPanel?.dismiss()
+                val y = minOf(shell.scroll.scrollY, section.top)
+                watch.cursorMs = ms.toInt()
+                watch.part = 1
+                render()
+                shell.scroll.scrollTo(0, y)
+            }
+            if (log.networks.isEmpty()) heading(section, "注册与语音在线率")
+            else toolSectionHeader(section, "注册与语音在线率", "按网络对照") { watchNetworks(log, ::openReplay) }
             for ((key, metric) in listOf("IMS 注册" to log.ims, "WLAN 语音" to log.wifi, "跨卡语音" to log.cross)) {
                 value(section, key, metric.label)
                 if (metric.known > 0) {
@@ -182,24 +191,17 @@ private fun MainActivity.summaries(log: WatchLog) {
             }
             paragraph(section, "按已知时长计算。状态延续至下次采样，超过 2.5 倍间隔的空档不计。语音可用不代表实际发生通话。")
             if (log.unknownGap > 0) paragraph(section, "采集空档共 ${span(log.unknownGap)}，已计入未知时长。", WARN)
-            fun openReplay(ms: Int) {
-                val y = minOf(shell.scroll.scrollY, section.top)
-                watch.cursorMs = ms
-                watch.part = 1
-                render()
-                shell.scroll.scrollTo(0, y)
-            }
             fun longest(label: String, data: WatchDuration) {
                 if (data.longestUnavailable == 0L) return
                 val at = displayTime(config.at + data.longestStart)
                 clickableRow(section, label, "$at · ${span(data.longestUnavailable)}") {
-                    openReplay(data.longestStart.toInt())
+                    openReplay(data.longestStart)
                 }
             }
             longest("IMS 最长未注册", log.ims)
             longest("WLAN 语音最长不可用", log.wifi)
             paragraph(section, log.latest!!.caption, INK)
-            addButton(section, "回放 ${log.events.size} 个事件", false) { openReplay(watch.cursorMs) }
+            addButton(section, "回放 ${log.events.size} 个事件", false) { openReplay(watch.cursorMs.toLong()) }
         }
         1 -> replay(section, log)
         2 -> radioSummary(section, log)
@@ -231,6 +233,32 @@ private fun MainActivity.summaries(log: WatchLog) {
             }.show()
     }
     page.addView(files)
+}
+
+private fun MainActivity.watchNetworks(log: WatchLog, replay: (Long) -> Unit) {
+    val body = column()
+    paragraph(body, "按助手看到的默认网络分组，VPN 单列。各项按已知时长统计，采集空档不计。IMS 注册路径无法证明实际通话走向。")
+    for ((route, data) in log.networks) {
+        separator(body)
+        heading(body, "$route  ·  ${span(data.duration)}")
+        for ((label, metric) in listOf("IMS 注册" to data.ims, "WLAN 语音" to data.wifi)) {
+            value(body, label, metric.label)
+            if (metric.known > 0) watchBar(body, metric.positive, metric.known,
+                "${span(metric.positive)} / ${span(metric.known)} 已知")
+        }
+        if (data.paths.isNotEmpty()) paragraph(body, "IMS 注册路径  ·  ${data.pathSummary}", INK)
+        if (route == "Wi-Fi" && data.wifi.longestUnavailable > 0) {
+            clickableRow(body, "WLAN 语音最长不可用", span(data.wifi.longestUnavailable)) {
+                replay(data.wifi.longestStart)
+            }
+        }
+        if (data.ims.longestUnavailable > 0) {
+            clickableRow(body, "IMS 最长未注册", span(data.ims.longestUnavailable)) {
+                replay(data.ims.longestStart)
+            }
+        }
+    }
+    showPanel("按默认网络对照", body)
 }
 
 private fun MainActivity.watchBar(body: LinearLayout, part: Long, total: Long, description: String) {

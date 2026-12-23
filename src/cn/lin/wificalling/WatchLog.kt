@@ -19,7 +19,7 @@ internal class WatchPoint(json: JSONObject) {
     val registered = json.opt("imsRegistered") as? Boolean
     val wifi = json.opt("iwlanVoiceAvailable") as? Boolean
     val cross = json.opt("crossVoice") as? Boolean
-    val tech = json.measurement("technology")
+    val registration = json.imsPathLabel
     val route = json.optString("network", "未知")
     val carriers = json.measurement("carriers")
     val combination = json.opt("combination") as? String
@@ -28,8 +28,8 @@ internal class WatchPoint(json: JSONObject) {
             it.measurement("cell"), it.measurement("rsrp"), it.measurement("rsrq"), it.measurement("sinr"))
     }
     val position = if (json.has("x") && json.has("y")) GridPoint(json.getInt("x"), json.getInt("y")) else null
-    val voice get() = when (registered) {
-        true -> if (tech != null && tech >= 0) "IMS · ${technology(tech)}" else "IMS 已注册"
+    val voice = when (registered) {
+        true -> json.activeImsPath?.let { "IMS · $it" } ?: "IMS 已注册"
         false -> "IMS 未注册"
         null -> "IMS 未知"
     }
@@ -70,8 +70,37 @@ internal class WatchDuration {
     val label get() = percentage(positive, known)
 }
 
-internal fun percentage(n: Long, total: Long) = if (total == 0L) "—"
-    else String.format(Locale.ROOT, "%.1f%%", n * 100.0 / total)
+/** The default network visible to the app is independent of the IMS registration path. */
+internal class WatchNetwork {
+    val ims = WatchDuration()
+    val wifi = WatchDuration()
+    val paths = mutableMapOf<String, Long>()
+    var duration = 0L
+        private set
+
+    fun add(point: WatchPoint, end: Long) {
+        val delta = end - point.elapsed
+        duration += delta
+        ims.add(point.registered, point.elapsed, end)
+        wifi.add(point.wifi, point.elapsed, end)
+        if (point.registered == true) {
+            val path = point.registration
+            paths[path] = paths.getOrDefault(path, 0L) + delta
+        }
+    }
+
+    val pathSummary get() = paths.toList().sortedByDescending { it.second }
+        .joinToString(" · ") { "${it.first} ${span(it.second)}" }
+}
+
+internal fun percentage(n: Long, total: Long): String {
+    if (total == 0L) return "—"
+    val value = n * 100.0 / total
+    // A single missed 5 s interval in 8 h should still be visible at one decimal place.
+    if (n > 0 && value < 0.05) return "<0.1%"
+    if (n < total && value >= 99.95) return ">99.9%"
+    return String.format(Locale.ROOT, "%.1f%%", value)
+}
 
 internal fun span(ms: Long): String = when {
     ms >= 3600000 -> "${ms / 3600000} 小时 ${ms / 60000 % 60} 分"
@@ -99,6 +128,7 @@ internal class WatchLog(val config: WatchConfig) {
     val ims = WatchDuration()
     val wifi = WatchDuration()
     val cross = WatchDuration()
+    val networks = mutableMapOf<String, WatchNetwork>()
     val multiple = WatchDuration()
     val bands = mutableMapOf<String, Long>()
     val combinations = mutableMapOf<String, Int>()
@@ -130,6 +160,7 @@ internal class WatchLog(val config: WatchConfig) {
         ims.add(last.registered, last.elapsed, next.elapsed)
         wifi.add(last.wifi, last.elapsed, next.elapsed)
         cross.add(last.cross, last.elapsed, next.elapsed)
+        if (last.route != "未知") networks.getOrPut(last.route) { WatchNetwork() }.add(last, next.elapsed)
         multiple.add(last.carriers?.let { it > 1 }, last.elapsed, next.elapsed)
         val change = mutableListOf<String>()
         if (last.route != next.route) change += "${last.route} → ${next.route}"
@@ -180,6 +211,14 @@ internal class WatchLog(val config: WatchConfig) {
             }
         }
         appendLine("未知与长间隔未计入在线率。较长中断合计 ${span(unknownGap)}。")
+        if (networks.isNotEmpty()) {
+            appendLine("按默认网络对照 · 登记的 IMS 路径不代表实际通话路径")
+            for ((route, network) in networks) {
+                appendLine("$route  ${span(network.duration)}")
+                appendLine("  IMS 注册 ${network.ims.label}（已知 ${span(network.ims.known)}） · WLAN 语音 ${network.wifi.label}（已知 ${span(network.wifi.known)}）")
+                if (network.paths.isNotEmpty()) appendLine("  注册路径  ${network.pathSummary}")
+            }
+        }
         if (config.radio) {
             appendLine("多载波  ${multiple.label} · 可统计 ${span(multiple.known)}")
             appendLine("同制式主小区变化 $handovers 次")
@@ -196,7 +235,7 @@ internal class WatchLog(val config: WatchConfig) {
         appendLine("elapsed_ms,ims,iwlan,cross_sim,registration,network,carriers,rat,band,channel,cell_alias,rsrp,rsrq,sinr")
         for (point in points) {
             val data = listOf(point.elapsed, point.registered, point.wifi, point.cross,
-                technology(point.tech), point.route, point.carriers)
+                point.registration, point.route, point.carriers)
             val cells = point.cells.ifEmpty { listOf(null) }
             for (cell in cells) {
                 val row = data + listOf(cell?.rat, cell?.band, cell?.channel, cell?.alias, cell?.rsrp, cell?.rsrq, cell?.sinr)

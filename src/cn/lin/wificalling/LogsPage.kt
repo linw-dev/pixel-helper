@@ -56,7 +56,7 @@ internal fun MainActivity.showDiagnosis() {
     flag("WLAN 通话", wfc?.opt("enabled"))
     flag("手机侧支持", sim.optJSONObject("config")?.opt(RootBridge.WFC_AVAILABLE))
     flag("IMS 注册", wfc?.opt("imsRegistered"), "已注册", "未注册")
-    value(body, "IMS 注册路径", technology(wfc?.measurement("technology")))
+    value(body, "IMS 注册路径", wfc.imsPathLabel)
     flag("跨卡语音", wfc?.opt("crossVoice"), "可用", "不可用")
     flag("WLAN 语音", wfc?.opt("iwlanVoiceAvailable"), "可用", "不可用")
     separator(body)

@@ -28,7 +28,7 @@ object WfcDiagnosis {
         status(out, "WLAN 通话用户开关", flag(wfc, "enabled"), "开启", "关闭")
         status(out, "手机侧 WLAN 支持配置", flag(config, RootBridge.WFC_AVAILABLE), "开启", "关闭")
         status(out, "IMS 注册", flag(wfc, "imsRegistered"), "已注册", "未注册")
-        out.append("IMS 注册路径  ").append(technology(wfc?.measurement("technology"))).append('\n')
+        out.append("IMS 注册路径  ").append(wfc.imsPathLabel).append('\n')
         status(out, "跨卡语音能力", flag(wfc, "crossVoice"), "可用", "不可用")
         status(out, "实际 WLAN 语音能力", flag(wfc, "iwlanVoiceAvailable"), "可用", "不可用")
         status(out, "漫游通话实际开关", flag(wfc, "roamingEnabled"), "开启", "关闭")

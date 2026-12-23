@@ -82,4 +82,5 @@ private fun imsPath(value: Int?) = when (value) {
     else -> null
 }
 
-internal fun technology(value: Int?) = if (value == -1) "未注册" else imsPath(value) ?: "未知"
+internal val JSONObject?.imsPathLabel: String
+    get() = if (this?.opt("imsRegistered") == false) "未注册" else this?.activeImsPath ?: "未知"

@@ -41,7 +41,27 @@ public final class WatchLogTest {
             WatchBridge.INSTANCE.primary(cells,11000,timestamps).length()!=0) throw new AssertionError("Cached or identifying measurement");
         interruptedRuns();
         inconsistentBand();
+        defaultNetworks();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
+    }
+
+    private static void defaultNetworks() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(1700000000000L,0,5,5,false,false));
+        // Wi-Fi with LTE registration, a VPN with a stale WLAN path, then Wi-Fi again.
+        JSONObject sample = new JSONObject("{network:'Wi-Fi',imsRegistered:true,technology:0,iwlanVoiceAvailable:false}");
+        log.add(new WatchPoint(sample.put("ms",0)));
+        log.add(new WatchPoint(sample.put("ms",5000).put("network","VPN").put("imsRegistered",false).put("technology",1)));
+        log.add(new WatchPoint(sample.put("ms",10000).put("network","Wi-Fi").put("imsRegistered",true)));
+        log.add(new WatchPoint(sample.put("ms",15000).put("iwlanVoiceAvailable",true)));
+        log.add(new WatchPoint(sample.put("ms",25000)));
+        log.add(new WatchPoint(sample.put("ms",50000)));
+        WatchNetwork wifi = log.getNetworks().get("Wi-Fi"), vpn = log.getNetworks().get("VPN");
+        if (wifi.getDuration()!=20000 || wifi.getWifi().getPositive()!=10000 || wifi.getWifi().getLongestUnavailable()!=5000 ||
+            wifi.getPaths().get("LTE")!=5000 || wifi.getPaths().get("WLAN")!=15000 ||
+            vpn.getDuration()!=5000 || !vpn.getPaths().isEmpty() || !log.csv().contains(",未注册,VPN,"))
+            throw new AssertionError("Group by default network without conflating it with a confirmed IMS path");
+        if (!">99.9%".equals(WatchLogKt.percentage(28795,28800)) || !"<0.1%".equals(WatchLogKt.percentage(5,28800)))
+            throw new AssertionError("One 5-second interval must not round to all or nothing");
     }
 
     private static void inconsistentBand() throws Exception {

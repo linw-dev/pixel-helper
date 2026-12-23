@@ -63,6 +63,9 @@ public final class WfcDiagnosisTest {
         contains(WfcDiagnosis.summary(cellular), "5G NR");
         cellular.getJSONObject("wfc").put("imsRegistered", false);
         notContains(WfcDiagnosis.summary(cellular), "5G NR");
+        contains(WfcDiagnosis.report(cellular, new DiagnosticLogs(), null), "IMS 注册路径  未注册");
+        cellular.getJSONObject("wfc").remove("imsRegistered");
+        contains(WfcDiagnosis.report(cellular, new DiagnosticLogs(), null), "IMS 注册路径  未知");
     }
 
     private static void partialLogsLimitsAndPrivacy() throws Exception {
