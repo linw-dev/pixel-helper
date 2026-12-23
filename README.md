@@ -74,6 +74,8 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 
 ## Privacy and feedback
 
+[Contributing](CONTRIBUTING.md) maps the replay, diagnostics and privacy code to focused checks you can run without a phone.
+
 Both recorders run only after confirmation, for up to eight hours. They keep the latest eight sessions together. The app takes no wake lock, so sleep can leave gaps. Refresh the recording after it stops to include all saved readings. Network-only CSV files contain elapsed time, network type and Android validation state.
 
 External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **导出采集结果 → 预览统计摘要** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.

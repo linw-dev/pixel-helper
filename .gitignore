@@ -2,3 +2,11 @@
 .signing/
 build/
 release/
+*.apk
+*.p12
+*.jks
+
+# Reports, presets and backups copied back from a device.
+pixel-helper-*.txt
+pixel-helper-*.csv
+pixel-helper-*.json
