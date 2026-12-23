@@ -19,7 +19,7 @@ main { max-width:1180px; margin:auto; padding:0 clamp(16px,4.5vw,54px) 24px }
 h1,h2,h3,p,figure,dl,dd { margin:0 }
 button,a { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent }
 button { cursor:pointer; padding:0; border:0; background:none }
-button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid var(--nr); outline-offset:3px }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid var(--nr); outline-offset:3px }
 button:disabled { opacity:.42; cursor:default }
 a { color:var(--teal); text-underline-offset:4px }
 header,.brand,nav,.intro,.open,.panel-head,.legend,.actions,footer { display:flex; align-items:center; gap:14px }
@@ -56,19 +56,21 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #status dd { font-weight:650; margin-top:2px; overflow-wrap:anywhere }
 figure { --rail:48px }
 #plot { position:relative; margin-left:var(--rail); touch-action:pan-y; cursor:crosshair; user-select:none }
-#plot svg { display:block; width:100%; overflow:visible }
+#plot svg { display:block; width:100%; overflow:hidden }
 .labels { position:absolute; left:calc(0px - var(--rail)); top:0; bottom:0; width:calc(var(--rail) - 9px);
   pointer-events:none; color:var(--muted); font-size:12px; text-align:right; line-height:20px }
 .labels span { display:block; margin-bottom:6px }
 #high { margin-top:9px }
 #low { position:absolute; bottom:-8px; right:0; margin-bottom:0 }
-.track { height:20px; margin-bottom:6px; border-radius:4px; background:var(--gap); overflow:hidden!important }
+.track { height:20px; margin-bottom:6px; border-radius:4px; background:var(--gap) }
 #signal { height:110px; margin-top:13px }
 #cursor { position:absolute; inset:0 auto 0 0; border-left:2px solid var(--ruler); transform:translateX(-1px); pointer-events:none }
 #cursor::before { position:absolute; content:""; width:8px; height:8px; background:var(--ruler); left:-5px; top:-4px; border-radius:50% }
 .axis { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-left:var(--rail) }
 #scrub { display:block; accent-color:var(--teal); cursor:pointer; width:calc(100% - var(--rail) + 14px); margin:0 -7px 0 calc(var(--rail) - 7px); height:31px }
 .legend { flex-wrap:wrap; gap:6px 15px; margin:12px 0; font-size:13px }
+#zoom { margin-left:auto; min-height:32px; text-decoration:underline; text-underline-offset:4px }
+#kind { background:var(--bg); color:var(--teal); border:1px solid var(--line); padding:7px 8px; border-radius:10px; font:inherit; font-size:13px }
 .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--color) }
 #levels { margin-top:8px; display:flex; gap:18px; font-size:13px; font-weight:600; flex-wrap:wrap }
 #levels span:first-child { color:var(--lte) }
@@ -172,13 +174,24 @@ dialog .actions { margin-bottom:18px }
             <span style="--color:var(--good)" data-en="Available">可用</span>
             <span style="--color:var(--off)" data-en="Unavailable">不可用</span>
             <span style="--color:var(--gap)" data-en="Unknown">未知</span>
+            <button class="link" id="zoom"></button>
           </div>
           <p class="note" data-en="Drag to inspect a reading. Rates use known time only. Missing values and gaps longer than 2.5 sample intervals are excluded.">拖动查看每次读数。各项按已知时长计算，未知读数及超过 2.5 倍间隔的空档不计。</p>
         </figcaption>
       </figure>
     </section>
     <section class="panel">
-      <div class="panel-head"><h2 data-en="Key moments">关键时刻</h2><span id="count"></span></div>
+      <div class="panel-head">
+        <h2 data-en="Key moments">关键时刻</h2>
+        <select id="kind">
+          <option value="" data-en="All">全部</option>
+          <option value="call" data-en="Voice">通话</option>
+          <option value="network" data-en="Network">网络</option>
+          <option value="cell" data-en="Cell">小区</option>
+          <option value="gap" data-en="Gaps">空档</option>
+        </select>
+        <span id="count"></span>
+      </div>
       <div class="actions">
         <button id="previous" data-en="← Previous">← 上一处</button>
         <button id="next" data-en="Next →">下一处 →</button>
@@ -254,7 +267,9 @@ const $ = id => document.getElementById(id);
 let chinese = navigator.language.startsWith("zh");
 const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
-let demo = true, interval = 15, readings, duration, events, cursor, page;
+let demo = true, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
+const fiveMinutes = 300000;
+let zoomed = false, from, to;
 const keys = ["LTE", "NR"];
 const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","Offline"],["其他","Other"]]);
 const unknown = () => say("未知","Unknown");
@@ -292,14 +307,14 @@ function readSession(text) {
   const flags = new Map([["true",true],["false",false],["",null]]);
   for (const line of lines) {
     const row = line.split(",");
-    const [time,ims,wifi,,path,route,,rat,band,channel,cell,power] = row;
+    const [time,ims,wifi,cross,path,route,,rat,band,channel,cell,power] = row;
     const ms = Number(time);
     let last = points.at(-1);
     if (row.length !== 14 || !time || !Number.isSafeInteger(ms) || ms < 0 || ms < last?.ms ||
-        !flags.has(ims) || !flags.has(wifi) || (rat && !keys.includes(rat))) throw Error();
+        !flags.has(ims) || !flags.has(wifi) || !flags.has(cross) || (rat && !keys.includes(rat))) throw Error();
     if (last?.ms !== ms) {
       const registeredPath = ims === "true" && ["LTE","WLAN","跨卡","5G NR","3G"].includes(path) ? path : "";
-      last = {ms, ims:flags.get(ims), wifi:flags.get(wifi), path:registeredPath, route};
+      last = {ms, ims:flags.get(ims), wifi:flags.get(wifi), cross:flags.get(cross), path:registeredPath, route};
       points.push(last);
     } else if (last.ims !== flags.get(ims) || last.wifi !== flags.get(wifi) || last.route !== route) throw Error();
     if (rat) {
@@ -314,11 +329,11 @@ function readSession(text) {
 
 function summarize() {
   const totals = [[0,0],[0,0],[0,0]];
-  const moments = [];
+  moments = [];
   for (let i = 1; i < readings.length; i++) {
     const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
     if (!continuous(dt)) {
-      moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
+      moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
     const flags = [prev.ims, prev.wifi, prev.route === "Wi-Fi" ? prev.wifi : null];
@@ -327,19 +342,25 @@ function summarize() {
       totals[j][1] += dt;
       if (flag) totals[j][0] += dt;
     });
-    const changes = [];
-    if (prev.route !== p.route) changes.push(routeName(prev.route)+" → "+routeName(p.route));
-    if (prev.ims !== p.ims || prev.path !== p.path) changes.push("IMS · "+registration(p));
-    if (prev.wifi !== p.wifi) changes.push(say("WLAN 语音","Wi-Fi voice")+" · "+available(p.wifi));
+    const changes = [], kinds = [];
+    const change = (kind, label) => { kinds.push(kind); changes.push(label); };
+    if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
+    if (prev.ims !== p.ims || prev.path !== p.path) change("call","IMS · "+registration(p));
+    if (prev.wifi !== p.wifi) change("call",say("WLAN 语音","Wi-Fi voice")+" · "+available(p.wifi));
+    if (prev.cross !== p.cross) change("call",say("跨卡语音","Cross-SIM voice")+" · "+available(p.cross));
     for (const rat of keys) {
       const a = prev[rat], b = p[rat];
       if (a && b && ((a.cell && b.cell && a.cell !== b.cell) || (a.channel && b.channel && a.channel !== b.channel))) {
-        changes.push(a.band && b.band && a.band !== b.band ? a.band+" → "+b.band : rat+say(" 服务小区或频点变化"," cell or channel changed"));
+        change("cell",a.band && b.band && a.band !== b.band ? a.band+" → "+b.band : rat+say(" 服务小区或频点变化"," cell or channel changed"));
       }
     }
-    if (changes.length) moments.push({ms:p.ms, target:p.ms, text:changes.join(" · ")});
+    if (changes.length) moments.push({ms:p.ms, target:p.ms, kinds, text:changes.join(" · ")});
   }
-  events = moments;
+  const kinds = new Set(moments.flatMap(m => m.kinds));
+  $("kind").hidden = kinds.size < 2;
+  $("kind").setAttribute("aria-label",say("筛选事件","Filter events"));
+  for (const option of $("kind").options) option.hidden = !!option.value && !kinds.has(option.value);
+  filterEvents();
   const titles = [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   $("totals").replaceChildren();
   totals.forEach(([up,known],i) => {
@@ -366,14 +387,22 @@ function line(svg, d, color, width) {
 }
 
 function draw() {
-  const x = ms => Math.round(100000 * ms / Math.max(duration,1)) / 100;
+  $("zoom").hidden = duration <= fiveMinutes;
+  $("zoom").textContent = zoomed ? say("查看全程","Full session") : say("放大 5 分钟","Zoom to 5 min");
+  from = zoomed ? Math.max(0,Math.min(duration-fiveMinutes,cursor-fiveMinutes/2)) : 0;
+  to = zoomed ? from+fiveMinutes : duration;
+  $("scrub").min = from;
+  $("scrub").max = to;
+  // Keep the adjacent readings so the plot clips existing segments at both edges.
+  const points = readings.slice(Math.max(0,atOrBefore(readings,"ms",from)),atOrBefore(readings,"ms",to)+2);
+  const x = ms => Math.round(100000 * (ms-from) / Math.max(to-from,1)) / 100;
   for (const [id,key] of [["ims","ims"],["voice","wifi"]]) {
     const plot = $(id);
     plot.replaceChildren();
     for (const state of [true,false]) {
       let path = "";
-      for (let i = 1; i < readings.length; i++) {
-        const p = readings[i-1], end = readings[i].ms;
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i-1], end = points[i].ms;
         if (p[key] === state && continuous(end-p.ms)) path += "M"+x(p.ms)+" .5H"+x(end);
       }
       if (path) line(plot,path,state ? "var(--good)" : "var(--off)",1);
@@ -397,7 +426,7 @@ function draw() {
     line(graph,"M0 1H1000M0 55H1000M0 109H1000","var(--line)",1);
     for (const rat of keys) {
       let path = "", previous;
-      for (const p of readings) {
+      for (const p of points) {
         const dbm = p[rat]?.dbm;
         if (dbm == null) { previous = null; continue; }
         const y = Math.round(110 * (high-dbm) / (high-low));
@@ -409,7 +438,7 @@ function draw() {
   }
   $("axis").replaceChildren();
   const ticks = duration >= 4000 ? 4 : 1;
-  for (let j=0; j<=ticks; j++) $("axis").append(element("span",clock(duration*j/ticks)));
+  for (let j=0; j<=ticks; j++) $("axis").append(element("span",clock(from+(to-from)*j/ticks)));
 }
 
 // Select the left-hand reading for each interval. Never use the next reading to fill a gap.
@@ -423,10 +452,16 @@ function atOrBefore(items, field, ms) {
   return lo-1;
 }
 
+function filterEvents() {
+  const kind = $("kind").value;
+  events = kind ? moments.filter(m => m.kinds.includes(kind)) : moments;
+  page = -1;
+}
+
 function eventList() {
-  const current = atOrBefore(events,"target",cursor);
+  const current = atOrBefore(events,"target",eventTime);
   const first = Math.max(0,Math.min(current-2,events.length-6));
-  $("previous").disabled = current < 0 || (current === 0 && cursor === events[0].target);
+  $("previous").disabled = current < 0 || (current === 0 && eventTime === events[0].target);
   $("next").disabled = current === events.length-1;
   const list = $("events");
   if (first !== page) {
@@ -441,7 +476,7 @@ function eventList() {
     }
   }
   [...list.children].forEach((button,i) => {
-    if (events[first+i]?.target === cursor) button.setAttribute("aria-current","true");
+    if (events[first+i]?.target === eventTime) button.setAttribute("aria-current","true");
     else button.removeAttribute("aria-current");
   });
   $("count").textContent = events.length > 6 ? (first+1)+"–"+(first+6)+" / "+events.length : events.length;
@@ -453,7 +488,9 @@ function select(ms) {
   const p = readings[index], following = readings[index+1];
   const gap = !p || (following && cursor > p.ms && !continuous(following.ms-p.ms));
   if (!gap) cursor = p.ms;
-  $("cursor").style.left = (cursor * 100 / Math.max(duration,1))+"%";
+  eventTime = gap && p ? p.ms+Math.floor((following.ms-p.ms)/2) : cursor;
+  if (ms < from || ms > to) draw();
+  $("cursor").style.left = Math.max(0,cursor-from)*100/Math.max(to-from,1)+"%";
   $("scrub").value = cursor;
   $("stamp").textContent = clock(cursor);
   const status = $("status");
@@ -482,7 +519,6 @@ function select(ms) {
 
 function render() {
   duration = readings.at(-1).ms;
-  page = -1;
   document.documentElement.lang = chinese ? "zh-CN" : "en";
   document.title = say("Pixel 助手 · 采集回放","Pixel Helper · Session replay");
   document.querySelectorAll("[data-en]").forEach(node => {
@@ -498,7 +534,6 @@ function render() {
           "Times are relative to the start of your recording. Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
   $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
   $("reset").hidden = demo;
-  $("scrub").max = duration;
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
@@ -510,8 +545,10 @@ function jump(event) {
   select(event.target);
   if ($("stamp").getBoundingClientRect().top < 0) $("stamp").scrollIntoView({block:"start"});
 }
-$("previous").onclick = () => jump(events[atOrBefore(events,"target",cursor-1)]);
-$("next").onclick = () => jump(events[atOrBefore(events,"target",cursor)+1]);
+$("kind").onchange = () => { filterEvents(); eventList(); };
+$("zoom").onclick = () => { zoomed = !zoomed; draw(); select(cursor); };
+$("previous").onclick = () => jump(events[atOrBefore(events,"target",eventTime-1)]);
+$("next").onclick = () => jump(events[atOrBefore(events,"target",eventTime)+1]);
 $("scrub").oninput = e => select(Number(e.target.value));
 $("scrub").onkeydown = e => {
   const forward = ["ArrowRight","ArrowUp"].includes(e.key);
@@ -522,7 +559,8 @@ $("scrub").onkeydown = e => {
 };
 function inspect(e) {
   const box = $("plot").getBoundingClientRect();
-  select(Math.round((e.clientX-box.left)*duration/box.width));
+  const fraction = Math.min(1,Math.max(0,(e.clientX-box.left)/box.width));
+  select(Math.round(from+fraction*(to-from)));
 }
 $("plot").onpointerdown = e => {
   $("plot").setPointerCapture(e.pointerId);
@@ -557,12 +595,16 @@ $("file").onchange = async () => {
     return;
   }
   demo = false;
+  zoomed = false;
+  $("kind").value = "";
   interval = selectedInterval;
   cursor = readings[0].ms;
   render();
 };
 function reset() {
   demo = true;
+  zoomed = false;
+  $("kind").value = "";
   interval = 15;
   readings = readSession(sample);
   cursor = 300000;
