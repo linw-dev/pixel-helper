@@ -367,6 +367,7 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     } else 0..duration
     val seek = SeekBar(this).apply {
         max = window.last - window.first
+        minimumHeight = dp(48)
         contentDescription = "选择采集时刻"
     }
     val strip = RegistrationStrip(this, log, window) { seek.progress = it - window.first }
@@ -391,12 +392,15 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
             val from = displayTime(log.config.at + gap.first)
             val to = displayTime(log.config.at + gap.last)
             time.text = "${displayTime(log.config.at + ms)} · 采集空档"
+            seek.stateDescription = "${time.text} · $from 至 $to"
             detail.text = "$from → $to · ${span(gap.last - gap.first)}\n这段时间没有连续读数，未计入统计。"
             return
         }
         time.text = "${displayTime(log.config.at + point.elapsed)} · ${point.route}"
+        val state = if (networkOnly) point.networkState else point.caption
+        seek.stateDescription = "${time.text} · $state"
         detail.text = buildList {
-            add(if (networkOnly) point.networkState else point.caption)
+            add(state)
             for (cell in point.cells) add(cell.label + (cell.rsrp?.let { "  $it dBm" } ?: ""))
             point.combination?.let { add(it) }
         }.joinToString("\n")
