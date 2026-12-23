@@ -52,7 +52,7 @@ Start with **设置 → 设备与权限** (Settings → Device and permissions).
 
 ## Build
 
-Install Bash, ripgrep, zip, a JDK (tested with Temurin 25), Android SDK Platform 36 and Build Tools 36.1.0. Set `ANDROID_SDK_ROOT` or `ANDROID_HOME` if your SDK is outside `~/Library/Android/sdk`.
+Install Bash, zip, a JDK (tested with Temurin 25), Android SDK Platform 36 and Build Tools 36.1.0. Set `ANDROID_SDK_ROOT` or `ANDROID_HOME` if your SDK is outside `~/Library/Android/sdk`.
 
 The scripts invoke Kotlin 2.2.0 directly. If you already have the Gradle 9.0.0 binary distribution in your Gradle Wrapper cache, the scripts can find its compiler. Otherwise, unpack the [Gradle 9.0.0 binary distribution](https://services.gradle.org/distributions/gradle-9.0.0-bin.zip) and set `KOTLIN_COMPILER_LIB` to the extracted `gradle-9.0.0/lib` directory. You do not need to run Gradle.
 
@@ -62,7 +62,7 @@ cd pixel-helper
 ./build.sh
 ```
 
-The script signs and verifies `build/pixel-helper-4.1.0.apk`. It generates a local debug key under `.signing/` by default. Keep it private and reuse it for updates. An APK signed with a different key cannot directly update an existing installation.
+The build runs offline once the tools are installed. The script signs and verifies `build/pixel-helper-4.1.0.apk`. At signing time it creates `.signing/local-debug.p12` if needed. Keep this key private and reuse it for updates. An APK signed with a different key cannot directly update an existing installation.
 
 ### Focused tests
 

@@ -13,11 +13,11 @@ mkdir -p "$build_dir/generated" "$build_dir/classes"
     -p "$sdk_dir/platforms/android-36/framework.aidl" -o "$build_dir/generated" \
     "$project_dir/src/cn/lin/wificalling/IPrivilegedService.aidl"
 generated=()
-while IFS= read -r -d '' path; do generated+=("$path"); done < <(rg --files -0 -g '*.java' "$build_dir/generated")
+while IFS= read -r -d '' path; do generated+=("$path"); done < <(find "$build_dir/generated" -type f -name '*.java' -print0)
 "${JAVA_HOME:+$JAVA_HOME/bin/}javac" --release 8 -encoding UTF-8 -cp "$android_jar:$project_dir/libs/*" \
     -d "$build_dir/classes" "${generated[@]}"
 classpath="$android_jar:$build_dir/classes"
 for library in "$project_dir"/libs/*.jar; do classpath="$classpath:$library"; done
 sources=()
-while IFS= read -r -d '' path; do sources+=("$path"); done < <(rg --files -0 -g '*.kt' "$project_dir/src")
+while IFS= read -r -d '' path; do sources+=("$path"); done < <(find "$project_dir/src" -type f -name '*.kt' -print0)
 bash "$project_dir/tools/kotlinc.sh" -classpath "$classpath" -d "$build_dir/classes" "${sources[@]}"

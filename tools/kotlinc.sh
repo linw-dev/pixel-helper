@@ -7,7 +7,7 @@ if [[ -z "$compiler_lib" ]]; then
     done
 fi
 if [[ ! -f "$compiler_lib/kotlin-compiler-embeddable-2.2.0.jar" ]]; then
-    printf 'Set KOTLIN_COMPILER_LIB to the Kotlin 2.2.0 compiler dependency directory.\n' >&2
+    printf 'Kotlin 2.2.0 compiler not found. Set KOTLIN_COMPILER_LIB to the extracted gradle-9.0.0/lib directory.\n' >&2
     exit 1
 fi
 exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$compiler_lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \

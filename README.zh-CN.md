@@ -107,7 +107,7 @@ Wi-Fi IPv6、NetProxy 管理、执行网络场景和 IMS 与信号采集需要�
 
 ## 从源码构建
 
-准备 Bash、ripgrep、zip、JDK（已用 Temurin 25）、Android SDK Platform 36 和 Build Tools 36.1.0。用 `ANDROID_SDK_ROOT` 或 `ANDROID_HOME` 指定 SDK 路径，默认是 `~/Library/Android/sdk`。
+准备 Bash、zip、JDK（已用 Temurin 25）、Android SDK Platform 36 和 Build Tools 36.1.0。用 `ANDROID_SDK_ROOT` 或 `ANDROID_HOME` 指定 SDK 路径，默认是 `~/Library/Android/sdk`。
 
 构建脚本直接调用 Kotlin 2.2.0 编译器。已有 Gradle 9.0.0 的 Wrapper 缓存时，脚本会自动查找。否则解压 [Gradle 9.0.0 二进制包](https://services.gradle.org/distributions/gradle-9.0.0-bin.zip)，将 `KOTLIN_COMPILER_LIB` 指向其中的 `gradle-9.0.0/lib` 目录。无需运行 Gradle。
 
@@ -117,7 +117,7 @@ cd pixel-helper
 ./build.sh
 ```
 
-构建产物为 `build/pixel-helper-4.1.0.apk`。脚本使用 SDK 自带的 R8 和 [tools/release.pro](tools/release.pro)，默认在 `.signing/` 生成本地调试密钥并验证 APK 签名。请保留密钥供后续本机升级使用，勿公开。也可以用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。
+工具就绪后可离线构建，产物为 `build/pixel-helper-4.1.0.apk`。脚本使用 SDK 自带的 R8 和 [tools/release.pro](tools/release.pro)，首次签名时默认生成 `.signing/local-debug.p12` 并验证 APK 签名。请保留密钥供后续本机升级使用，勿公开。也可以用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。
 
 定向检查另需 [Android 兼容的 org.json JAR](https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar)。如未放在 [test.sh](test.sh) 默认的 Maven 缓存目录，将 `JSON_JAR` 指向下载的文件。完成构建后运行：
 
