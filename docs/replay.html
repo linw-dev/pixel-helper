@@ -49,7 +49,8 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 .panel { min-width:0 }
 .panel-head { flex-wrap:wrap; gap:8px }
 h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
-#meta,#count,footer,.note,small { font-size:13px; color:var(--muted) }
+#source,#count,footer,.note,small { font-size:13px; color:var(--muted) }
+#edit-interval { margin-left:6px; text-decoration:underline; text-underline-offset:3px }
 #stamp { font-size:26px; letter-spacing:-.035em; font-weight:700 }
 #status { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 19px }
 #status dt { color:var(--muted); font-size:13px }
@@ -119,7 +120,7 @@ dialog .actions { margin-bottom:18px }
   .panel { border-radius:18px }
   #status { font-size:13px }
   #status dt { font-size:12px }
-  #meta { font-size:12px }
+  #source { font-size:12px }
   .axis { font-size:11px }
   .axis span:nth-child(2),.axis span:nth-child(4) { display:none }
 }
@@ -156,7 +157,10 @@ dialog .actions { margin-bottom:18px }
   <dl id="totals"></dl>
   <div class="panels">
     <section class="panel">
-      <div class="panel-head"><h2 id="stamp"></h2><span id="meta"></span></div>
+      <div class="panel-head">
+        <h2 id="stamp"></h2>
+        <span id="source"><span id="meta"></span><button class="link" id="edit-interval" data-en="Change interval" hidden>更改间隔</button></span>
+      </div>
       <dl id="status" aria-live="polite"></dl>
       <figure>
         <div id="plot" aria-hidden="true">
@@ -210,7 +214,7 @@ dialog .actions { margin-bottom:18px }
 </main>
 <dialog id="options" aria-labelledby="interval-title">
   <h2 id="interval-title" data-en="Choose the sample interval">选择采集间隔</h2>
-  <p data-en="Use the interval you selected in Pixel Helper. The exported CSV omits this setting. Choosing the wrong interval can change which gaps are counted. Your file stays on the device.">请选择 Pixel 助手采集时设置的间隔。导出的 CSV 不包含这项设置，选错会影响空档判断。文件只在本机读取。</p>
+  <p data-en="Use the original interval shown in Pixel Helper. Gaps over 2.5 times that interval are excluded. Your file stays on this device.">请选择 Pixel 助手采集时设置的间隔。超过 2.5 倍间隔的空档会从统计中扣除。文件只在本机读取。</p>
   <div class="actions"><button>5 s</button><button>15 s</button><button>30 s</button><button>60 s</button></div>
   <button class="link" id="cancel" data-en="Cancel">取消</button>
 </dialog>
@@ -619,6 +623,7 @@ function render() {
                        "IMS and voice availability describe network capabilities. A recording cannot confirm that a call took place."));
   $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
   $("reset").hidden = demo;
+  $("edit-interval").hidden = demo;
   $("alternate").hidden = !demo;
   $("alternate").href = networkOnly ? "#calling" : "#network";
   $("alternate").textContent = networkOnly ? say("体验通话回放 →","Try Wi-Fi Calling replay →") : say("体验免 Root 网络采集 →","Try network replay without root →");
@@ -663,15 +668,28 @@ $("plot").onpointerdown = e => {
 };
 $("plot").onpointermove = e => { if ($("plot").hasPointerCapture(e.pointerId)) inspect(e); };
 $("language").onclick = () => { chinese = !chinese; render(); };
-$("open").onclick = () => $("options").showModal();
+$("open").onclick = () => $("file").click();
+$("edit-interval").onclick = () => $("options").showModal();
 $("cancel").onclick = () => $("options").close();
 
-let selectedInterval;
+function loadRecording(points, seconds) {
+  demo = false;
+  zoomed = false;
+  $("kind").value = "";
+  interval = seconds;
+  if (points) {
+    readings = points;
+    cursor = readings[0].ms;
+  }
+  render();
+}
+
+let pending;
+$("options").onclose = () => { pending = null; };
 document.querySelectorAll("#options .actions button").forEach(button => {
   button.onclick = () => {
-    selectedInterval = parseInt(button.textContent,10);
+    loadRecording(pending,parseInt(button.textContent,10));
     $("options").close();
-    $("file").click();
   };
 });
 
@@ -681,20 +699,22 @@ $("file").onchange = async () => {
   $("file").value = "";
   const error = $("error");
   error.hidden = true;
+  let points;
   try {
     if (file.size > 4 * 1024 * 1024) throw Error();
-    readings = readSession(await file.text());
+    points = readSession(await file.text());
   } catch {
     error.textContent = say("请选择 Pixel 助手「长期采集」直接导出的 CSV 文件，最大 4 MiB。","Choose an unmodified session CSV exported by Pixel Helper (up to 4 MiB).");
     error.hidden = false;
     return;
   }
-  demo = false;
-  zoomed = false;
-  $("kind").value = "";
-  interval = selectedInterval;
-  cursor = readings[0].ms;
-  render();
+  // Preserve both CSV schemas. Only the export name carries the configured interval.
+  const match = /^pixel-helper-watch-(5|15|30|60)s-/.exec(file.name);
+  if (match) loadRecording(points,Number(match[1]));
+  else {
+    pending = points;
+    $("options").showModal();
+  }
 };
 function reset() {
   demo = true;

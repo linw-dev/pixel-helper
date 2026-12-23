@@ -261,7 +261,10 @@ private fun MainActivity.summaries(log: WatchLog) {
         }
         addButton(body, "导出逐次 CSV", false) {
             runRead("整理采集明细…", { log.csv() }, { csv ->
-                taskHandler.post { if (foreground && tab == Screen.WATCH) exportText(csv, "pixel-helper-watch-", ReportType.CSV) }
+                taskHandler.post {
+                    if (foreground && tab == Screen.WATCH)
+                        exportText(csv, "pixel-helper-watch-${config.interval}s-", ReportType.CSV)
+                }
             })
         }
         showPanel("采集结果", body)

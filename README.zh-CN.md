@@ -17,7 +17,7 @@
 [打开交互回放](https://linw-dev.github.io/pixel-helper/replay.html)，从 **08:05:00** 看起。手机已经连回 Wi-Fi，IMS 仍通过 LTE 注册。点「下一处」，15 秒后 IMS 切回 WLAN，语音也变为可用。这段模拟记录里，全程 WLAN 语音可用率为 **63.9%**，单看默认网络为 Wi-Fi 的时段则是 **95.8%**。两项都扣除了 1 分钟的采集空档。
 
 - **在手机上看**　搜索「采集示例」，无需 Root、SIM 或定位权限。点「切入 Wi-Fi 后的语音能力」可直接跳到切入与首次观察到可用的两个时刻。间隔来自采样，实际恢复时间可能更早。示例不写入历史记录。
-- **回看自己的记录**　在「长期采集 → 导出采集结果」选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html)，点「打开本机 CSV」，按当时的采集间隔选 5、15、30 或 60 秒。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
+- **回看自己的记录**　在「长期采集 → 导出采集结果」选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html)，点「打开本机 CSV」。网页从 4.1 导出的文件名读取间隔。旧文件或改名后无法识别的文件会提示选择 5、15、30 或 60 秒，选错可点「更改间隔」。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
 
 ## 界面预览
 
