@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Replay a Pixel Helper session to see Wi-Fi voice and IMS changes. Includes a 10-minute example and a local CSV viewer.">
+<title>Pixel 助手 · 采集回放</title>
+<style>
+:root {
+  color-scheme:light dark;
+  --bg:#f4f7f6; --ink:#102c2f; --muted:#536b6b; --surface:#fff; --line:#dce7e4;
+  --teal:#00695d; --mint:#d6f5ea; --good:#008374; --off:#bd6018; --gap:#e4e9e9;
+  --lte:#007d73; --nr:#7455b9; --ruler:#21383c; --pad:clamp(16px,2.5vw,28px);
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif; font-variant-numeric:tabular-nums }
+main { max-width:1180px; margin:auto; padding:0 clamp(16px,4.5vw,54px) 24px }
+h1,h2,h3,p,figure,dl,dd { margin:0 }
+button,a { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent }
+button { cursor:pointer; padding:0; border:0; background:none }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid var(--nr); outline-offset:3px }
+button:disabled { opacity:.42; cursor:default }
+a { color:var(--teal); text-underline-offset:4px }
+header,.brand,nav,.intro,.open,.panel-head,.legend,.actions,footer { display:flex; align-items:center; gap:14px }
+header,footer,.intro,.panel-head { justify-content:space-between }
+header { min-height:76px; border-bottom:1px solid var(--line) }
+.brand { gap:10px; font-weight:700; color:var(--ink); font-size:18px; text-decoration:none; letter-spacing:-.02em }
+.brand svg { width:34px }
+nav { gap:20px; color:var(--teal); font-weight:600; font-size:14px }
+nav a { text-decoration:none }
+nav a:hover,button.link:hover { text-decoration:underline; text-underline-offset:4px }
+nav button { border:1px solid var(--line); color:var(--ink); padding:8px 14px; border-radius:24px }
+.intro { padding:30px 0 26px; gap:24px }
+h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em }
+.intro p { color:var(--muted); max-width:730px; margin-top:10px; text-wrap:pretty }
+.open { flex:none; justify-content:center; gap:9px; background:var(--teal); color:var(--surface); padding:12px 20px; font-weight:650; border-radius:25px }
+.open:hover { filter:brightness(1.1) }
+#totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:21px 0; border-radius:22px; color:white;
+  background:radial-gradient(ellipse at 95% 0%,#0a695d,transparent 70%),#073c41 }
+#totals div { padding:0 var(--pad) }
+#totals div + div { border-left:1px solid #ffffff38 }
+#totals dt { color:#d0eee6; font-size:14px; font-weight:500 }
+#totals strong { font-size:clamp(28px,3.4vw,40px); letter-spacing:-.045em; line-height:1.38; font-weight:650 }
+#totals div:last-child strong { color:#d7fb8a }
+#totals small { display:block; color:#b7dcd5; font-size:13px }
+.panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
+.panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
+.panel { min-width:0 }
+.panel-head { flex-wrap:wrap; gap:8px }
+h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
+#meta,#count,footer,.note,small { font-size:13px; color:var(--muted) }
+#stamp { font-size:26px; letter-spacing:-.035em; font-weight:700 }
+#status { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 19px }
+#status dt { color:var(--muted); font-size:13px }
+#status dd { font-weight:650; margin-top:2px; overflow-wrap:anywhere }
+figure { --rail:48px }
+#plot { position:relative; margin-left:var(--rail); touch-action:pan-y; cursor:crosshair; user-select:none }
+#plot svg { display:block; width:100%; overflow:visible }
+.labels { position:absolute; left:calc(0px - var(--rail)); top:0; bottom:0; width:calc(var(--rail) - 9px);
+  pointer-events:none; color:var(--muted); font-size:12px; text-align:right; line-height:20px }
+.labels span { display:block; margin-bottom:6px }
+#high { margin-top:9px }
+#low { position:absolute; bottom:-8px; right:0; margin-bottom:0 }
+.track { height:20px; margin-bottom:6px; border-radius:4px; background:var(--gap); overflow:hidden!important }
+#signal { height:110px; margin-top:13px }
+#cursor { position:absolute; inset:0 auto 0 0; border-left:2px solid var(--ruler); transform:translateX(-1px); pointer-events:none }
+#cursor::before { position:absolute; content:""; width:8px; height:8px; background:var(--ruler); left:-5px; top:-4px; border-radius:50% }
+.axis { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-left:var(--rail) }
+#scrub { display:block; accent-color:var(--teal); cursor:pointer; width:calc(100% - var(--rail) + 14px); margin:0 -7px 0 calc(var(--rail) - 7px); height:31px }
+.legend { flex-wrap:wrap; gap:6px 15px; margin:12px 0; font-size:13px }
+.legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--color) }
+#levels { margin-top:8px; display:flex; gap:18px; font-size:13px; font-weight:600; flex-wrap:wrap }
+#levels span:first-child { color:var(--lte) }
+#levels span:last-child { color:var(--nr) }
+.note { line-height:1.55 }
+.actions { gap:8px; margin:14px 0 0 }
+.actions button { text-align:center; border-radius:24px; flex:1; min-height:42px; padding:8px; background:var(--mint); color:var(--teal); font-size:14px; font-weight:600 }
+.actions button:hover:enabled { box-shadow:inset 0 0 0 1px var(--teal) }
+#events { margin:14px -8px 0 }
+#events button { display:flex; align-items:baseline; width:100%; text-align:left; gap:13px; padding:14px 10px; border-radius:12px; font-size:14px; line-height:1.5 }
+#events button:hover { background:var(--bg) }
+#events time { color:var(--muted); font-size:13px; letter-spacing:-.02em; white-space:nowrap }
+#events button[aria-current] { color:var(--teal); background:var(--mint); font-weight:650 }
+#events button[aria-current] time { color:inherit }
+#events p { padding:10px }
+.link { color:var(--teal); font-weight:600 }
+#reset { margin-top:14px }
+footer { gap:16px; padding:20px 0 0; align-items:baseline }
+footer p { max-width:735px }
+footer a { flex:none }
+dialog { max-width:min(450px,92vw); padding:26px }
+dialog::backdrop { background:#041f2480 }
+dialog p { color:var(--muted); margin:12px 0 20px }
+dialog .actions { margin-bottom:18px }
+#cancel { width:100%; min-height:40px }
+#error { color:var(--off); margin-bottom:18px }
+[hidden] { display:none!important }
+@media(max-width:820px) {
+  .panels { grid-template-columns:1fr }
+  .intro { align-items:flex-start; flex-direction:column; gap:16px; padding:23px 0 }
+  footer { flex-wrap:wrap }
+}
+@media(max-width:560px) {
+  body { font-size:14px }
+  main { padding:0 13px 20px }
+  header { min-height:64px }
+  .brand { font-size:16px; gap:7px }
+  .brand svg { width:29px }
+  nav { gap:12px; font-size:13px }
+  nav button { padding:7px 10px }
+  #totals { padding:16px 0; border-radius:18px }
+  #totals div { display:flex; flex-direction:column; padding:0 10px; justify-content:space-between }
+  #totals dt { font-size:12px; line-height:1.3; flex:1 }
+  #totals strong { font-size:clamp(20px,6.4vw,28px) }
+  #totals small { font-size:11px }
+  .panel { border-radius:18px }
+  #status { font-size:13px }
+  #status dt { font-size:12px }
+  #meta { font-size:12px }
+  .axis { font-size:11px }
+  .axis span:nth-child(2),.axis span:nth-child(4) { display:none }
+}
+@media(prefers-color-scheme:dark) {
+  :root { --bg:#10191a; --ink:#e4f1ef; --muted:#a5bdb9; --surface:#182728; --line:#304445;
+    --teal:#8ae7cf; --mint:#18473f; --good:#37aa95; --off:#e89a53; --gap:#425355;
+    --lte:#82e2ce; --nr:#c3a5fc; --ruler:#f6faf9 }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="https://github.com/linw-dev/pixel-helper">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#073f43"/>
+        <path d="M10 8a18 18 0 0 1 18 18M10 16a10 10 0 0 1 10 10" stroke="#c4ffec" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+        <circle cx="11" cy="25" r="3" fill="#dbff93"/></svg>
+      <span data-en="Pixel Helper">Pixel 助手</span>
+    </a>
+    <nav><a href="https://github.com/linw-dev/pixel-helper">GitHub ↗</a><button id="language">English</button></nav>
+  </header>
+  <div class="intro">
+    <div>
+      <h1 id="heading"></h1>
+      <p id="story"></p>
+    </div>
+    <button class="open" id="open">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16h14V6H9L7 4H3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/></svg>
+      <span data-en="Open local CSV">打开本机 CSV</span>
+    </button>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <dl id="totals"></dl>
+  <div class="panels">
+    <section class="panel">
+      <div class="panel-head"><h2 id="stamp"></h2><span id="meta"></span></div>
+      <dl id="status" aria-live="polite"></dl>
+      <figure>
+        <div id="plot" aria-hidden="true">
+          <div class="labels"><span>IMS</span><span>WLAN</span><span id="high"></span><span id="low"></span></div>
+          <svg class="track" id="ims" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
+          <svg class="track" id="voice" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
+          <svg id="signal" viewBox="0 0 1000 110" preserveAspectRatio="none"></svg>
+          <div id="cursor"></div>
+        </div>
+        <input type="range" min="0" id="scrub" step="1">
+        <div class="axis" id="axis"></div>
+        <div id="levels"></div>
+        <figcaption>
+          <div class="legend">
+            <span style="--color:var(--good)" data-en="Available">可用</span>
+            <span style="--color:var(--off)" data-en="Unavailable">不可用</span>
+            <span style="--color:var(--gap)" data-en="Unknown">未知</span>
+          </div>
+          <p class="note" data-en="Drag to inspect a reading. Rates use known time only. Missing values and gaps longer than 2.5 sample intervals are excluded.">拖动查看每次读数。各项按已知时长计算，未知读数及超过 2.5 倍间隔的空档不计。</p>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 data-en="Key moments">关键时刻</h2><span id="count"></span></div>
+      <div class="actions">
+        <button id="previous" data-en="← Previous">← 上一处</button>
+        <button id="next" data-en="Next →">下一处 →</button>
+      </div>
+      <div id="events"></div>
+      <button class="link" id="reset" data-en="Close file and return to the example" hidden>关闭文件并返回示例</button>
+    </section>
+  </div>
+  <footer>
+    <p data-en="Files are read in this tab only. No upload or tracking. IMS and voice availability describe network capabilities. A recording cannot confirm that a call took place.">文件只在当前页面读取，无上传和访问统计脚本。IMS 注册与语音可用性反映网络能力，无法据此确认实际通话。</p>
+    <a href="index.html" data-en="Illustrated guide (中文) ↗">图文使用指南 ↗</a>
+  </footer>
+</main>
+<dialog id="options" aria-labelledby="interval-title">
+  <h2 id="interval-title" data-en="Choose the sample interval">选择采集间隔</h2>
+  <p data-en="Use the interval you selected in Pixel Helper. The exported CSV omits this setting. Choosing the wrong interval can change which gaps are counted. Your file stays on the device.">请选择 Pixel 助手采集时设置的间隔。导出的 CSV 不包含这项设置，选错会影响空档判断。文件只在本机读取。</p>
+  <div class="actions"><button>5 s</button><button>15 s</button><button>30 s</button><button>60 s</button></div>
+  <button class="link" id="cancel" data-en="Cancel">取消</button>
+</dialog>
+<!-- Unmodified CSV from watchExample().csv(). Two radio rows can share a single timestamp. -->
+<script id="sample" type="text/plain">
+elapsed_ms,ims,iwlan,cross_sim,registration,network,carriers,rat,band,channel,cell_alias,rsrp,rsrq,sinr
+0,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-84,,
+15000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-86,,
+30000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-88,,
+45000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-90,,
+60000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-92,,
+75000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-94,,
+90000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-96,,
+105000,true,true,,WLAN,Wi-Fi,1,LTE,B3,1300,1,-98,,
+120000,false,false,,未注册,移动网络,1,LTE,B3,1300,1,-100,,
+135000,false,false,,未注册,移动网络,1,LTE,B3,1300,1,-102,,
+150000,false,false,,未注册,移动网络,1,LTE,B3,1300,1,-104,,
+165000,true,false,,LTE,移动网络,1,LTE,B3,1300,1,-106,,
+180000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-108,,
+180000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-101,,
+195000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-110,,
+195000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-103,,
+210000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-112,,
+210000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-105,,
+225000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-114,,
+225000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-107,,
+240000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-116,,
+240000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-109,,
+255000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-118,,
+255000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-111,,
+270000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-120,,
+270000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-113,,
+285000,true,false,,LTE,移动网络,2,LTE,B8,3550,2,-118,,
+285000,true,false,,LTE,移动网络,2,NR,n78,630000,3,-111,,
+300000,true,false,,LTE,Wi-Fi,1,LTE,B8,3550,2,-116,,
+315000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-114,,
+330000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-112,,
+345000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-110,,
+360000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-108,,
+375000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-106,,
+390000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-104,,
+405000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-102,,
+465000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-94,,
+480000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-92,,
+495000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-90,,
+510000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-88,,
+525000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-86,,
+540000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
+555000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
+570000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
+585000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
+600000,true,true,,WLAN,Wi-Fi,1,LTE,B8,3550,2,-84,,
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let chinese = navigator.language.startsWith("zh");
+const say = (zh, en) => chinese ? zh : en;
+const sample = $("sample").textContent.trim();
+let demo = true, interval = 15, readings, duration, events, cursor, page;
+const keys = ["LTE", "NR"];
+const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","Offline"],["其他","Other"]]);
+const unknown = () => say("未知","Unknown");
+const routeName = route => knownRoutes.has(route) ? (chinese ? route : knownRoutes.get(route)) : unknown();
+const pathName = path => path === "跨卡" ? say(path,"Cross-SIM") : path;
+const available = state => state == null ? unknown() : state ? say("可用","Available") : say("不可用","Unavailable");
+const registration = p => p.ims == null ? unknown() : !p.ims ? say("未注册","Unregistered") :
+  p.path ? pathName(p.path) : say("已注册","Registered");
+const continuous = delta => delta > 0 && delta <= interval * 2500;
+const pad = value => String(value).padStart(2,"0");
+
+function clock(ms) {
+  const seconds = Math.floor(ms / 1000) + (demo ? 28800 : 0);
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(":");
+}
+
+function lengthLabel(ms) {
+  const seconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + ":" + pad(seconds % 60);
+  return Math.floor(minutes / 60) + ":" + pad(minutes % 60) + ":" + pad(seconds % 60);
+}
+
+function element(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+// The app writes a fixed, unquoted CSV schema. LTE and NR rows at the same time share one call state.
+function readSession(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.shift() !== sample.split("\n",1)[0]) throw Error();
+  const points = [];
+  const flags = new Map([["true",true],["false",false],["",null]]);
+  for (const line of lines) {
+    const row = line.split(",");
+    const [time,ims,wifi,,path,route,,rat,band,channel,cell,power] = row;
+    const ms = Number(time);
+    let last = points.at(-1);
+    if (row.length !== 14 || !time || !Number.isSafeInteger(ms) || ms < 0 || ms < last?.ms ||
+        !flags.has(ims) || !flags.has(wifi) || (rat && !keys.includes(rat))) throw Error();
+    if (last?.ms !== ms) {
+      const registeredPath = ims === "true" && ["LTE","WLAN","跨卡","5G NR","3G"].includes(path) ? path : "";
+      last = {ms, ims:flags.get(ims), wifi:flags.get(wifi), path:registeredPath, route};
+      points.push(last);
+    } else if (last.ims !== flags.get(ims) || last.wifi !== flags.get(wifi) || last.route !== route) throw Error();
+    if (rat) {
+      const dbm = power === "" ? null : Number(power);
+      if (last[rat] || (dbm !== null && (!Number.isFinite(dbm) || dbm < -156 || dbm > -31))) throw Error();
+      last[rat] = {band,channel,cell,dbm};
+    }
+  }
+  if (!points.length) throw Error();
+  return points;
+}
+
+function summarize() {
+  const totals = [[0,0],[0,0],[0,0]];
+  const moments = [];
+  for (let i = 1; i < readings.length; i++) {
+    const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
+    if (!continuous(dt)) {
+      moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
+      continue;
+    }
+    const flags = [prev.ims, prev.wifi, prev.route === "Wi-Fi" ? prev.wifi : null];
+    flags.forEach((flag,j) => {
+      if (flag == null) return;
+      totals[j][1] += dt;
+      if (flag) totals[j][0] += dt;
+    });
+    const changes = [];
+    if (prev.route !== p.route) changes.push(routeName(prev.route)+" → "+routeName(p.route));
+    if (prev.ims !== p.ims || prev.path !== p.path) changes.push("IMS · "+registration(p));
+    if (prev.wifi !== p.wifi) changes.push(say("WLAN 语音","Wi-Fi voice")+" · "+available(p.wifi));
+    for (const rat of keys) {
+      const a = prev[rat], b = p[rat];
+      if (a && b && ((a.cell && b.cell && a.cell !== b.cell) || (a.channel && b.channel && a.channel !== b.channel))) {
+        changes.push(a.band && b.band && a.band !== b.band ? a.band+" → "+b.band : rat+say(" 服务小区或频点变化"," cell or channel changed"));
+      }
+    }
+    if (changes.length) moments.push({ms:p.ms, target:p.ms, text:changes.join(" · ")});
+  }
+  events = moments;
+  const titles = [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
+  $("totals").replaceChildren();
+  totals.forEach(([up,known],i) => {
+    const part = element("div"), dd = element("dd");
+    const tenths = Math.round(up * 1000 / known);
+    const ratio = !known ? "—" : up && tenths === 0 ? "<0.1%" : up < known && tenths === 1000 ? ">99.9%" : (tenths/10).toFixed(1)+"%";
+    dd.append(element("strong",ratio),element("small",known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time")));
+    part.append(element("dt",titles[i]),dd);
+    $("totals").append(part);
+  });
+}
+
+function line(svg, d, color, width) {
+  const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d",d);
+  path.setAttribute("stroke",color);
+  path.setAttribute("stroke-width",width);
+  path.setAttribute("fill","none");
+  if (svg.id === "signal") {
+    path.setAttribute("vector-effect","non-scaling-stroke");
+    path.setAttribute("stroke-linecap","round");
+  }
+  svg.append(path);
+}
+
+function draw() {
+  const x = ms => Math.round(100000 * ms / Math.max(duration,1)) / 100;
+  for (const [id,key] of [["ims","ims"],["voice","wifi"]]) {
+    const plot = $(id);
+    plot.replaceChildren();
+    for (const state of [true,false]) {
+      let path = "";
+      for (let i = 1; i < readings.length; i++) {
+        const p = readings[i-1], end = readings[i].ms;
+        if (p[key] === state && continuous(end-p.ms)) path += "M"+x(p.ms)+" .5H"+x(end);
+      }
+      if (path) line(plot,path,state ? "var(--good)" : "var(--off)",1);
+    }
+  }
+  const graph = $("signal");
+  graph.replaceChildren();
+  let low = Infinity, high = -Infinity;
+  for (const p of readings) for (const rat of keys) {
+    const dbm = p[rat]?.dbm;
+    if (dbm == null) continue;
+    low = Math.min(low,dbm-4);
+    high = Math.max(high,dbm+4);
+  }
+  const hasSignal = low < high;
+  graph.style.display = hasSignal ? "block" : "none";
+  $("low").textContent = hasSignal ? low : "";
+  $("high").textContent = hasSignal ? high : "";
+  $("levels").hidden = !hasSignal;
+  if (hasSignal) {
+    line(graph,"M0 1H1000M0 55H1000M0 109H1000","var(--line)",1);
+    for (const rat of keys) {
+      let path = "", previous;
+      for (const p of readings) {
+        const dbm = p[rat]?.dbm;
+        if (dbm == null) { previous = null; continue; }
+        const y = Math.round(110 * (high-dbm) / (high-low));
+        path += (previous && continuous(p.ms-previous.ms) ? "L" : "M")+x(p.ms)+" "+y+"h0";
+        previous = p;
+      }
+      if (path) line(graph,path,rat === "LTE" ? "var(--lte)" : "var(--nr)",2.5);
+    }
+  }
+  $("axis").replaceChildren();
+  const ticks = duration >= 4000 ? 4 : 1;
+  for (let j=0; j<=ticks; j++) $("axis").append(element("span",clock(duration*j/ticks)));
+}
+
+// Select the left-hand reading for each interval. Never use the next reading to fill a gap.
+function atOrBefore(items, field, ms) {
+  let lo = 0, hi = items.length;
+  while (lo < hi) {
+    const mid = (lo+hi) >> 1;
+    if (items[mid][field] <= ms) lo = mid+1;
+    else hi = mid;
+  }
+  return lo-1;
+}
+
+function eventList() {
+  const current = atOrBefore(events,"target",cursor);
+  const first = Math.max(0,Math.min(current-2,events.length-6));
+  $("previous").disabled = current < 0 || (current === 0 && cursor === events[0].target);
+  $("next").disabled = current === events.length-1;
+  const list = $("events");
+  if (first !== page) {
+    page = first;
+    list.replaceChildren();
+    if (!events.length) list.append(element("p",say("没有观察到状态变化。","No changes observed.")));
+    for (const event of events.slice(first,first+6)) {
+      const button = element("button");
+      button.append(element("time",clock(event.ms)),element("span",event.text));
+      button.onclick = () => jump(event);
+      list.append(button);
+    }
+  }
+  [...list.children].forEach((button,i) => {
+    if (events[first+i]?.target === cursor) button.setAttribute("aria-current","true");
+    else button.removeAttribute("aria-current");
+  });
+  $("count").textContent = events.length > 6 ? (first+1)+"–"+(first+6)+" / "+events.length : events.length;
+}
+
+function select(ms) {
+  cursor = Math.max(0,Math.min(ms,duration));
+  const index = atOrBefore(readings,"ms",cursor);
+  const p = readings[index], following = readings[index+1];
+  const gap = !p || (following && cursor > p.ms && !continuous(following.ms-p.ms));
+  if (!gap) cursor = p.ms;
+  $("cursor").style.left = (cursor * 100 / Math.max(duration,1))+"%";
+  $("scrub").value = cursor;
+  $("stamp").textContent = clock(cursor);
+  const status = $("status");
+  status.replaceChildren();
+  function detail(label,value) {
+    const part = element("div");
+    part.append(element("dt",label),element("dd",value));
+    status.append(part);
+  }
+  if (gap) {
+    detail(say("采集空档","Sampling gap"),lengthLabel(following.ms-(p?.ms||0)));
+    detail(say("从","From"),clock(p?.ms||0));
+    detail(say("到","Until"),clock(following.ms));
+  } else {
+    detail(say("默认网络","Default network"),routeName(p.route));
+    detail(say("IMS 注册","IMS path"),registration(p));
+    detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
+  }
+  $("scrub").setAttribute("aria-valuetext",$("stamp").textContent+" · "+Array.from(status.children,div=>div.children[1].textContent).join(" · "));
+  $("levels").replaceChildren(...keys.map(rat => {
+    const dbm = gap ? null : p[rat]?.dbm;
+    return element("span",rat+" RSRP  "+(dbm == null ? "—" : dbm+" dBm"));
+  }));
+  eventList();
+}
+
+function render() {
+  duration = readings.at(-1).ms;
+  page = -1;
+  document.documentElement.lang = chinese ? "zh-CN" : "en";
+  document.title = say("Pixel 助手 · 采集回放","Pixel Helper · Session replay");
+  document.querySelectorAll("[data-en]").forEach(node => {
+    node.dataset.zh ??= node.textContent;
+    node.textContent = say(node.dataset.zh,node.dataset.en);
+  });
+  $("language").textContent = say("English","中文");
+  $("heading").textContent = demo ? say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling?") : say("回看本机采集","Your session");
+  $("story").textContent = demo
+    ? say("示例中，手机在 08:05 重新连上 Wi-Fi。IMS 仍通过 LTE 注册，15 秒后才切回 WLAN。",
+          "In this example, the phone rejoined Wi-Fi at 08:05. IMS stayed on LTE for another 15 seconds. Select a moment to see the switch.")
+    : say("时间从采集开始计算。将默认网络和 SIM 的 IMS 注册路径对照，查看 WLAN 语音何时恢复。",
+          "Times are relative to the start of your recording. Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
+  $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
+  $("reset").hidden = demo;
+  $("scrub").max = duration;
+  $("scrub").disabled = !duration;
+  $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
+  summarize();
+  draw();
+  select(cursor);
+}
+
+function jump(event) {
+  select(event.target);
+  if ($("stamp").getBoundingClientRect().top < 0) $("stamp").scrollIntoView({block:"start"});
+}
+$("previous").onclick = () => jump(events[atOrBefore(events,"target",cursor-1)]);
+$("next").onclick = () => jump(events[atOrBefore(events,"target",cursor)+1]);
+$("scrub").oninput = e => select(Number(e.target.value));
+$("scrub").onkeydown = e => {
+  const forward = ["ArrowRight","ArrowUp"].includes(e.key);
+  if (!forward && !["ArrowLeft","ArrowDown"].includes(e.key)) return;
+  e.preventDefault();
+  const index = forward ? atOrBefore(readings,"ms",cursor)+1 : atOrBefore(readings,"ms",cursor-1);
+  select(readings[index]?.ms ?? (forward ? duration : 0));
+};
+function inspect(e) {
+  const box = $("plot").getBoundingClientRect();
+  select(Math.round((e.clientX-box.left)*duration/box.width));
+}
+$("plot").onpointerdown = e => {
+  $("plot").setPointerCapture(e.pointerId);
+  inspect(e);
+};
+$("plot").onpointermove = e => { if ($("plot").hasPointerCapture(e.pointerId)) inspect(e); };
+$("language").onclick = () => { chinese = !chinese; render(); };
+$("open").onclick = () => $("options").showModal();
+$("cancel").onclick = () => $("options").close();
+
+let selectedInterval;
+document.querySelectorAll("#options .actions button").forEach(button => {
+  button.onclick = () => {
+    selectedInterval = parseInt(button.textContent,10);
+    $("options").close();
+    $("file").click();
+  };
+});
+
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("file").value = "";
+  const error = $("error");
+  error.hidden = true;
+  try {
+    if (file.size > 4 * 1024 * 1024) throw Error();
+    readings = readSession(await file.text());
+  } catch {
+    error.textContent = say("请选择 Pixel 助手「长期采集」直接导出的 CSV 文件，最大 4 MiB。","Choose an unmodified session CSV exported by Pixel Helper (up to 4 MiB).");
+    error.hidden = false;
+    return;
+  }
+  demo = false;
+  interval = selectedInterval;
+  cursor = readings[0].ms;
+  render();
+};
+function reset() {
+  demo = true;
+  interval = 15;
+  readings = readSession(sample);
+  cursor = 300000;
+  $("error").hidden = true;
+  render();
+}
+$("reset").onclick = reset;
+reset();
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ h1,h2,p,figure{margin:0}
 h1{font-size:clamp(26px,3.1vw,36px);font-weight:650;letter-spacing:-.035em;line-height:1.35}
 header small{display:block;font-size:13px;letter-spacing:.06em;color:#b6eada;font-weight:500}
 header p{color:#d8f3ef;max-width:385px;font-size:14px}
-header strong{color:#e2ff91}
+header a{color:#e2ff91;font-weight:650}
 a{color:var(--brand);text-underline-offset:4px}
 a:focus-visible{outline:3px solid #467dca;outline-offset:2px}
 nav{position:sticky;z-index:5;top:0;overflow-x:auto;padding:15px 2px;gap:6px;background:var(--bg);scrollbar-width:thin}
@@ -76,9 +76,9 @@ footer a:last-child{margin-left:auto}
 <header>
   <div>
     <svg viewBox="24 18 66 71" aria-hidden="true"><circle cx="40" cy="69" r="7" fill="#e2ff91"/><g fill="none" stroke-width="9" stroke-linecap="round"><path stroke="#71efca" d="M37 49C49 49 60 59 60 71"/><path stroke="#d5fff4" d="M37 32C59 32 77 49 77 71"/></g></svg>
-    <h1>Pixel 助手 4<small>离线使用指南　·　4.0.0　·　Android 13+</small></h1>
+    <h1>Pixel 助手 4<small>离线使用指南　·　Android 13+</small></h1>
   </div>
-  <p><strong>点选步骤查看对应界面。</strong>图为模拟器操作示例，双卡、节点、分应用名单和覆盖数据均用于演示。</p>
+  <p><a href="replay.html">体验 10 分钟的采集回放 →</a><br>也可以点选下方步骤查看应用界面。截图来自模拟器，双卡、节点、名单和覆盖数据均用于演示。</p>
 </header>
 <nav aria-label="章节">
   <a href="#start" aria-current="location">上手</a>
@@ -196,28 +196,34 @@ footer a:last-child{margin-left:auto}
   <div class="instructions">
     <div class="path"><span>05</span>设置  /  采集与配置  /  长期采集</div>
     <h2 id="watch-heading">从注册变化看到信号覆盖</h2>
-    <p class="lead">选择一张 SIM。没有采集需求时无需开启。只保留最近 8 次，可从历史记录回看或删除。</p>
+    <p class="lead">搜索「采集示例」，无需授权即可体验。也可以直接在<a href="replay.html">浏览器回放同一段记录</a>，或选择间隔后打开本机导出的逐次 CSV。</p>
     <div class="steps">
-      <a href="screens/watch-setup-4.png" class="step" aria-current="step" target="_blank" rel="noopener">
-        <b>设定时长与采集间隔</b><span>首次可用 5 分钟观察，最长 8 小时。只关心注册时可关闭小区与载波。采集需要直接 Root，休眠期间可能有空档。</span>
+      <a href="screens/sample-summary-4.1.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>读懂语音在线率</b><span>示例全长 10 分钟，扣除 1 分钟的采集空档后，有效时长为 9 分钟。其中 WLAN 语音可用 5 分 45 秒，占 63.9%。点「IMS 最长未注册」回看 45 秒的中断。</span>
       </a>
-      <a href="screens/demo-ims-4.png" class="step" target="_blank" rel="noopener">
-        <b>读懂语音在线率</b><span>分别查看 IMS 注册、WLAN 和跨卡语音。统计按时间计算，超过 2.5 倍间隔的空档不计。能力可用不代表实际发生通话。</span>
+      <a href="screens/sample-networks-4.1.png" class="step" target="_blank" rel="noopener">
+        <b>只看连上 Wi-Fi 的时段</b><span>点「按网络对照」。以 Wi-Fi 为默认网络的 6 分钟里，WLAN 语音可用率是 95.8%。点这组数据中的「WLAN 语音最长不可用」查看剩余 15 秒。</span>
       </a>
-      <a href="screens/demo-replay-b.png" class="step" target="_blank" rel="noopener">
-        <b>回到发生变化的一刻</b><span>拖动时间轴或跳到上次、下次变化。上排为 IMS，下排为 WLAN 语音。绿色可用，橙色不可用，灰色表示缺少观测。</span>
+      <a href="screens/sample-replay-4.1.png" class="step" target="_blank" rel="noopener">
+        <b>对照注册路径和默认网络</b><span>08:05 手机连回 Wi-Fi，IMS 仍经 LTE 注册。点「下次变化」，08:05:15 才观察到 IMS 转到 WLAN、语音变为可用。两条读数都不能证明实际发生过通话。</span>
       </a>
-      <a href="screens/demo-map-4.png" class="step" target="_blank" rel="noopener">
+      <a href="screens/sample-gap-4.1.png" class="step" target="_blank" rel="noopener">
+        <b>辨认缺失的读数</b><span>时间轴上排为 IMS，下排为 WLAN。点灰色区间可查看缺测起止时间。超过 2.5 倍采样间隔的空档不计入在线率，也不会把两侧的异常合并。</span>
+      </a>
+      <a href="screens/sample-coverage-4.1.png" class="step" target="_blank" rel="noopener">
         <b>查看相对覆盖</b><span>可选精确定位。每格约 60 米，点按查看采样位置的信号。空白处没有数据。网格不显示基站位置。</span>
+      </a>
+      <a href="screens/watch-setup-4.png" class="step" target="_blank" rel="noopener">
+        <b>采集自己的记录</b><span>选择 SIM 并确认直接 Root。建议先试 5 分钟，最长 8 小时。休眠可能造成空档。只保留最近 8 次，可在历史记录逐条删除。</span>
       </a>
     </div>
     <p class="note">TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
   </div>
   <figure>
-    <a class="expand" href="screens/watch-setup-4.png" target="_blank" rel="noopener">
-      <img src="screens/watch-setup-4.png" alt="设定时长与采集间隔界面" loading="lazy" width="1080" height="2400">
+    <a class="expand" href="screens/sample-summary-4.1.png" target="_blank" rel="noopener">
+      <img src="screens/sample-summary-4.1.png" alt="十分钟示例中的 IMS 注册、WLAN 语音可用率及采集空档" loading="lazy" width="1080" height="2400">
     </a>
-    <figcaption aria-live="polite"><span>1 / 4</span> 点图查看原图 ↗</figcaption>
+    <figcaption aria-live="polite"><span>1 / 6</span> 点图查看原图 ↗</figcaption>
   </figure>
 </section>
 <section id="device" aria-labelledby="device-heading">
@@ -279,9 +285,14 @@ footer a:last-child{margin-left:auto}
     <figcaption aria-live="polite"><span>1 / 6</span> 点图查看原图 ↗</figcaption>
   </figure>
 </section>
-<footer><span>Pixel 助手 4.0.0</span><a href="../README.zh-CN.md">完整说明</a><a href="validation.md">发布前验证记录</a><a href="#top">回到顶部 ↑</a></footer>
+<footer><span>Pixel 助手 4</span><a href="../README.zh-CN.md">完整说明</a><a href="validation.md">发布前验证记录</a><a href="#top">回到顶部 ↑</a></footer>
 </main>
 <script>
+if (location.protocol === "https:") {
+  const repo = "https://github.com/linw-dev/pixel-helper/blob/main/"
+  document.querySelector('footer a[href="../README.zh-CN.md"]').href = repo + "README.zh-CN.md"
+  document.querySelector('footer a[href="validation.md"]').href = repo + "docs/validation.md"
+}
 const chapters = Array.from(document.querySelectorAll("section"))
 const navigation = document.querySelector("nav")
 const links = Array.from(navigation.children)
