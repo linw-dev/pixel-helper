@@ -4,7 +4,7 @@
 
 **Wi-Fi is back. Is Wi-Fi Calling ready?** Pixel Helper shows each SIM’s Wi-Fi Calling switch, IMS registration path and current Wi-Fi voice capability. Replay a recording to see how these changed as the phone moved between networks.
 
-**4.1.0 preview · Android 13+ · Chinese app · English and Chinese web viewer**. This independent project is distributed as source. [Build a local APK](#build) or explore the example in your browser.
+**4.1.0 · Android 13+ · Chinese app · English and Chinese web viewer**. This independent project is distributed as source. [Build a local APK](#build) or explore the example in your browser.
 
 ## Start without root
 
@@ -52,7 +52,7 @@ Start with **设置 → 设备与权限** (Settings → Device and permissions).
 | Write modem bands or channels **(experimental)** | Root privileges, Pixel 9 Pro and baseband `g5400c-260604-260807-B-16035863`. LTE edits also require SKU `GR83Y`. |
 
 > [!WARNING]
-> The 4.0 checks used an emulator and read-only inspection on a Pixel 9 Pro. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
+> Version 4.1 was checked on an Android 16 emulator. Physical Pixel 9 Pro checks in 4.0 were read-only. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
 
 ## Build
 
