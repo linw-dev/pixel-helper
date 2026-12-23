@@ -46,6 +46,7 @@ public final class WatchLogTest {
         interruptedRuns();
         inconsistentBand();
         defaultNetworks();
+        wifiVoiceReturns();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
     }
 
@@ -62,10 +63,29 @@ public final class WatchLogTest {
         WatchNetwork wifi = log.getNetworks().get("Wi-Fi"), vpn = log.getNetworks().get("VPN");
         if (wifi.getDuration()!=20000 || wifi.getWifi().getPositive()!=10000 || wifi.getWifi().getLongestUnavailable()!=5000 ||
             wifi.getPaths().get("LTE")!=5000 || wifi.getPaths().get("WLAN")!=15000 ||
-            vpn.getDuration()!=5000 || !vpn.getPaths().isEmpty() || !log.csv().contains(",未注册,VPN,"))
+            vpn.getDuration()!=5000 || !vpn.getPaths().isEmpty() || !log.csv().contains(",未注册,VPN,") ||
+            log.getReturns().getTotal()!=0)
             throw new AssertionError("Group by default network without conflating it with a confirmed IMS path");
         if (!">99.9%".equals(WatchLogKt.percentage(28795,28800)) || !"<0.1%".equals(WatchLogKt.percentage(5,28800)))
             throw new AssertionError("One 5-second interval must not round to all or nothing");
+    }
+
+    private static void wifiVoiceReturns() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(1700000000000L,0,5,5,false,false));
+        // One immediate, one delayed, then unresolved after a gap, missing state, switch and end.
+        Object[][] samples = {
+            {0,"移动网络",false}, {5,"Wi-Fi",true},
+            {10,"无默认网络",false}, {15,"Wi-Fi",false}, {20,"Wi-Fi",false}, {25,"Wi-Fi",true},
+            {30,"移动网络",false}, {35,"Wi-Fi",false}, {55,"Wi-Fi",true},
+            {60,"移动网络",false}, {65,"Wi-Fi",false}, {70,"Wi-Fi",null}, {75,"Wi-Fi",true},
+            {80,"移动网络",false}, {85,"Wi-Fi",false}, {90,"移动网络",false}, {95,"Wi-Fi",false}
+        };
+        for (Object[] row : samples) log.add(new WatchPoint(new JSONObject().put("ms",1000L*(int)row[0])
+            .put("network",row[1]).put("iwlanVoiceAvailable",row[2])));
+        WifiVoiceReturns result = log.getReturns();
+        if (result.getImmediate()!=1 || result.getDelayed()!=1 || result.getUnresolved()!=4 ||
+            result.getLongestStart()!=15000 || result.getLongest()!=10000)
+            throw new AssertionError("Only continuously observed Wi-Fi transitions have a measurable wait");
     }
 
     private static void inconsistentBand() throws Exception {

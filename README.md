@@ -10,7 +10,7 @@
 
 [Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
 
-- **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history.
+- **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history. Tap **切入 Wi-Fi 后的语音能力** to jump between the first Wi-Fi reading and the first sign of voice availability. These are observations at the sampling interval. The actual transition may have happened earlier.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. For your own recording, choose **Open local CSV**, select the original sample interval and pick the per-sample CSV from **长期采集**. The viewer processes the file in the tab without uploading it.
 
 ## Screenshots

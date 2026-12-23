@@ -93,6 +93,45 @@ internal class WatchNetwork {
         .joinToString(" · ") { "${it.first} ${span(it.second)}" }
 }
 
+/** Compare observed samples only. A VPN may already be using Wi-Fi underneath. */
+internal class WifiVoiceReturns {
+    var total = 0
+        private set
+    var immediate = 0
+        private set
+    var delayed = 0
+        private set
+    val unresolved get() = total - immediate - delayed
+    var longest = 0L
+        private set
+    var longestStart = 0L
+        private set
+    private var waiting: Long? = null
+
+    fun observe(previous: WatchPoint, next: WatchPoint, continuous: Boolean) {
+        if (!continuous || next.route != "Wi-Fi") {
+            waiting = null
+            return
+        }
+        if (previous.route == "移动网络" || previous.route == "无默认网络") {
+            total++
+            waiting = next.elapsed
+        }
+        val start = waiting ?: return
+        if (next.wifi == false) return
+        waiting = null
+        if (next.wifi == null) return
+        val elapsed = next.elapsed - start
+        if (elapsed == 0L) immediate++ else delayed++
+        if (elapsed > longest) {
+            longest = elapsed
+            longestStart = start
+        }
+    }
+
+    val summary get() = "切入 Wi-Fi $total 次 · 首次读数可用 $immediate 次 · 稍后可用 $delayed 次 · 未确认 $unresolved 次"
+}
+
 internal fun percentage(n: Long, total: Long): String {
     if (total == 0L) return "—"
     val value = n * 100.0 / total
@@ -129,6 +168,7 @@ internal class WatchLog(val config: WatchConfig) {
     val wifi = WatchDuration()
     val cross = WatchDuration()
     val networks = mutableMapOf<String, WatchNetwork>()
+    val returns = WifiVoiceReturns()
     val multiple = WatchDuration()
     val bands = mutableMapOf<String, Long>()
     val combinations = mutableMapOf<String, Int>()
@@ -149,7 +189,9 @@ internal class WatchLog(val config: WatchConfig) {
         }
         if (last == null) return
         val dt = next.elapsed - last.elapsed
-        if (!config.continuous(dt)) {
+        val continuous = config.continuous(dt)
+        returns.observe(last, next, continuous)
+        if (!continuous) {
             if (dt > 0) {
                 unknownGap += dt
                 // The timestamp marks the start. Seek inside the gap, not to either valid reading.
@@ -211,6 +253,7 @@ internal class WatchLog(val config: WatchConfig) {
             }
         }
         networks["Wi-Fi"]?.wifi?.let { appendLine("Wi-Fi 下的 WLAN 语音  ${it.label} · 已知 ${span(it.known)}") }
+        if (returns.total > 0) appendLine(returns.summary)
     }
 
     fun report() = buildString {
@@ -227,11 +270,18 @@ internal class WatchLog(val config: WatchConfig) {
         }
         appendLine("未知与长间隔未计入在线率。较长中断合计 ${span(unknownGap)}。")
         if (networks.isNotEmpty()) {
-            appendLine("按默认网络对照 · 登记的 IMS 路径不代表实际通话路径")
+            appendLine("按默认网络对照 · IMS 注册路径无法证明实际通话走向")
             for ((route, network) in networks) {
                 appendLine("$route  ${span(network.duration)}")
                 appendLine("  IMS 注册 ${network.ims.label}（已知 ${span(network.ims.known)}） · WLAN 语音 ${network.wifi.label}（已知 ${span(network.wifi.known)}）")
                 if (network.paths.isNotEmpty()) appendLine("  注册路径  ${network.pathSummary}")
+            }
+        }
+        if (returns.total > 0) {
+            appendLine(returns.summary)
+            if (returns.longest > 0) {
+                val from = config.at + returns.longestStart
+                appendLine("  从切入到首次观察到 WLAN 语音可用，最长 ${span(returns.longest)} · ${displayTime(from)} → ${displayTime(from + returns.longest)}")
             }
         }
         if (config.radio) {
