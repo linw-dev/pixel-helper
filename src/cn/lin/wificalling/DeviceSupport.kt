@@ -85,7 +85,8 @@ internal fun MainActivity.showDeviceSupport() {
     }, "已读到网卡")
     item("网络体检", null, "每次确认后联网")
     item("NetProxy 控制与场景", null, "另需直接 Root")
-    item("长期采集", if (!simReady) "先连接并选择 SIM" else null, "另需直接 Root")
+    item("本机网络采集", null, "无需 Root 或定位")
+    item("IMS 与信号采集", if (!simReady) "先连接并选择 SIM" else null, "另需直接 Root")
     item("覆盖图与指定 Wi-Fi", if (Scenes.canLocate(this)) null else "可选精确定位", "已授权定位")
     item("分应用流量", if (TrafficData.authorized(this)) null else "可选使用情况权限", "已授权")
     item("Android 扫描写入", when {

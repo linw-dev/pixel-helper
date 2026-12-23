@@ -22,6 +22,9 @@ internal class WatchPoint(json: JSONObject) {
     val cross = json.opt("crossVoice") as? Boolean
     val registration = json.imsPathLabel
     val route = json.optString("network", "未知")
+    val validation = (json.opt("validation") as? String)?.let { Connection.valueOf(it) }
+    val hasRoute get() = if (validation == null || validation == Connection.PENDING) null else validation != Connection.OFFLINE
+    val validated get() = if (validation == null || validation == Connection.PENDING) null else validation == Connection.VALID
     val carriers = json.measurement("carriers")
     val combination = json.opt("combination") as? String
     val cells = json.optJSONArray("radio")?.objects().orEmpty().map {
@@ -34,13 +37,22 @@ internal class WatchPoint(json: JSONObject) {
         false -> "IMS 未注册"
         null -> "IMS 未知"
     }
-    val caption get() = "$voice · $capabilities"
+    val networkState get() = when (validation) {
+        null, Connection.PENDING -> "网络状态未知"
+        Connection.OFFLINE -> "未见默认网络"
+        else -> validation.label
+    }
+    val caption get() = when (validation) {
+        null -> "$voice · $capabilities"
+        Connection.OFFLINE, Connection.PENDING -> networkState
+        else -> "$route · $networkState"
+    }
     val capabilities get() = "WLAN ${availability(wifi)} · 跨卡 ${availability(cross)}"
     private fun availability(value: Boolean?) = when (value) { true -> "可用"; false -> "不可用"; null -> "未知" }
 }
 
 internal enum class WatchChange(val title: String) {
-    CALL("通话"), NETWORK("网络"), CELL("小区"), GAP("空档")
+    CALL("通话"), NETWORK("网络"), VALIDATION("验证"), CELL("小区"), GAP("空档")
 }
 internal data class WatchEvent(val at: Long, val text: String, val kinds: Set<WatchChange>, val target: Long = at)
 internal data class WatchPosition(val index: Int, val gap: LongRange? = null)
@@ -78,6 +90,7 @@ internal class WatchDuration {
 internal class WatchNetwork {
     val ims = WatchDuration()
     val wifi = WatchDuration()
+    val validated = WatchDuration()
     val paths = mutableMapOf<String, Long>()
     var duration = 0L
         private set
@@ -85,6 +98,7 @@ internal class WatchNetwork {
     fun add(point: WatchPoint, end: Long) {
         val delta = end - point.elapsed
         duration += delta
+        validated.add(point.validated, point.elapsed, end)
         ims.add(point.registered, point.elapsed, end)
         wifi.add(point.wifi, point.elapsed, end)
         if (point.registered == true) {
@@ -153,12 +167,16 @@ internal fun span(ms: Long): String = when {
 
 internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, val minutes: Int,
                                 val radio: Boolean, val grid: Boolean) {
+    val networkOnly get() = slot == NETWORK_ONLY
+    val label get() = if (networkOnly) "本机网络" else "SIM ${slot + 1}"
     fun continuous(millis: Long) = millis in 1L..(interval * 2500L)
 
     fun json() = JSONObject().put("at", at).put("slot", slot).put("interval", interval)
         .put("minutes", minutes).put("radio", radio).put("grid", grid)
 
     companion object {
+        const val NETWORK_ONLY = -1
+
         fun parse(header: JSONObject) = WatchConfig(header.getLong("at"), header.getInt("slot"),
             header.getInt("interval"), header.getInt("minutes"), header.getBoolean("radio"), header.getBoolean("grid"))
     }
@@ -171,6 +189,8 @@ internal class WatchLog(val config: WatchConfig) {
     val ims = WatchDuration()
     val wifi = WatchDuration()
     val cross = WatchDuration()
+    val connected = WatchDuration()
+    val validated = WatchDuration()
     val networks = mutableMapOf<String, WatchNetwork>()
     val returns = WifiVoiceReturns()
     val multiple = WatchDuration()
@@ -194,7 +214,7 @@ internal class WatchLog(val config: WatchConfig) {
         if (last == null) return
         val dt = next.elapsed - last.elapsed
         val continuous = config.continuous(dt)
-        returns.observe(last, next, continuous)
+        if (!config.networkOnly) returns.observe(last, next, continuous)
         if (!continuous) {
             if (dt > 0) {
                 unknownGap += dt
@@ -203,9 +223,14 @@ internal class WatchLog(val config: WatchConfig) {
             }
             return
         }
-        ims.add(last.registered, last.elapsed, next.elapsed)
-        wifi.add(last.wifi, last.elapsed, next.elapsed)
-        cross.add(last.cross, last.elapsed, next.elapsed)
+        if (config.networkOnly) {
+            connected.add(last.hasRoute, last.elapsed, next.elapsed)
+            validated.add(last.validated, last.elapsed, next.elapsed)
+        } else {
+            ims.add(last.registered, last.elapsed, next.elapsed)
+            wifi.add(last.wifi, last.elapsed, next.elapsed)
+            cross.add(last.cross, last.elapsed, next.elapsed)
+        }
         if (last.route != "未知") networks.getOrPut(last.route) { WatchNetwork() }.add(last, next.elapsed)
         multiple.add(last.carriers?.let { it > 1 }, last.elapsed, next.elapsed)
         val changes = mutableListOf<String>()
@@ -215,6 +240,9 @@ internal class WatchLog(val config: WatchConfig) {
             changes.add(text)
         }
         if (last.route != next.route) change(WatchChange.NETWORK, "${last.route} → ${next.route}")
+        if (last.validation != next.validation) {
+            change(WatchChange.VALIDATION, "${last.networkState} → ${next.networkState}")
+        }
         if (last.voice != next.voice) change(WatchChange.CALL, "${last.voice} → ${next.voice}")
         if (last.wifi != next.wifi || last.cross != next.cross) change(WatchChange.CALL, next.capabilities)
         for (old in last.cells) {
@@ -248,7 +276,15 @@ internal class WatchLog(val config: WatchConfig) {
         grid to value
     }.groupBy({ it.first }, { it.second })
 
-    private val metrics get() = listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
+    val metrics get() = if (config.networkOnly) listOf("有默认网络" to connected, "系统已验证" to validated)
+        else listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
+
+    private fun negative(data: WatchDuration) = when (data) {
+        connected -> "未见默认网络"
+        validated -> "未通过验证"
+        ims -> "未注册"
+        else -> "不可用"
+    }
 
     // Build the feedback preview from aggregate counters only. Never redact a full timeline.
     fun feedbackStats() = buildString {
@@ -257,32 +293,36 @@ internal class WatchLog(val config: WatchConfig) {
         for ((title, data) in metrics) {
             appendLine("$title  ${data.label} · 已知 ${span(data.known)}")
             if (data.longestUnavailable > 0) {
-                val state = if (data === ims) "未注册" else "不可用"
-                appendLine("  最长$state  ${span(data.longestUnavailable)}")
+                appendLine("  最长${negative(data)}  ${span(data.longestUnavailable)}")
             }
         }
-        networks["Wi-Fi"]?.wifi?.let { appendLine("Wi-Fi 下的 WLAN 语音  ${it.label} · 已知 ${span(it.known)}") }
+        networks["Wi-Fi"]?.let {
+            val metric = if (config.networkOnly) it.validated else it.wifi
+            val title = if (config.networkOnly) "系统已验证" else "WLAN 语音"
+            appendLine("Wi-Fi 下的$title  ${metric.label} · 已知 ${span(metric.known)}")
+        }
         if (returns.total > 0) appendLine(returns.summary)
     }
 
     fun report() = buildString {
-        appendLine("Pixel 助手 4 · ${displayTime(config.at, true)} · SIM ${config.slot + 1}")
+        appendLine("Pixel 助手 4 · ${displayTime(config.at, true)} · ${config.label}")
         appendLine("采集 ${span(duration)} · ${points.size} 次 · 目标间隔 ${config.interval} 秒")
         for ((title, data) in metrics) {
             appendLine("$title  ${data.label} · 可统计 ${span(data.known)} · 未知 ${span(duration - data.known)}")
             if (data.longestUnavailable > 0) {
                 val from = config.at + data.longestStart
                 val to = from + data.longestUnavailable
-                val state = if (data === ims) "未注册" else "不可用"
-                appendLine("  最长$state  ${span(data.longestUnavailable)} · ${displayTime(from)} → ${displayTime(to)}")
+                appendLine("  最长${negative(data)}  ${span(data.longestUnavailable)} · ${displayTime(from)} → ${displayTime(to)}")
             }
         }
         appendLine("未知与长间隔未计入在线率。较长中断合计 ${span(unknownGap)}。")
         if (networks.isNotEmpty()) {
-            appendLine("按默认网络对照 · IMS 注册路径无法证明实际通话走向")
+            appendLine(if (config.networkOnly) "按助手可见的默认网络对照 · 系统验证无法保证特定网站可用"
+                else "按默认网络对照 · IMS 注册路径无法证明实际通话走向")
             for ((route, network) in networks) {
                 appendLine("$route  ${span(network.duration)}")
-                appendLine("  IMS 注册 ${network.ims.label}（已知 ${span(network.ims.known)}） · WLAN 语音 ${network.wifi.label}（已知 ${span(network.wifi.known)}）")
+                if (config.networkOnly) appendLine("  系统已验证 ${network.validated.label}（已知 ${span(network.validated.known)}）")
+                else appendLine("  IMS 注册 ${network.ims.label}（已知 ${span(network.ims.known)}） · WLAN 语音 ${network.wifi.label}（已知 ${span(network.wifi.known)}）")
                 if (network.paths.isNotEmpty()) appendLine("  注册路径  ${network.pathSummary}")
             }
         }
@@ -302,10 +342,16 @@ internal class WatchLog(val config: WatchConfig) {
         }
         appendLine()
         for (change in events) appendLine("${displayTime(config.at + change.at)}  ${change.text}")
-        appendLine("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。")
+        if (config.networkOnly) appendLine("网络受限时助手也可能看不到默认网络。未主动联网检测，未保存网络名称或地址。")
+        else appendLine("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。")
     }
 
     fun csv() = buildString {
+        if (config.networkOnly) {
+            appendLine("elapsed_ms,network,validation")
+            for (point in points) appendLine("${point.elapsed},${point.route},${point.validation?.name.orEmpty()}")
+            return@buildString
+        }
         appendLine("elapsed_ms,ims,iwlan,cross_sim,registration,network,carriers,rat,band,channel,cell_alias,rsrp,rsrq,sinr")
         for (point in points) {
             val data = listOf(point.elapsed, point.registered, point.wifi, point.cross,

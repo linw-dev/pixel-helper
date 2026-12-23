@@ -10,6 +10,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+internal fun MainActivity.routeColor(route: String) = when (route) {
+    Transport.WIFI.label -> GREEN
+    Transport.MOBILE.label -> SKY
+    Transport.VPN.label -> IRIS
+    "无默认网络" -> WARN
+    else -> MUTED
+}
+
 /** The scrubber also exposes the position through the accessible SeekBar under the strip. */
 internal class RegistrationStrip(private val ui: MainActivity, private val log: WatchLog,
                                  private val window: IntRange,
@@ -20,21 +28,25 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
 
     // A long recording can have thousands of samples but only a few changes.
     // Merge adjacent intervals once so dragging the cursor only paints the runs.
-    private fun segments(state: (WatchPoint) -> Boolean?) = buildList<Segment> {
+    private fun segments(colorOf: (WatchPoint) -> Int?) = buildList<Segment> {
         for (i in 0 until log.points.lastIndex) {
             val start = log.points[i].elapsed
             val end = log.points[i + 1].elapsed
             if (end <= window.first) continue
             if (start >= window.last) break
             if (!log.config.continuous(end - start)) continue
-            val color = if (state(log.points[i]) ?: continue) ui.GREEN else ui.WARN
+            val color = colorOf(log.points[i]) ?: continue
             val last = lastOrNull()
             if (last != null && last.color == color && last.end == start) last.end = end
             else add(Segment(start, end, color))
         }
     }
-    private val ims = segments { it.registered }
-    private val wifi = segments { it.wifi }
+    private fun statusColor(flag: Boolean?) = when (flag) { true -> ui.GREEN; false -> ui.WARN; null -> null }
+    private val upper = segments {
+        if (!log.config.networkOnly) statusColor(it.registered)
+        else if (it.hasRoute == null) null else ui.routeColor(it.route)
+    }
+    private val lower = segments { statusColor(if (log.config.networkOnly) it.validated else it.wifi) }
     var cursorMs = 0
         set(value) {
             field = value
@@ -42,7 +54,8 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         }
 
     init {
-        contentDescription = "上方为 IMS 注册，下方为 WLAN 语音。绿色可用，橙色不可用，灰色表示未知。"
+        contentDescription = if (log.config.networkOnly) "上方为默认网络类型，下方为系统验证状态。拖动下方滑块可查看具体读数。"
+            else "上方为 IMS 注册，下方为 WLAN 语音。绿色可用，橙色不可用，灰色表示未知。"
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -57,8 +70,8 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
                 canvas.drawRect((segment.start - window.first) * scale, y, (segment.end - window.first) * scale, y + h, paint)
             }
         }
-        track(0f, ims)
-        track(h + gap, wifi)
+        track(0f, upper)
+        track(h + gap, lower)
         val x = (cursorMs.coerceIn(window) - window.first) * scale
         paint.color = ui.INK
         paint.strokeWidth = ui.dp(3).toFloat()

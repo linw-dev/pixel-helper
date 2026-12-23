@@ -27,7 +27,7 @@ internal fun MainActivity.renderHome() {
     if (capture != null || scenes) {
         val running = card()
         if (capture != null) {
-            toolSectionHeader(running, "SIM ${capture.slot + 1} · 采集中", "查看") { open(Screen.WATCH) }
+            toolSectionHeader(running, "${capture.label} · 采集中", "查看") { open(Screen.WATCH) }
             live = paragraph(running, WatchService.summary, GREEN)
         }
         if (scenes) {
@@ -90,7 +90,7 @@ internal fun MainActivity.addConnectionPrompt(parent: LinearLayout = page) {
         addButton(panel, "重新读取 SIM", false, this::refresh)
     } else {
         if (connectionIssue.isEmpty()) {
-            paragraph(panel, "通过 Root 或 Shizuku 读取 SIM、WLAN 通话和小区信号。未授权也可查看默认网络和查询频点。")
+            paragraph(panel, "通过 Root 或 Shizuku 读取 SIM、WLAN 通话和小区信号。未授权也可记录默认网络和查询频点。")
         } else {
             paragraph(panel, connectionIssue, WARN).apply {
                 maxLines = 3
@@ -261,7 +261,7 @@ internal fun MainActivity.renderSettings() {
 
     val access = card()
     heading(access, "采集与配置")
-    listRow(access, R.drawable.ic_nav_cells, "长期采集", if (WatchService.current != null) "采集中" else "IMS、信号与覆盖") { open(Screen.WATCH) }
+    listRow(access, R.drawable.ic_nav_cells, "长期采集", if (WatchService.current != null) "采集中" else "网络、IMS 与信号") { open(Screen.WATCH) }
     listRow(access, R.drawable.ic_shield, "配置保留与恢复", if (globalSettings.enabled) "已开启" else "未开启", this::showGlobalSettings)
     listRow(access, R.drawable.ic_history, "修改与恢复", "通话与无线电", this::openRecovery)
     listRow(access, R.drawable.ic_lock, "加密备份", "预设与场景", this::privateBackup)

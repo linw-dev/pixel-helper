@@ -11,7 +11,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -53,7 +52,7 @@ class WatchService : Service() {
         }
         if (running != null) return START_NOT_STICKY
         config = WatchConfig.parse(JSONObject(intent.getStringExtra("config")!!))
-        initial = JSONObject().put("sim", intent.getStringExtra("sim")).put("radio", config.radio).toString()
+        if (!config.networkOnly) initial = JSONObject().put("sim", intent.getStringExtra("sim")).put("radio", config.radio).toString()
         running = this
         current = config
         recorded = null
@@ -64,12 +63,12 @@ class WatchService : Service() {
         try {
             val type = (if (config.grid) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0) or
                 (if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
-            summary = "正在连接所选 SIM…"
+            summary = if (config.networkOnly) "正在读取默认网络…" else "正在连接所选 SIM…"
             startForeground(ID, notice(summary), type)
             if (config.grid) getSystemService(LocationManager::class.java).requestLocationUpdates(
                 LocationManager.FUSED_PROVIDER, config.interval * 1000L, 0f, mainExecutor, location)
         } catch (_: RuntimeException) {
-            finish("无法开始采集，请检查定位与前台服务权限。", notify = true)
+            finish(if (config.grid) "无法开始采集，请检查定位与前台服务权限。" else "无法开始采集，请检查前台服务权限。", notify = true)
             return START_NOT_STICKY
         }
         updates?.invoke()
@@ -83,39 +82,46 @@ class WatchService : Service() {
         val stop = PendingIntent.getService(this, ID, Intent(this, WatchService::class.java).setAction(STOP),
             PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
-            .setContentTitle("SIM ${config.slot + 1} · 长期采集").setContentText(text)
+            .setContentTitle("${config.label} · 长期采集").setContentText(text)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "停止采集", stop).build())
             .setOnlyAlertOnce(true).setOngoing(true).build()
     }
 
-    private fun network(): String {
+    private fun recordNetwork(json: JSONObject) {
         val cm = getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "无默认网络"
-        return when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "移动网络"
-            else -> "其他"
+        val active = cm.activeNetwork
+        val caps = active?.let { cm.getNetworkCapabilities(it) }
+        // The route can disappear between the two calls. Don't report a handoff as an outage.
+        json.put("network", if (active == null) "无默认网络" else caps?.transportKind?.label ?: "未知")
+        if (config.networkOnly) {
+            val state = if (active == null) Connection.OFFLINE else caps?.validationState ?: Connection.PENDING
+            json.put("validation", state.name)
         }
     }
 
     private fun capture() {
         if (stopped) return
         val begin = SystemClock.elapsedRealtime()
-        if (begin - started >= config.minutes * 60_000L) {
+        val deadline = started + config.minutes * 60_000L
+        // Close the last interval with a local sample. Never start a SIM query after the deadline.
+        if (begin >= deadline && (!config.networkOnly || begin - deadline >= config.interval * 1000L)) {
             finish("已到设定时长，采集结束。", notify = true)
             return
         }
         val first = count == 0
         io.execute {
             val outcome = runCatching {
-                val pipe = child ?: BridgeSession.watch(applicationInfo.sourceDir).also { child = it }
-                val json = pipe.request(if (first) initial else "READ", 20)
-                if (json.optBoolean("changed")) return@runCatching null
-                check(!json.has("error"))
+                val json = if (config.networkOnly) JSONObject() else {
+                    val pipe = child ?: BridgeSession.watch(applicationInfo.sourceDir).also { child = it }
+                    val reading = pipe.request(if (first) initial else "READ", 20)
+                    if (reading.optBoolean("changed")) return@runCatching null
+                    check(!reading.has("error"))
+                    reading
+                }
+                recordNetwork(json)
                 val now = SystemClock.elapsedRealtime()
-                json.put("ms", now - started).put("network", network())
+                json.put("ms", now - started)
                 val fix = grid
                 if (config.grid && fix != null && now - fix.first in 0..30000L)
                     json.put("x", fix.second.east).put("y", fix.second.north)
@@ -130,18 +136,27 @@ class WatchService : Service() {
                 if (stopped) return@post
                 val point = outcome.getOrNull()
                 if (point == null) {
-                    finish(if (outcome.isFailure) "采集中断，请检查直接 Root 和存储空间。" else "所选 SIM 已变化，已结束采集。", notify = true)
+                    finish(when {
+                        config.networkOnly -> "网络采集中断，请检查系统网络服务和存储空间。"
+                        outcome.isFailure -> "采集中断，请检查直接 Root 和存储空间。"
+                        else -> "所选 SIM 已变化，已结束采集。"
+                    }, notify = true)
                     return@post
                 }
                 count++
                 if (first) recorded = config
-                summary = "${span(point.elapsed)} · $count 次 · ${point.voice}"
+                if (started + point.elapsed >= deadline) {
+                    finish("已到设定时长，采集结束。", notify = true)
+                    return@post
+                }
+                val status = if (config.networkOnly) point.caption else point.voice
+                summary = "${span(point.elapsed)} · $count 次 · $status"
                 if (point.elapsed / 60_000 != lastUpdate) {
                     lastUpdate = point.elapsed / 60_000
                     getSystemService(NotificationManager::class.java).notify(ID, notice(summary))
                 }
                 updates?.invoke()
-                val next = minOf(begin + config.interval * 1000L, started + config.minutes * 60_000L)
+                val next = minOf(begin + config.interval * 1000L, deadline)
                 main.postDelayed(poll, (next - SystemClock.elapsedRealtime()).coerceAtLeast(500))
             }
         }

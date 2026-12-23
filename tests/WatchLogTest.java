@@ -50,8 +50,30 @@ public final class WatchLogTest {
         interruptedRuns();
         inconsistentBand();
         defaultNetworks();
+        networkOnly();
         wifiVoiceReturns();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
+    }
+
+    private static void networkOnly() throws Exception {
+        WatchConfig config = new WatchConfig(1700000000000L, WatchConfig.NETWORK_ONLY, 5,5,false,false);
+        WatchLog log = new WatchLog(WatchConfig.Companion.parse(config.json()));
+        Object[][] samples = {
+            {0,"无默认网络","OFFLINE"}, {5,"Wi-Fi","PORTAL"}, {10,"Wi-Fi","VALID"},
+            {20,"未知","PENDING"}, {25,"VPN","WAITING"}, {30,"VPN","VALID"}, {50,"VPN","VALID"}
+        };
+        for (Object[] row : samples) log.add(new WatchPoint(new JSONObject().put("ms",1000L*(int)row[0])
+            .put("network",row[1]).put("validation",row[2])));
+        // Exclude a 5s handoff with missing capabilities and a 20s sampling gap.
+        if (!log.getConfig().getNetworkOnly() || log.getConnected().getKnown()!=25000 ||
+            log.getConnected().getPositive()!=20000 || log.getValidated().getPositive()!=10000 ||
+            log.getValidated().getLongestUnavailable()!=10000 || log.getReturns().getTotal()!=0 ||
+            log.getNetworks().get("Wi-Fi").getValidated().getKnown()!=15000 ||
+            !log.getEvents().get(1).getKinds().contains(WatchChange.VALIDATION))
+            throw new AssertionError("A default route and Android validation are separate signals");
+        if (!log.csv().startsWith("elapsed_ms,network,validation\n0,无默认网络,OFFLINE\n5000,Wi-Fi,PORTAL\n") ||
+            log.report().contains("IMS") || log.feedbackStats().contains("WLAN") || !log.feedbackStats().contains("40.0%"))
+            throw new AssertionError("A network-only session must not report telephony measurements");
     }
 
     private static void defaultNetworks() throws Exception {

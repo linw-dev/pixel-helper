@@ -95,6 +95,24 @@ internal enum class Connection(val label: String, val explanation: String) {
     VALID("系统已验证", "Android 已验证互联网连接。个别域名、代理出口或通话注册仍可能不可用。")
 }
 
+internal val NetworkCapabilities.transportKind: Transport
+    get() = when {
+        hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> Transport.VPN
+        hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WIFI
+        hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.MOBILE
+        hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Transport.ETHERNET
+        hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> Transport.BLUETOOTH
+        else -> Transport.OTHER
+    }
+
+internal val NetworkCapabilities.validationState: Connection
+    get() = when {
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) -> Connection.PORTAL
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> Connection.VALID
+        !hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> Connection.LOCAL
+        else -> Connection.WAITING
+    }
+
 internal data class NetworkStatus(
     val transport: Transport = Transport.PENDING,
     val validation: Connection = Connection.PENDING,
@@ -252,21 +270,7 @@ internal class NetworkObserver(context: Context, private val worker: Executor,
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             if (network != current) return
-            val transport = when {
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> Transport.VPN
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WIFI
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.MOBILE
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Transport.ETHERNET
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> Transport.BLUETOOTH
-                else -> Transport.OTHER
-            }
-            val validation = when {
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) -> Connection.PORTAL
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> Connection.VALID
-                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> Connection.LOCAL
-                else -> Connection.WAITING
-            }
-            val updated = default.copy(transport = transport, validation = validation,
+            val updated = default.copy(transport = caps.transportKind, validation = caps.validationState,
                 metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
             if (updated != default) {
                 default = updated

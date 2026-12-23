@@ -31,6 +31,7 @@ internal fun MainActivity.renderNetwork() {
     val mtu = value(details, "接口 MTU", "")
     val routes = value(details, "默认路由", "")
     val translation = paragraph(details, "系统提供了 NAT64 前缀。此网络可能通过 IPv6 访问 IPv4 服务，关闭 IPv6 前请确认有其他可用连接。", WARN)
+    listRow(details, R.drawable.ic_clock, "长期采集", "记录网络切换与验证") { open(Screen.WATCH) }
     page.addView(details)
 
     val resolver = card()
