@@ -78,7 +78,7 @@ Both recorders run only after confirmation, for up to eight hours. They keep the
 
 External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **导出采集结果 → 预览统计摘要** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
 
-[Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report.
+[Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
 
 Under **设置 → 设备与权限 → 问题反馈**, preview and copy the app version, phone model, Android version and access method. Opening GitHub sends none of those fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
 

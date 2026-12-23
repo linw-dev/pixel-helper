@@ -5,6 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        Suspect a security issue? [Report it privately](https://github.com/linw-dev/pixel-helper/security/advisories/new). 如果涉及安全漏洞，请使用私密报告。
+
         This issue is public. Do not attach raw logs, phone numbers, SIM identifiers, network addresses, locations, credentials or backups.
         反馈内容公开可见。请勿上传原始日志、电话号码、SIM 标识、网络地址、位置、密钥或备份。复现问题无需重复高风险操作。
 

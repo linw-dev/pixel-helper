@@ -4,6 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        This form is public. [Report security issues privately](https://github.com/linw-dev/pixel-helper/security/advisories/new). 此表单公开可见，安全漏洞请用私密报告。
+
         Report only what you already observed. A read-only check is useful. Please leave modem settings untouched and omit identifiers, logs and backups.
         只需提供已有的观察结果，只读检查也有帮助。请勿为提交反馈而修改基带，请勿附上个人标识、日志和备份。
   - type: textarea
