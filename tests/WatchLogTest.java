@@ -23,6 +23,10 @@ public final class WatchLogTest {
             log.locate(15000).getGap()!=null || log.locate(65000).getGap()!=null || log.locate(5000).getIndex()!=1)
             throw new AssertionError("The missing interval must not be shown as either endpoint");
         WatchEvent gap = log.getEvents().get(log.getEvents().size()-1);
+        WatchEvent change = log.getEvents().get(0);
+        if (!change.getKinds().contains(WatchChange.CALL) || !change.getKinds().contains(WatchChange.CELL) ||
+            !gap.getKinds().equals(java.util.Collections.singleton(WatchChange.GAP)))
+            throw new AssertionError("Simultaneous changes share a timestamp, while gaps never infer a handover");
         if (log.locate(4999).getIndex()!=0 || gap.getAt()!=15000 || log.locate(gap.getTarget()).getGap()==null)
             throw new AssertionError("Replay and event navigation must match the displayed intervals");
         if (log.getWifi().getPositive()!=5000 || log.getCross().getPositive()!=10000 ||

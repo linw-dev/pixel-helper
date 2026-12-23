@@ -320,11 +320,13 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     val time = bold("", 16)
     body.addView(time)
     val detail = paragraph(body, "", INK)
+    var eventTime = 0L
     fun select(ms: Int) {
         val position = log.locate(ms.toLong())
         val point = log.points[position.index]
         val gap = position.gap
         watch.cursorMs = if (gap != null) ms else point.elapsed.toInt()
+        eventTime = if (gap != null) gap.first + (gap.last - gap.first) / 2 else point.elapsed
         strip.cursorMs = watch.cursorMs
         if (gap != null) {
             val from = displayTime(log.config.at + gap.first)
@@ -342,29 +344,66 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     }
     seek.progress = watch.cursorMs
     select(watch.cursorMs)
-    seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
-            if (value != watch.cursorMs) select(value)
-        }
-        override fun onStartTrackingTouch(bar: SeekBar) = Unit
-        override fun onStopTrackingTouch(bar: SeekBar) { bar.progress = watch.cursorMs }
-    })
     paragraph(body, "上排 IMS，下排 WLAN。绿色可用，橙色不可用，灰色为缺失。拖动或点按时间轴查看。")
-    val nav = row()
-    nav.addView(button("上次变化", false) {
-        seek.progress = (log.events.lastOrNull { it.target < watch.cursorMs }?.target ?: log.points.first().elapsed).toInt()
-    }, flex())
-    nav.addView(button("下次变化", false) {
-        seek.progress = (log.events.firstOrNull { it.target > watch.cursorMs }?.target ?: log.duration).toInt()
-    }, flex(start = 8))
-    body.addView(nav, fill(4, 10))
-    heading(body, "最近事件 · 共 ${log.events.size} 个")
-    if (log.events.isEmpty()) paragraph(body, "尚未观察到变化。")
-    for (event in log.events.takeLast(20).asReversed()) {
-        val stamp = displayTime(log.config.at + event.at)
-        clickableRow(body, event.text, stamp) {
+    val options = WatchChange.entries.filter { kind -> log.events.any { kind in it.kinds } }
+    val filters = column()
+    val nearby = column()
+    body.addView(filters)
+    body.addView(nearby)
+    var events: List<WatchEvent> = log.events
+    fun bindEvents() {
+        nearby.removeAllViews()
+        renderNearby(nearby, events, eventTime, log.config.at) { event ->
             seek.progress = event.target.toInt()
             shell.scroll.smoothScrollTo(0, body.top)
+        }
+    }
+    fun filter(index: Int) {
+        filters.removeAllViews()
+        filters.addView(segments(listOf("全部") + options.map { it.title }, index, ::filter))
+        events = if (index == 0) log.events else log.events.filter { options[index - 1] in it.kinds }
+        bindEvents()
+    }
+    if (options.size > 1) filter(0) else bindEvents()
+    seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        private var dragging = false
+        override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
+            if (value != watch.cursorMs) select(value)
+            if (!dragging) bindEvents()
+        }
+        override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
+        override fun onStopTrackingTouch(bar: SeekBar) {
+            bar.progress = watch.cursorMs
+            dragging = false
+            bindEvents()
+        }
+    })
+}
+
+private fun MainActivity.renderNearby(body: LinearLayout, events: List<WatchEvent>, cursor: Long, start: Long,
+                                      jump: (WatchEvent) -> Unit) {
+    if (events.isEmpty()) {
+        paragraph(body, "尚未观察到变化。")
+        return
+    }
+    val match = events.binarySearchBy(cursor) { it.target }
+    val position = if (match >= 0) match else -match - 1
+    val previous = events.getOrNull(position - 1)
+    val next = events.getOrNull(if (match >= 0) match + 1 else position)
+    val nav = row()
+    nav.addView(button("上次变化", false) { previous?.let(jump) }.apply { isEnabled = previous != null }, flex())
+    nav.addView(button("下次变化", false) { next?.let(jump) }.apply { isEnabled = next != null }, flex(start = 8))
+    body.addView(nav, fill(4, 10))
+    val from = (position - 3).coerceIn(0, maxOf(0, events.size - 7))
+    val to = minOf(from + 7, events.size)
+    heading(body, if (events.size > 7) "附近事件 · ${from + 1}–$to / ${events.size}" else "事件 · 共 $to 个")
+    for (event in events.subList(from, to)) {
+        val stamp = displayTime(start + event.at)
+        val row = clickableRow(body, event.text, stamp) { jump(event) }
+        if (event.target == cursor) {
+            row.isSelected = true
+            row.background = ripple(TINT, false)
+            pad(row, 8, 7, 8, 7)
         }
     }
 }

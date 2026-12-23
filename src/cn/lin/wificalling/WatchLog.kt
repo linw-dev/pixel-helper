@@ -1,6 +1,7 @@
 package cn.lin.wificalling
 
 import org.json.JSONObject
+import java.util.EnumSet
 import java.util.Locale
 
 internal data class Observation(
@@ -38,7 +39,10 @@ internal class WatchPoint(json: JSONObject) {
     private fun availability(value: Boolean?) = when (value) { true -> "可用"; false -> "不可用"; null -> "未知" }
 }
 
-internal data class WatchEvent(val at: Long, val text: String, val target: Long = at)
+internal enum class WatchChange(val title: String) {
+    CALL("通话"), NETWORK("网络"), CELL("小区"), GAP("空档")
+}
+internal data class WatchEvent(val at: Long, val text: String, val kinds: Set<WatchChange>, val target: Long = at)
 internal data class WatchPosition(val index: Int, val gap: LongRange? = null)
 
 internal class WatchDuration {
@@ -195,7 +199,7 @@ internal class WatchLog(val config: WatchConfig) {
             if (dt > 0) {
                 unknownGap += dt
                 // The timestamp marks the start. Seek inside the gap, not to either valid reading.
-                events.add(WatchEvent(last.elapsed, "采集空档 ${span(dt)}", last.elapsed + dt / 2))
+                events.add(WatchEvent(last.elapsed, "采集空档 ${span(dt)}", setOf(WatchChange.GAP), last.elapsed + dt / 2))
             }
             return
         }
@@ -204,10 +208,15 @@ internal class WatchLog(val config: WatchConfig) {
         cross.add(last.cross, last.elapsed, next.elapsed)
         if (last.route != "未知") networks.getOrPut(last.route) { WatchNetwork() }.add(last, next.elapsed)
         multiple.add(last.carriers?.let { it > 1 }, last.elapsed, next.elapsed)
-        val change = mutableListOf<String>()
-        if (last.route != next.route) change += "${last.route} → ${next.route}"
-        if (last.voice != next.voice) change += "${last.voice} → ${next.voice}"
-        if (last.wifi != next.wifi || last.cross != next.cross) change += next.capabilities
+        val changes = mutableListOf<String>()
+        val kinds = EnumSet.noneOf(WatchChange::class.java)
+        fun change(kind: WatchChange, text: String) {
+            kinds.add(kind)
+            changes.add(text)
+        }
+        if (last.route != next.route) change(WatchChange.NETWORK, "${last.route} → ${next.route}")
+        if (last.voice != next.voice) change(WatchChange.CALL, "${last.voice} → ${next.voice}")
+        if (last.wifi != next.wifi || last.cross != next.cross) change(WatchChange.CALL, next.capabilities)
         for (old in last.cells) {
             val cell = next.cells.singleOrNull { it.rat == old.rat } ?: continue
             if (old.band != null && !old.bandConflict) bands[old.band] = bands.getOrDefault(old.band, 0L) + dt
@@ -215,10 +224,10 @@ internal class WatchLog(val config: WatchConfig) {
             val newChannel = old.channel != null && cell.channel != null && old.channel != cell.channel
             if (newIdentity || newChannel) {
                 if (newIdentity) handovers++
-                change += "${old.label} → ${cell.label}"
+                change(WatchChange.CELL, "${old.label} → ${cell.label}")
             }
         }
-        if (change.isNotEmpty()) events.add(WatchEvent(next.elapsed, change.joinToString("\n")))
+        if (changes.isNotEmpty()) events.add(WatchEvent(next.elapsed, changes.joinToString("\n"), kinds))
     }
 
     fun locate(ms: Long): WatchPosition {
