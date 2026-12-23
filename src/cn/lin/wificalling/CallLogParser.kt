@@ -17,9 +17,10 @@ object CallLogParser {
     private val WFC = Pattern.compile("\\bWFC\\s*[:=]\\s*(true|false)\\b", Pattern.CASE_INSENSITIVE)
     private val SLOT = Pattern.compile("\\bSLID\\s*[:=]\\s*(\\d+)\\b")
     private val SENSITIVE_FIELD = Pattern.compile(
-            "(?i)\\b(?:imsi|iccid|imei|msisdn|subscriberId|subscriptionId|phoneNumber|number|dialedNumber|remoteNumber|" +
-            "CURI|NAI|IMPU|IMPI|ssid|bssid|apn|apnName|username|password|passphrase|token|epdgAddress|serverAddress)" +
-            "\\s*[:=]\\s*(?:\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|[^\\s,;\\]}>]+)")
+            """(?i)["']?\b(?:imsi|iccid|imei|msisdn|subscriberId|subscriptionId|subId|displayName|carrierName|operatorNumeric|""" +
+            "phoneNumber|number|dialedNumber|remoteNumber|CURI|NAI|IMPU|IMPI|ssid|bssid|apn|apnName|" +
+            """username|password|passphrase|token|secret|epdgAddress|serverAddress)["']?\s*[:=]\s*""" +
+            """(?:"(?:\\.|[^"\\\r\n])*+"?|'(?:\\.|[^'\\\r\n])*+'?|[^\s,;\]}>]+)""")
     private val MAC = Pattern.compile("(?i)(?<![\\w])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\\w])")
     private val URI = Pattern.compile("(?i)\\b(?:sips?|tel):[^\\s\\]<>\"']+")
     private val EMAIL = Pattern.compile("[A-Za-z0-9_.!#$%&'*+/=?^`{|}~-]{1,128}@[A-Za-z0-9_.-]+")
@@ -151,23 +152,24 @@ object CallLogParser {
     /** Protect timestamps in one pass instead of repeatedly replacing each one in the whole report. */
     @JvmStatic fun sanitize(value: String?): String {
         if (value.isNullOrEmpty()) return ""
-        val time = TIMESTAMP.matcher(value)
-        if (!time.find()) return redact(value)
-        return buildString(value.length) {
+        // Remove entire private values before preserving timestamps that may also occur inside them.
+        val filtered = SENSITIVE_FIELD.matcher(value).replaceAll("[身份字段已隐藏]")
+        val time = TIMESTAMP.matcher(filtered)
+        if (!time.find()) return redact(filtered)
+        return buildString(filtered.length) {
             var from = 0
             do {
-                append(redact(value.substring(from, time.start())))
+                append(redact(filtered.substring(from, time.start())))
                 append(time.group())
                 from = time.end()
             } while (time.find())
-            append(redact(value.substring(from)))
+            append(redact(filtered.substring(from)))
         }
     }
 
     private fun redact(text: String): String {
         if (text.isEmpty()) return text
-        var result = SENSITIVE_FIELD.matcher(text).replaceAll("[身份字段已隐藏]")
-        result = URI.matcher(result).replaceAll("[URI已隐藏]")
+        var result = URI.matcher(text).replaceAll("[URI已隐藏]")
         result = EMAIL.matcher(result).replaceAll("[身份已隐藏]")
         result = MAC.matcher(result).replaceAll("[设备地址已隐藏]")
         result = IPV4.matcher(result).replaceAll("[IP已隐藏]")

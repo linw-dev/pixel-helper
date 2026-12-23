@@ -71,6 +71,12 @@ public final class CallLogParserTest {
                 + "alice@example.test +1 (202) 555-0112 tel:456 userName=demoKey password=x42");
         for (String part : new String[]{"Blue", "Office", "work.example", "52:54", "alice", "555", "0112", "456", "demoKey", "x42"})
             notContains(sensitive, part);
+        String structured = CallLogParser.sanitize("2026-09-18T14:11:04 SIP 403 "
+                + "{\"ssid\":\"Demo \\\"Lab\\\" 2026-01-02T03:04:05 North\",\"subId\":27,"
+                + "\"displayName\":\"Work SIM\",\"secret\":\"test-only\",\"token\":\"fake-token\"}");
+        for (String part : new String[]{"Demo", "Lab", "2026-01-02", "North", "27", "Work SIM", "test-only", "fake-token"})
+            notContains(structured, part);
+        contains(structured, "2026-09-18T14:11:04 SIP 403");
         CallLogParser.Event event = CallLogParser.parse(release("2026-09-18T14:11:04", 403,
                 "Rejected number=888 sip:+447700900123@ims.example.test", "true")).get(0);
         notContains(event.reason, "888");
