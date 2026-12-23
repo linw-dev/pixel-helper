@@ -228,7 +228,7 @@ private fun MainActivity.summaries(log: WatchLog) {
                 longest("IMS 最长未注册", log.ims)
                 longest("WLAN 语音最长不可用", log.wifi)
             }
-            if (log.returns.total > 0) clickableRow(section, "切入 Wi-Fi 后的语音能力", "${log.returns.total} 次") {
+            if (log.returns.total > 0) clickableRow(section, log.returns.title, "${log.returns.total} 次") {
                 showWifiReturns(log, ::openReplay)
             }
             paragraph(section, log.latest!!.caption, INK)
@@ -285,20 +285,20 @@ private fun MainActivity.showWifiReturns(log: WatchLog, replay: (Long) -> Unit) 
     val body = column()
     val data = log.returns
     paragraph(body, "共观察到 ${data.total} 次切换。只统计默认网络由移动网络或无默认网络变为 Wi-Fi 的情况。退出 VPN 时无法判断底层网络，未计入。")
-    value(body, "首次读数可用", "${data.immediate} 次")
-    value(body, "稍后可用", "${data.delayed} 次")
+    value(body, data.firstLabel, "${data.immediate} 次")
+    value(body, data.laterLabel, "${data.delayed} 次")
     value(body, "未确认", "${data.unresolved} 次")
     if (data.longest > 0) {
         separator(body)
-        heading(body, "等待最久的一次 · ${span(data.longest)}")
+        heading(body, "已确认的最长等待 · ${span(data.longest)}")
         fun moment(label: String, elapsed: Long) {
             clickableRow(body, label, displayTime(log.config.at + elapsed)) { replay(elapsed) }
         }
         moment("切入 Wi-Fi", data.longestStart)
-        moment("首次观察到语音可用", data.longestStart + data.longest)
+        moment("首次观察到${data.readyLabel}", data.longestStart + data.longest)
     }
-    paragraph(body, "时长按采样时刻计算，实际可用时间可能更早。如果确认可用前出现缺测、切离 Wi-Fi 或结束采集，该次切换记为未确认。")
-    showPanel("切入 Wi-Fi 后的语音能力", body)
+    paragraph(body, "时长按采样时刻计算，实际变化可能更早。如果确认前出现缺测、切离 Wi-Fi 或结束采集，该次切换记为未确认。")
+    showPanel(data.title, body)
 }
 
 private fun MainActivity.watchNetworks(log: WatchLog, replay: (Long) -> Unit) {

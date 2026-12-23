@@ -70,10 +70,14 @@ public final class WatchLogTest {
         // Exclude a 5s handoff with missing capabilities and a 20s sampling gap.
         if (!log.getConfig().getNetworkOnly() || log.getConnected().getKnown()!=25000 ||
             log.getConnected().getPositive()!=20000 || log.getValidated().getPositive()!=10000 ||
-            log.getValidated().getLongestUnavailable()!=10000 || log.getReturns().getTotal()!=0 ||
+            log.getValidated().getLongestUnavailable()!=10000 ||
             log.getNetworks().get("Wi-Fi").getValidated().getKnown()!=15000 ||
             !log.getEvents().get(1).getKinds().contains(WatchChange.VALIDATION))
             throw new AssertionError("A default route and Android validation are separate signals");
+        WifiTransitions transitions = log.getReturns();
+        if (transitions.getTotal()!=1 || transitions.getDelayed()!=1 ||
+            transitions.getLongestStart()!=5000 || transitions.getLongest()!=5000)
+            throw new AssertionError("Measure from Wi-Fi joining at 5 s to first validation at 10 s");
         if (!log.csv().startsWith("elapsed_ms,network,validation\n0,无默认网络,OFFLINE\n5000,Wi-Fi,PORTAL\n") ||
             log.report().contains("IMS") || log.feedbackStats().contains("WLAN") || !log.feedbackStats().contains("40.0%"))
             throw new AssertionError("A network-only session must not report telephony measurements");
@@ -111,7 +115,7 @@ public final class WatchLogTest {
         };
         for (Object[] row : samples) log.add(new WatchPoint(new JSONObject().put("ms",1000L*(int)row[0])
             .put("network",row[1]).put("iwlanVoiceAvailable",row[2])));
-        WifiVoiceReturns result = log.getReturns();
+        WifiTransitions result = log.getReturns();
         if (result.getImmediate()!=1 || result.getDelayed()!=1 || result.getUnresolved()!=4 ||
             result.getLongestStart()!=15000 || result.getLongest()!=10000)
             throw new AssertionError("Only continuously observed Wi-Fi transitions have a measurable wait");

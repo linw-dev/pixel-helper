@@ -112,7 +112,7 @@ internal class WatchNetwork {
 }
 
 /** Compare observed samples only. A VPN may already be using Wi-Fi underneath. */
-internal class WifiVoiceReturns {
+internal class WifiTransitions(private val networkOnly: Boolean) {
     var total = 0
         private set
     var immediate = 0
@@ -136,9 +136,10 @@ internal class WifiVoiceReturns {
             waiting = next.elapsed
         }
         val start = waiting ?: return
-        if (next.wifi == false) return
+        val ready = if (networkOnly) next.validated else next.wifi
+        if (ready == false) return
         waiting = null
-        if (next.wifi == null) return
+        if (ready == null) return
         val elapsed = next.elapsed - start
         if (elapsed == 0L) immediate++ else delayed++
         if (elapsed > longest) {
@@ -147,7 +148,11 @@ internal class WifiVoiceReturns {
         }
     }
 
-    val summary get() = "切入 Wi-Fi $total 次 · 首次读数可用 $immediate 次 · 稍后可用 $delayed 次 · 未确认 $unresolved 次"
+    val title get() = if (networkOnly) "切入 Wi-Fi 后的系统验证" else "切入 Wi-Fi 后的语音能力"
+    val firstLabel get() = if (networkOnly) "首次读数已验证" else "首次读数可用"
+    val laterLabel get() = if (networkOnly) "稍后通过验证" else "稍后可用"
+    val readyLabel get() = if (networkOnly) "系统通过验证" else "WLAN 语音可用"
+    val summary get() = "切入 Wi-Fi $total 次 · $firstLabel $immediate 次 · $laterLabel $delayed 次 · 未确认 $unresolved 次"
 }
 
 internal fun percentage(n: Long, total: Long): String {
@@ -199,7 +204,7 @@ internal class WatchLog(val config: WatchConfig) {
     val connected = WatchDuration()
     val validated = WatchDuration()
     val networks = mutableMapOf<String, WatchNetwork>()
-    val returns = WifiVoiceReturns()
+    val returns = WifiTransitions(config.networkOnly)
     val multiple = WatchDuration()
     val bands = mutableMapOf<String, Long>()
     val combinations = mutableMapOf<String, Int>()
@@ -221,7 +226,7 @@ internal class WatchLog(val config: WatchConfig) {
         if (last == null) return
         val dt = next.elapsed - last.elapsed
         val continuous = config.continuous(dt)
-        if (!config.networkOnly) returns.observe(last, next, continuous)
+        returns.observe(last, next, continuous)
         if (!continuous) {
             if (dt > 0) {
                 unknownGap += dt
@@ -337,7 +342,7 @@ internal class WatchLog(val config: WatchConfig) {
             appendLine(returns.summary)
             if (returns.longest > 0) {
                 val from = config.at + returns.longestStart
-                appendLine("  从切入到首次观察到 WLAN 语音可用，最长 ${span(returns.longest)} · ${displayTime(from)} → ${displayTime(from + returns.longest)}")
+                appendLine("  从切入到首次观察到${returns.readyLabel}，最长 ${span(returns.longest)} · ${displayTime(from)} → ${displayTime(from + returns.longest)}")
             }
         }
         if (config.radio) {

@@ -84,6 +84,9 @@ figure { --rail:48px }
 #levels span:first-child { color:var(--lte) }
 #levels span:last-child { color:var(--nr) }
 .note { line-height:1.55 }
+#wait { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; font-size:14px }
+#wait summary { cursor:pointer; color:var(--teal); font-weight:650 }
+#wait p { margin-top:8px }
 .actions { gap:8px; margin:14px 0 0 }
 .actions button { text-align:center; border-radius:24px; flex:1; min-height:42px; padding:8px; background:var(--mint); color:var(--teal); font-size:14px; font-weight:600 }
 .actions button:hover:enabled { box-shadow:inset 0 0 0 1px var(--teal) }
@@ -201,6 +204,7 @@ dialog .actions { margin-bottom:18px }
           <p class="note" data-en="Drag to inspect a reading. Rates use known time only. Missing values and gaps longer than 2.5 sample intervals are excluded.">拖动查看每次读数。各项按已知时长计算，未知读数及超过 2.5 倍间隔的空档不计。</p>
         </figcaption>
       </figure>
+      <details id="wait"></details>
     </section>
     <section class="panel">
       <div class="panel-head">
@@ -417,6 +421,57 @@ function difference(up, known, before, baseTime) {
   if (!change) return say("相同","No change");
   const amount = Math.abs(change) < 0.05 ? "<0.1" : Math.abs(change).toFixed(1);
   return (change > 0 ? "↑ " : "↓ ")+amount+say(" 个百分点"," pp");
+}
+
+// Match Android's Wi-Fi transitions. A VPN may already have used Wi-Fi underneath.
+function wifiWait() {
+  let total = 0, immediate = 0, delayed = 0, waiting, longest = 0, start;
+  for (let i = 1; i < readings.length; i++) {
+    const prev = readings[i-1], p = readings[i];
+    if (p.route !== "Wi-Fi" || !continuous(p.ms-prev.ms)) {
+      waiting = null;
+      continue;
+    }
+    if (prev.route === "移动网络" || prev.route === "无默认网络") {
+      total++;
+      waiting = p.ms;
+    }
+    const ready = networkOnly ? p.validated : p.wifi;
+    if (waiting == null || ready === false) continue;
+    if (ready) {
+      const delay = p.ms-waiting;
+      if (delay) delayed++; else immediate++;
+      if (delay > longest) { longest = delay; start = waiting; }
+    }
+    waiting = null;
+  }
+  const panel = $("wait");
+  panel.replaceChildren();
+  panel.hidden = !total;
+  if (!total) return;
+  const title = networkOnly ? say("切入 Wi-Fi 后的系统验证","Wi-Fi to Android validation")
+                            : say("切入 Wi-Fi 后的语音能力","Wi-Fi to voice availability");
+  const result = longest ? say("已确认的最长等待 ","Longest observed wait ")+lengthLabel(longest)
+                         : say("首次读数已确认 ","Confirmed at first reading ")+immediate+"/"+total;
+  panel.append(element("summary",title+" · "+result));
+  const unresolved = total-immediate-delayed;
+  panel.append(element("p",say("首次读数已确认 "+immediate+" 次 · 稍后确认 "+delayed+" 次 · 未确认 "+unresolved+" 次",
+                               immediate+" at first reading · "+delayed+" later · "+unresolved+" unconfirmed")));
+  if (longest) {
+    const actions = element("div");
+    actions.className = "actions";
+    const endLabel = networkOnly ? say("已验证","Validated") : say("语音可用","Voice available");
+    for (const [label,ms] of [[say("切入 Wi-Fi","Joined Wi-Fi"),start],[endLabel,start+longest]]) {
+      const button = element("button",label+" "+clock(ms));
+      button.onclick = () => jump({target:ms});
+      actions.append(button);
+    }
+    panel.append(actions);
+  }
+  const note = element("p",say("只计从移动网络或无默认网络切入 Wi-Fi。时长按采样时刻计算，实际变化可能更早。确认前缺测、切走或结束采集均记为未确认。",
+    "Only switches from mobile or no default network count. Readings can lag the actual change. Missing data, leaving Wi-Fi or the session ending before confirmation leave the switch unconfirmed."));
+  note.className = "note";
+  panel.append(note);
 }
 
 function summarize() {
@@ -686,6 +741,7 @@ function render() {
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
+  wifiWait();
   $("routes").hidden = !networkOnly;
   $("routes").replaceChildren();
   for (const [route,ms] of routeTimes) {
