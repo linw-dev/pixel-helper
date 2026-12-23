@@ -33,6 +33,10 @@ public final class WatchLogTest {
             log.getMultiple().getPositive()!=15000) throw new AssertionError("Incorrect radio durations");
         if (log.heat("LTE").size()!=1 || !log.heat("NR").isEmpty()) throw new AssertionError("Radio mixup");
         if (log.csv().contains(",-3,") || log.csv().contains("latitude")) throw new AssertionError("Grid leaked to export");
+        String stats = log.feedbackStats();
+        if (!stats.contains("33.3%") || !stats.contains("50 秒") || stats.contains("SIM 2") ||
+            stats.contains("B3") || stats.contains("小区") || stats.matches("(?s).*\\d{2}:\\d{2}:\\d{2}.*"))
+            throw new AssertionError("Feedback must only contain aggregate measurements");
         JSONArray cells = new JSONArray("[{rat:'NR',source:'cellInfo',connectionStatus:'primary',timestampMs:9000,"
             + "alias:2,pci:234,rsrp:-97,bands:[78]}]");
         HashMap<String,Long> timestamps = new HashMap<>();

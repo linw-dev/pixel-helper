@@ -212,8 +212,14 @@ private fun MainActivity.summaries(log: WatchLog) {
     val files = card()
     listRow(files, R.drawable.ic_save, "导出采集结果", "TXT 或 CSV") {
         val body = column()
-        paragraph(body, "报告和 CSV 均省略坐标、网格、真实小区 ID、PCI 和订阅标识。频点和时间仍可能暗示位置。")
-        addButton(body, "预览 TXT 报告", true) {
+        paragraph(body, "公开反馈建议只分享统计摘要。摘要省略具体时刻、卡槽、频点、小区和逐次记录。")
+        addButton(body, "预览统计摘要", true) {
+            val stats = "Pixel Helper $appVersion · 采集统计\n${log.feedbackStats()}"
+            reportPreview(stats, "采集统计摘要", "pixel-helper-watch-stats-")
+        }
+        separator(body)
+        paragraph(body, "完整报告和 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。频点和时间仍可能暗示位置。", WARN)
+        addButton(body, "预览完整 TXT 报告", false) {
             runRead("准备摘要…", { log.report() }, { report -> reportPreview(report, "长期采集报告", "pixel-helper-watch-") })
         }
         addButton(body, "导出逐次 CSV", false) {

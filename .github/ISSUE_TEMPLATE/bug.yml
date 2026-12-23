@@ -7,6 +7,9 @@ body:
       value: |
         This issue is public. Do not attach raw logs, phone numbers, SIM identifiers, network addresses, locations, credentials or backups.
         反馈内容公开可见。请勿上传原始日志、电话号码、SIM 标识、网络地址、位置、密钥或备份。复现问题无需重复高风险操作。
+
+        For session issues you can share the reviewed statistics summary. Full reports and CSVs may reveal your location.
+        采集问题可按需附上「导出采集结果 → 预览统计摘要」中核对过的内容。完整报告和 CSV 可能透露位置。
   - type: textarea
     id: environment
     attributes:

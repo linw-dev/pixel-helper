@@ -67,7 +67,7 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 
 ## Privacy and feedback
 
-External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were.
+External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **导出采集结果 → 预览统计摘要** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
 
 [Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report.
 

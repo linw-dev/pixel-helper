@@ -197,10 +197,25 @@ internal class WatchLog(val config: WatchConfig) {
         grid to value
     }.groupBy({ it.first }, { it.second })
 
+    private val metrics get() = listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
+
+    // Build the feedback preview from aggregate counters only. Never redact a full timeline.
+    fun feedbackStats() = buildString {
+        appendLine("采集 ${span(duration)} · ${points.size} 次 · 间隔 ${config.interval} 秒")
+        appendLine("采集空档 ${span(unknownGap)}")
+        for ((title, data) in metrics) {
+            appendLine("$title  ${data.label} · 已知 ${span(data.known)}")
+            if (data.longestUnavailable > 0) {
+                val state = if (data === ims) "未注册" else "不可用"
+                appendLine("  最长$state  ${span(data.longestUnavailable)}")
+            }
+        }
+        networks["Wi-Fi"]?.wifi?.let { appendLine("Wi-Fi 下的 WLAN 语音  ${it.label} · 已知 ${span(it.known)}") }
+    }
+
     fun report() = buildString {
         appendLine("Pixel 助手 4 · ${displayTime(config.at, true)} · SIM ${config.slot + 1}")
         appendLine("采集 ${span(duration)} · ${points.size} 次 · 目标间隔 ${config.interval} 秒")
-        val metrics = listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
         for ((title, data) in metrics) {
             appendLine("$title  ${data.label} · 可统计 ${span(data.known)} · 未知 ${span(duration - data.known)}")
             if (data.longestUnavailable > 0) {

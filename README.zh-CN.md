@@ -121,6 +121,6 @@ cd pixel-helper
 
 [报告问题](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml)时，请说明操作步骤、预期和实际结果。也欢迎[分享设备兼容性](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml)，只读观察就有帮助，无需为反馈而修改基带。
 
-在「设置 → 设备与权限 → 问题反馈」可预览并复制应用版本、机型、Android 版本和授权方式。打开 GitHub 不会附带这些内容，请自行决定粘贴哪些信息。请勿上传原始日志、电话号码、SIM 标识、位置、IP、节点密钥或备份文件。
+在「设置 → 设备与权限 → 问题反馈」可预览并复制应用版本、机型、Android 版本和授权方式。采集问题可用「导出采集结果 → 预览统计摘要」，只保留汇总数值和版本，省略具体时刻、卡槽、频点、小区及逐次记录。打开 GitHub 不会附带这些内容，请自行决定粘贴哪些信息。请勿上传原始日志、电话号码、SIM 标识、位置、IP、节点密钥或备份文件。
 
 Pixel 助手采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。[离线依赖](libs/README.md)和图标各自适用原有许可，详见[第三方声明](libs/THIRD-PARTY-NOTICES.txt)。
