@@ -101,9 +101,12 @@ figure { --rail:48px }
 #levels span:first-child { color:var(--lte) }
 #levels span:last-child { color:var(--nr) }
 .note { line-height:1.55 }
-#wait { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; font-size:14px }
-#wait summary { cursor:pointer; color:var(--teal); font-weight:650 }
-#wait p { margin-top:8px }
+.panel details { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; font-size:14px }
+.panel summary { cursor:pointer; color:var(--teal); font-weight:650 }
+.panel details p { margin-top:8px }
+#longest button { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
+#longest button:hover { background:var(--bg) }
+#longest strong { grid-column:2; grid-row:1 / 3; color:var(--teal) }
 .actions { gap:8px; margin:14px 0 0 }
 .actions button { text-align:center; border-radius:24px; flex:1; min-height:42px; padding:8px; background:var(--mint); color:var(--teal); font-size:14px; font-weight:600 }
 .actions button:hover:enabled { box-shadow:inset 0 0 0 1px var(--teal) }
@@ -232,6 +235,7 @@ dialog .actions { margin-bottom:18px }
         </figcaption>
       </figure>
       <details id="wait"></details>
+      <details id="longest" hidden></details>
     </section>
     <section class="panel">
       <div class="panel-head">
@@ -573,15 +577,58 @@ function sessionTotals(points) {
   return {totals,interval,duration:points.at(-1).ms,count:points.length};
 }
 
+function showLongest(periods) {
+  const panel = $("longest");
+  panel.replaceChildren();
+  panel.hidden = !periods.some(Boolean);
+  if (panel.hidden) return;
+  panel.append(element("summary",say("定位最长中断和采集空档","Jump to the longest interruptions and gaps")));
+  const labels = networkOnly ? [say("未见默认网络","No visible default network"),say("未通过系统验证","No Android validation")]
+                             : [say("IMS 未注册","IMS unregistered"),say("WLAN 语音不可用","Wi-Fi voice unavailable")];
+  labels.push(say("采集空档","Sampling gap"));
+  periods.forEach((period,i) => {
+    if (!period) return;
+    const {start,end} = period;
+    const button = element("button");
+    button.append(element("span",labels[i]),element("small",clock(start)+" – "+clock(end)),
+                  element("strong",lengthLabel(end-start)+" ›"));
+    button.onclick = () => {
+      const middle = Math.floor((start+end)/2);
+      zoomed = !$("zoom").hidden && end-start <= fiveMinutes;
+      draw(middle);
+      jump({target:i === 2 ? middle : start});
+    };
+    panel.append(button);
+  });
+  const note = element("p",say("按相邻采样估算。未知读数或空档会分开两段中断，缺测本身不算中断。",
+    "Estimated between readings. Unknown states and gaps break a run and do not count as downtime."));
+  note.className = "note";
+  panel.append(note);
+}
+
 function summarize() {
   moments = [];
   routeTimes.clear();
+  const longest = [], runs = [];
+  function remember(index, start, end) {
+    const best = longest[index];
+    if (!best || end-start > best.end-best.start) longest[index] = {start,end};
+  }
   for (let i = 1; i < readings.length; i++) {
     const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
     if (!continuous(dt)) {
+      remember(2,prev.ms,p.ms);
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
+    // Match WatchDuration. Only adjacent intervals with a known negative state form a run.
+    const flags = networkOnly ? [prev.connected,prev.validated] : [prev.ims,prev.wifi];
+    flags.forEach((flag,index) => {
+      if (flag !== false) return;
+      const start = runs[index]?.end === prev.ms ? runs[index].start : prev.ms;
+      runs[index] = {start,end:p.ms};
+      remember(index,start,p.ms);
+    });
     if (networkOnly && prev.connected != null) routeTimes.set(prev.route,(routeTimes.get(prev.route) || 0) + dt);
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
@@ -598,6 +645,7 @@ function summarize() {
     }
     if (changes.length) moments.push({ms:p.ms, target:p.ms, kinds, text:changes.join(" · ")});
   }
+  showLongest(longest);
   const kinds = new Set(moments.flatMap(m => m.kinds));
   $("kind").hidden = kinds.size < 2;
   $("kind").setAttribute("aria-label",say("筛选事件","Filter events"));
@@ -650,10 +698,10 @@ function line(svg, d, color, width) {
   svg.append(path);
 }
 
-function draw() {
+function draw(center = cursor) {
   $("zoom").hidden = duration < fiveMinutes + interval * 1000;
   $("zoom").textContent = zoomed ? say("查看全程","Full session") : say("放大 5 分钟","Zoom to 5 min");
-  from = zoomed ? Math.max(0,Math.min(duration-fiveMinutes,cursor-fiveMinutes/2)) : 0;
+  from = zoomed ? Math.max(0,Math.min(duration-fiveMinutes,center-fiveMinutes/2)) : 0;
   to = zoomed ? from+fiveMinutes : duration;
   $("scrub").min = from;
   $("scrub").max = to;
@@ -668,10 +716,14 @@ function draw() {
     plot.replaceChildren();
     const paths = new Map();
     for (let i = 1; i < points.length; i++) {
-      const p = points[i-1], end = points[i].ms;
-      if (!continuous(end-p.ms)) continue;
+      const p = points[i-1];
+      if (!continuous(points[i].ms-p.ms)) continue;
       const color = colorOf(p);
-      if (color) paths.set(color,(paths.get(color) || "")+"M"+x(p.ms)+" .5H"+x(end));
+      if (!color) continue;
+      // A full night on one network is a single segment. Never join across a gap.
+      while (i+1 < points.length && colorOf(points[i]) === color &&
+             continuous(points[i+1].ms-points[i].ms)) i++;
+      paths.set(color,(paths.get(color) || "")+"M"+x(p.ms)+" .5H"+x(points[i].ms));
     }
     for (const [color,path] of paths) line(plot,path,color,1);
   }

@@ -14,6 +14,8 @@
 
 Expand **Wi-Fi to Android validation** below the graph to jump to both ends of the longest observed wait. The recorder counts switches from mobile or no visible default network to Wi-Fi. If readings go missing, Wi-Fi stops being the default or recording ends before validation, the switch stays unconfirmed.
 
+**Find a short interruption in a long recording.** Expand **Jump to the longest interruptions and gaps** below the graph. Pick a row to inspect the start of an interruption or the middle of a sampling gap. Short intervals in long files open in a five-minute window. Choose **Full session** to zoom out.
+
 On an English-language Android device, open **Network recorder** on the home screen. No SIM, root or location access is required.
 
 1. Choose **Record network**, select **5 min** and tap **Start recording**. You can leave the app.
