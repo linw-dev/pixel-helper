@@ -4,7 +4,7 @@
 
 **Wi-Fi is back. Is Wi-Fi Calling ready?** Pixel Helper shows each SIM’s Wi-Fi Calling switch, IMS registration path and current Wi-Fi voice capability. Replay a recording to see how these changed as the phone moved between networks.
 
-**4.1.0 · Android 13+ · Chinese app · English and Chinese web viewer**. This independent project is distributed as source. [Build a local APK](#build) or explore the example in your browser.
+**4.2.0 preview · Android 13+ · English and Chinese recorder and web viewer**. The rest of the app is in Chinese. This independent project is distributed as source. [Build a local APK](#build) or explore the examples in your browser. [Stable release](https://github.com/linw-dev/pixel-helper/releases/latest)
 
 ## Start without root
 
@@ -14,24 +14,30 @@
 
 Expand **Wi-Fi to Android validation** below the graph to jump to both ends of the longest observed wait. The recorder counts switches from mobile or no visible default network to Wi-Fi. If readings go missing, Wi-Fi stops being the default or recording ends before validation, the switch stays unconfirmed.
 
-On Android, search for **长期采集** and choose **开始网络采集**. Start with five minutes. No SIM, root or location access is required. The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
+On an English-language Android device, open **Network recorder** on the home screen. No SIM, root or location access is required.
+
+1. Choose **Record network**, select **5 min** and tap **Start recording**. You can leave the app.
+2. After five minutes, open **History** and choose your recording. Tap **Replay** to inspect changes.
+3. After a second recording, open it and tap **Compare sessions**. Choose the first recording as the baseline. Compare the known times as well as the rates. The difference is current minus baseline in percentage points.
+
+The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
 
 ## A 15-second Wi-Fi Calling delay
 
 [Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
 
-- **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history. Tap **切入 Wi-Fi 后的语音能力** to jump between the first Wi-Fi reading and the first sign of voice availability. These are observations at the sampling interval. The actual transition may have happened earlier.
-- **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a per-sample export from **长期采集**. The viewer reads the interval from the 4.1 filename. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
+- **On Android**, open **Network recorder → Try a replay → Voice demo**. The examples run without root, a SIM or location access and leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier.
+- **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
 - **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains all three examples and no imported records.
 
 ## Screenshots
 
-| Network changes · no root | By default network | Wi-Fi Calling replay | Signal coverage |
+| Record without root | Compare two recordings | Wi-Fi sign-in | Wi-Fi Calling |
 | :---: | :---: | :---: | :---: |
-| ![A 35-second switch from Wi-Fi to mobile on an emulator](docs/screens/network-replay-4.1.png) | ![Wi-Fi versus mobile registration paths](docs/screens/sample-networks-4.1.png) | ![Wi-Fi returns while IMS is still on LTE](docs/screens/sample-replay-4.1.png) | ![Mean signal strength by grid cell](docs/screens/sample-coverage-4.1.png) |
+| ![Five-minute network session with five-second sampling](docs/screens/record-en-4.2.png) | ![Android validation increased from 88.3% to 96.7% across two emulator sessions](docs/screens/compare-en-4.2.png) | ![Wi-Fi requires sign-in at 08:00:45 in the network example](docs/screens/signin-en-4.2.png) | ![Wi-Fi returns while IMS is still on LTE at 08:05:00](docs/screens/voice-en-4.2.png) |
 
-The first screenshot shows a five-minute emulator recording. The others use sample data. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
+The first two screens show five-minute emulator tests with different periods offline. The last two use the built-in examples. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
 
 ## What you can check
 
@@ -68,7 +74,7 @@ cd pixel-helper
 ./build.sh
 ```
 
-The build runs offline once the tools are installed. The script signs and verifies `build/pixel-helper-4.1.0.apk`. At signing time it creates `.signing/local-debug.p12` if needed. Keep this key private and reuse it for updates. An APK signed with a different key cannot directly update an existing installation.
+The build runs offline once the tools are installed. The script signs and verifies `build/pixel-helper-4.2.0.apk`. At signing time it creates `.signing/local-debug.p12` if needed. Keep this key private and reuse it for updates. Finish any calls and stop recordings before updating. An APK signed with a different key cannot directly update an existing installation.
 
 ### Focused tests
 
@@ -84,7 +90,7 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 
 Both recorders run only after confirmation, for up to eight hours. They keep the latest eight sessions together. The app takes no wake lock, so sleep can leave gaps. Refresh the recording after it stops to include all saved readings. Network-only CSV files contain elapsed time, network type and Android validation state.
 
-External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **导出采集结果 → 预览统计摘要** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
+External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **Export session → Preview statistics** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
 
 [Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
 
