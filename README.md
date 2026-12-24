@@ -4,7 +4,7 @@
 
 **Wi-Fi is back. Is Wi-Fi Calling ready?** Pixel Helper shows each SIM’s Wi-Fi Calling switch, IMS registration path and current Wi-Fi voice capability. Replay a recording to see how these changed as the phone moved between networks.
 
-**4.2.0 preview · Android 13+ · English and Chinese recorder and web viewer**. The rest of the app is in Chinese. This independent project is distributed as source. [Build a local APK](#build) or explore the examples in your browser. [Stable release](https://github.com/linw-dev/pixel-helper/releases/latest)
+**4.2.0 · Android 13+ · English and Chinese recorder and web viewer**. The rest of the app is in Chinese. This independent project is distributed as source. [Build a local APK](#build) or explore the examples in your browser. [Stable release](https://github.com/linw-dev/pixel-helper/releases/latest)
 
 ## Start without root
 
@@ -20,7 +20,7 @@ On an English-language Android device, open **Network recorder** on the home scr
 
 1. Choose **Record network**, select **5 min** and tap **Start recording**. You can leave the app.
 2. After five minutes, open **History** and choose your recording. Tap **Replay** to inspect changes.
-3. After a second recording, open it and tap **Compare sessions**. Choose the first recording as the baseline. Compare the known times as well as the rates. The difference is current minus baseline in percentage points.
+3. After a second recording, open it and tap **Compare sessions**. Choose the first recording as the baseline. The difference is current minus baseline in percentage points. If you used more than one network, choose [**By network**](docs/screens/routes-en-4.2.png) to see the rates and known times separately.
 
 The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
 
@@ -43,7 +43,7 @@ The recorder reads Android’s network state without sending probes or saving Wi
 | :---: | :---: | :---: | :---: |
 | ![Five-minute network session with five-second sampling](docs/screens/record-en-4.2.png) | ![Android validation increased from 88.3% to 96.7% across two emulator sessions](docs/screens/compare-en-4.2.png) | ![Wi-Fi requires sign-in at 08:00:45 in the network example](docs/screens/signin-en-4.2.png) | ![Wi-Fi returns while IMS is still on LTE at 08:05:00](docs/screens/voice-en-4.2.png) |
 
-The first two screens show five-minute emulator tests with different periods offline. The last two use the built-in examples. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. See [validation notes](docs/validation.md) for test scope and limitations.
+The first two screens show five-minute emulator tests with different periods offline. The last two use the built-in examples. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. In the [eight-hour emulator test](docs/validation.md#english-summary), the recorder saved 5,761 readings. The app and the viewer both found the same five-second interruption.
 
 ## What you can check
 
@@ -66,7 +66,7 @@ Start with **设置 → 设备与权限** (Settings → Device and permissions).
 | Write modem bands or channels **(experimental)** | Root privileges, Pixel 9 Pro and baseband `g5400c-260604-260807-B-16035863`. LTE edits also require SKU `GR83Y`. |
 
 > [!WARNING]
-> Version 4.1 was checked on an Android 16 emulator. Physical Pixel 9 Pro checks in 4.0 were read-only. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
+> Version 4.2 was checked on an Android 16 emulator. Physical Pixel 9 Pro checks in 4.0 were read-only. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
 
 ## Build
 

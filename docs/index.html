@@ -198,11 +198,20 @@ footer a:last-child{margin-left:auto}
     <h2 id="watch-heading">连上 Wi-Fi 后发生了什么？</h2>
     <p class="lead">没有 Root 也能记录默认网络。先体验<a href="replay.html#network">网络验证</a>或<a href="replay.html">通话注册</a>。想对比两次采集？试着<a href="replay.html#compare">改动缺测的一分钟</a>，看看已知时段的 100% 为什么还可能低于基准的 95%。</p>
     <div class="steps">
-      <a href="screens/network-replay-4.1.png" class="step" aria-current="step" target="_blank" rel="noopener">
-        <b>对照网络类型和系统验证</b><span>这段模拟器实测中，手机曾切到移动网络约 35 秒。上排蓝色为移动网络，绿色为 Wi-Fi。下排一直为绿，表示每次采样时 Android 都报告已验证。</span>
+      <a href="screens/record-8h-zh-4.2.png" class="step" aria-current="step" target="_blank" rel="noopener">
+        <b>8 小时里只有 5 秒中断</b><span>模拟器每 5 秒采集一次，共保存 5,761 次读数。只有约 5 秒未见默认网络。系统验证率会显示为 &gt;99.9%，避免取整后误以为全程通过。</span>
+      </a>
+      <a href="screens/zoom-8h-zh-4.2.png" class="step" target="_blank" rel="noopener">
+        <b>放大查看这 5 秒</b><span>点「最长未见默认网络」，跳到 21:42:25。上排是默认网络类型，下排显示系统验证。点「下次变化」看到移动网络恢复，再点「查看全程」缩回 8 小时。</span>
       </a>
       <a href="screens/network-start-4.1.png" class="step" target="_blank" rel="noopener">
         <b>记录自己的网络</b><span>点「开始网络采集」，建议先试 5 分钟。无需 SIM、Root 或定位。助手只读取系统状态，不探测外网。需要通话与小区读数时，选择「采集 IMS 与信号」，需直接 Root 和已选择的 SIM。</span>
+      </a>
+      <a href="screens/compare-zh-4.2.png" class="step" target="_blank" rel="noopener">
+        <b>选一条历史记录作基准</b><span>录完两次，打开第二条，点「与历史记录对比」。选择第一条同类记录。这两段 5 分钟的模拟器记录里，系统验证率相差 8.3 个百分点。</span>
+      </a>
+      <a href="screens/routes-zh-4.2.png" class="step" target="_blank" rel="noopener">
+        <b>看看变化出在哪种网络上</b><span>点「按网络对照」。两段记录在 Wi-Fi 下的验证率都是 100%。移动网络验证率和未见默认网络的时间都发生了变化。</span>
       </a>
       <a href="screens/sample-summary-4.1.png" class="step" target="_blank" rel="noopener">
         <b>读懂语音在线率</b><span>示例全长 10 分钟，扣除 1 分钟的采集空档后，有效时长为 9 分钟。其中 WLAN 语音可用 5 分 45 秒，占 63.9%。点「IMS 最长未注册」回看 45 秒的中断。</span>
@@ -220,13 +229,13 @@ footer a:last-child{margin-left:auto}
         <b>查看相对覆盖</b><span>可选精确定位。每格约 60 米，点按查看采样位置的信号。空白处没有数据。网格不显示基站位置。</span>
       </a>
     </div>
-    <p class="note">两种模式最长 8 小时，共保留最近 8 次，可逐次删除。休眠可能造成空档。TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
+    <p class="note"><a href="replay.html#mix">试试改变 Wi-Fi 使用时长</a>，看看使用时长如何影响总体验证率。两种模式最长 8 小时，共保留最近 8 次，可逐次删除。休眠可能造成空档。TXT 与 CSV 省略坐标、网格、真实小区 ID、PCI 和订阅标识。时间与频点仍可能透露位置。</p>
   </div>
   <figure>
-    <a class="expand" href="screens/network-replay-4.1.png" target="_blank" rel="noopener">
-      <img src="screens/network-replay-4.1.png" alt="模拟器从 Wi-Fi 切到移动网络，再切回 Wi-Fi 的 5 分钟记录" loading="lazy" width="1080" height="2400">
+    <a class="expand" href="screens/record-8h-zh-4.2.png" target="_blank" rel="noopener">
+      <img src="screens/record-8h-zh-4.2.png" alt="模拟器八小时采集中，有五秒未见默认网络" loading="lazy" width="1080" height="2400">
     </a>
-    <figcaption aria-live="polite"><span>1 / 7</span> 点图查看原图 ↗</figcaption>
+    <figcaption aria-live="polite"><span>1 / 10</span> 点图查看原图 ↗</figcaption>
   </figure>
 </section>
 <section id="device" aria-labelledby="device-heading">

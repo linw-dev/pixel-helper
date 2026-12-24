@@ -1,3 +1,58 @@
+# Pixel 助手 4.2.0 发布前验证
+
+2026 年 12 月 24 日，版本号 40200。在一台独立的 AOSP Android 16 ARM64 模拟器上操作应用，采集与导出均从界面发起。模拟器的网络状态只用于检查记录与回放。
+
+## 对比两次采集
+
+用同一把临时密钥签名，从 4.1.0 覆盖升级到 4.2.0。旧的 5 分钟记录可直接打开。两次都设置每 5 秒采集一次，中途切换模拟器的 Wi-Fi 和移动数据，服务均在到达时限时自行停止。后一次采集到 3 分钟时打开进度，当时有 37 次读数。服务结束后按提示刷新，显示 61 次。
+
+| 指标 | 4.1.0 保存的基准 | 4.2.0 的第二次记录 | 本次减去基准 |
+| --- | ---: | ---: | ---: |
+| 读数 | 61 次 | 61 次 | 0 次 |
+| 默认网络可见 | 91.7% | 96.7% | +5.0 个百分点 |
+| 系统已验证 | 88.3% | 96.7% | +8.3 个百分点 |
+| Wi-Fi 时段已验证 | 100%（210 秒） | 100%（180 秒） | 0 个百分点 |
+| 移动网络时段已验证 | 84.6%（55 / 65 秒） | 100%（110 / 110 秒） | +15.4 个百分点 |
+| 未见默认网络 | 25 秒 | 10 秒 | −15 秒 |
+
+两段记录的网络切换时长不同，**不能用来判断升级是否改善网络**。两段 Wi-Fi 时段都通过验证。第一次有约 10 秒能看到移动网络，但系统尚未通过验证。表中时长四舍五入到秒，比率和差值用原始毫秒计算。
+
+通过 Android 系统文件选择器导出两份 CSV，离线网页从文件名识别 5 秒间隔。Android 中文及英文界面的整体与分网络对比都和网页一致。 网页打开、切换和对比本机 CSV 期间未观察到 HTTP 请求。
+
+## 八小时后台采集
+
+使用 [4.2 采集版本](https://github.com/linw-dev/pixel-helper/commit/6681f60)的前台服务，选择 8 小时、每 5 秒一次，确认后返回系统桌面。开始时间为 2026 年 12 月 24 日 02:40:50 UTC。截图中的设备时钟按纽约时间显示，跨越当地午夜。未给应用授予定位或通知权限。
+
+| 指标 | 读数或时长 |
+| --- | ---: |
+| 保存读数 | 5,761 次，含起始及截止读数 |
+| 首次 / 末次相对时间 | 0.003 秒 / 28,800.008 秒 |
+| 相邻间隔最短 / 中位数 / 最长 | 4.986 / 5.000 / 5.014 秒 |
+| 计划采样时刻绝对偏差第 95 百分位 / 最大值 | 14 / 18 毫秒 |
+| 超过 12.5 秒的采样空档 | 0 次 |
+
+逐次读取保存的毫秒数，取中间 5,759 次读数计算相对 5 秒采样点的偏差。系统服务列表显示采集已自动结束。后续改动涉及界面、搜索和翻译资源，未改采集服务。用新版界面重新打开了整条记录。
+
+模拟器从 Wi-Fi 切到移动网络。第 95.011 秒未见默认网络，第 100.006 秒再次看到移动网络，期间约 4.995 秒。应用与离线网页均把这一段显示为 5 秒，整体验证率标为 **>99.9%**，两端均可定位并放大到附近 5 分钟。网页读取的是通过系统文件选择器保存的完整 CSV，共 5,761 条数据。未看到采样空档，不代表两次采样之间网络一直可用。
+
+[查看 8 小时数据概览](screens/record-8h-zh-4.2.png) · [定位短中断](screens/zoom-8h-zh-4.2.png) · [对比两条 5 分钟记录](screens/routes-zh-4.2.png)
+
+## 交互示例与边界
+
+- [缺测的一分钟](https://linw-dev.github.io/pixel-helper/replay.html#compare)中，9 分钟已知时间都通过验证。把缺测的一分钟分别设为未验证和已验证，全程占比为 90% 和 100%。两端相对 95% 基准的差值分别为 −5 和 +5 个百分点。
+- [改变 Wi-Fi 时长](https://linw-dev.github.io/pixel-helper/replay.html#mix)中，基准为 75%。第二段 Wi-Fi 与移动网络分别固定在 100% 和 50%。把 Wi-Fi 时间设为 2、5、8 分钟，整体结果依次为 60%、75%、90%。这两个交互示例仅使用模拟数据。
+- 网页另用 5,761 次模拟读数定位 8 小时内唯一的 5 秒中断。合并连续同色段后，两条轨道共绘制 6 段。未知状态和采样空档会分开前后的中断。
+
+从包含最终应用代码的 Git 归档在含空格的目录离线构建，使用全新临时密钥签名并验证。检查了中文优先、英文备用时的资源匹配和切回英文的显示。 仅运行与改动相关的 `WatchLog` JVM 定向检查。本轮未测试实体 Pixel、真实 SIM、运营商 IMS 注册、实际通话、基带写入、耗电或真机深度休眠。应用不持有唤醒锁，真实设备仍可能出现采集空档。
+
+## English summary
+
+A same-key upgrade on an isolated Android 16 emulator retained the 4.1 recording. The two five-minute sessions each had 61 readings. Default network visibility differed by 5.0 percentage points and validation by 8.3 points. The Wi-Fi portions were both 100% validated. We varied the time offline, so these results check the calculations and cannot establish a network improvement. The separate eight-hour foreground recording ran in the background and stopped automatically at 28,800.008 seconds. It saved 5,761 readings at five-second intervals. The longest interval was 5.014 seconds. The app and the offline viewer both located the same 4.995-second period without a visible default network. [Compare the two shorter sessions by network](screens/routes-en-4.2.png).
+
+The web viewer made no HTTP requests while importing and comparing the local files. No physical phone, carrier registration, calls, power consumption or real-device sleep behavior was tested.
+
+---
+
 # Pixel 助手 4.1.0 发布前验证
 
 2026 年 12 月 23 日，版本号 40100。使用独立的 AOSP Android 16 ARM64 模拟器。以下三类记录分别来自应用前台服务、独立读取进程和模拟数据。
