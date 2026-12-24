@@ -10,6 +10,8 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private const val REPLAY_WINDOW = 300_000
+
 internal class WatchViewState(var log: WatchLog? = null) {
     var snapshot = false
     var cursorMs = log?.duration?.toInt() ?: 0
@@ -169,23 +171,33 @@ private fun MainActivity.watchSessions(current: WatchLog? = null) {
     })
 }
 
+private fun WatchLog.networkRates() = networks.mapValues { (_, network) ->
+    val metric = if (config.networkOnly) network.validated else network.wifi
+    metric.rate(network.duration)
+}.filterValues { it.known > 0 }
+
 private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
-    runRead(getString(R.string.watch_comparing), { WatchArchive(this).read(before).rates() }, { baseline ->
+    runRead(getString(R.string.watch_comparing), {
+        val saved = WatchArchive(this).read(before)
+        saved.rates() to saved.networkRates()
+    }, { (baseline, previousNetworks) ->
         val body = column()
         fun describe(config: WatchConfig) = getString(R.string.watch_session_info,
             displayTime(config.at, true), watchText.label(config), config.interval)
         paragraph(body, getString(R.string.watch_compared_sessions, describe(before), describe(current.config)), INK)
         if (watch.snapshot) paragraph(body, getString(R.string.watch_snapshot_note), WARN)
         paragraph(body, getString(R.string.watch_comparison_note))
-        fun rate(label: String, data: WatchRate) {
-            value(body, label, getString(R.string.watch_known_rate, data.label, watchText.time(data.known)))
-            data.rangeLabel?.let { value(body, getString(R.string.watch_with_unknown), it) }
-        }
-        for ((index, pair) in current.rates().withIndex()) {
-            val (label, now) = pair
-            val old = baseline[index].second
-            separator(body)
-            heading(body, label)
+        val currentNetworks = current.networkRates()
+        val routes = previousNetworks.keys + currentNetworks.keys
+        val rows = column()
+        fun compare(label: String, old: WatchRate, now: WatchRate, overall: Boolean) {
+            fun rate(label: String, data: WatchRate) {
+                val summary = if (data.known == 0L) "—" else getString(R.string.watch_known_rate, data.label, watchText.time(data.known))
+                value(rows, label, summary)
+                if (overall) data.rangeLabel?.let { value(rows, getString(R.string.watch_with_unknown), it) }
+            }
+            separator(rows)
+            heading(rows, label)
             rate(getString(R.string.watch_baseline), old)
             rate(getString(R.string.watch_current), now)
             val delta = now.changeFrom(old)
@@ -197,10 +209,25 @@ private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
                     (if (delta > 0) "↑ " else "↓ ") + getString(R.string.watch_pp, amount)
                 }
             }
-            value(body, getString(R.string.watch_difference), change)
-            if (delta != null && delta != 0.0 && (now.rangeLabel != null || old.rangeLabel != null) && now.overlaps(old))
-                paragraph(body, getString(R.string.watch_overlap), WARN)
+            value(rows, getString(R.string.watch_difference), change)
+            if (overall && delta != null && delta != 0.0 && (now.rangeLabel != null || old.rangeLabel != null) && now.overlaps(old))
+                paragraph(rows, getString(R.string.watch_overlap), WARN)
         }
+        fun display(grouped: Boolean) {
+            rows.removeAllViews()
+            if (routes.size > 1) rows.addView(segments(listOf(getString(R.string.watch_overall),
+                getString(R.string.watch_by_network)), if (grouped) 1 else 0) { display(it == 1) }, fill(6))
+            if (grouped) {
+                paragraph(rows, getString(if (current.config.networkOnly) R.string.watch_validation_compare else R.string.watch_voice_compare))
+                val absent = WatchRate(0, 0, 0)
+                for (route in routes) compare(watchText.route(route), previousNetworks[route] ?: absent,
+                    currentNetworks[route] ?: absent, overall = false)
+            } else current.rates().forEachIndexed { index, (label, rate) ->
+                compare(label, baseline[index].second, rate, overall = true)
+            }
+        }
+        display(false)
+        body.addView(rows)
         addButton(body, getString(R.string.watch_open_baseline), false) { loadWatch(before) }
         showPanel(getString(R.string.watch_compare_title), body)
     })
@@ -261,9 +288,14 @@ private fun MainActivity.summaries(log: WatchLog) {
                 render()
                 shell.scroll.scrollTo(0, y)
             }
+            fun showInterruption(data: WatchDuration) {
+                // Zoom around the first reading only when the whole interruption will still fit.
+                watch.zoomed = data.longestUnavailable <= REPLAY_WINDOW / 2
+                openReplay(data.longestStart)
+            }
             val title = if (config.networkOnly) getString(R.string.watch_validation_title) else getString(R.string.watch_voice_title)
             if (log.networks.isEmpty()) heading(section, title)
-            else toolSectionHeader(section, title, getString(R.string.watch_by_network)) { watchNetworks(log, ::openReplay) }
+            else toolSectionHeader(section, title, getString(R.string.watch_by_network)) { watchNetworks(log, ::showInterruption) }
             for ((key, metric) in log.metrics) {
                 value(section, key, metric.label)
                 if (metric.known > 0) {
@@ -286,7 +318,7 @@ private fun MainActivity.summaries(log: WatchLog) {
                 if (data.longestUnavailable == 0L) return
                 val at = displayTime(config.at + data.longestStart)
                 clickableRow(section, label, "$at · ${watchText.time(data.longestUnavailable)}") {
-                    openReplay(data.longestStart)
+                    showInterruption(data)
                 }
             }
             if (config.networkOnly) {
@@ -374,7 +406,7 @@ private fun MainActivity.showWifiReturns(log: WatchLog, replay: (Long) -> Unit) 
     showPanel(data.title, body)
 }
 
-private fun MainActivity.watchNetworks(log: WatchLog, replay: (Long) -> Unit) {
+private fun MainActivity.watchNetworks(log: WatchLog, replay: (WatchDuration) -> Unit) {
     val body = column()
     val source = if (log.config.networkOnly) R.string.watch_validation_source else R.string.watch_ims_source
     paragraph(body, getString(R.string.watch_group_note) + " " + getString(source))
@@ -391,17 +423,17 @@ private fun MainActivity.watchNetworks(log: WatchLog, replay: (Long) -> Unit) {
         if (data.paths.isNotEmpty()) paragraph(body, getString(R.string.watch_paths, data.pathSummary(watchText)), INK)
         if (data.validated.longestUnavailable > 0) {
             clickableRow(body, getString(R.string.watch_longest_unvalidated), watchText.time(data.validated.longestUnavailable)) {
-                replay(data.validated.longestStart)
+                replay(data.validated)
             }
         }
         if (route == "Wi-Fi" && data.wifi.longestUnavailable > 0) {
             clickableRow(body, getString(R.string.watch_longest_voice), watchText.time(data.wifi.longestUnavailable)) {
-                replay(data.wifi.longestStart)
+                replay(data.wifi)
             }
         }
         if (data.ims.longestUnavailable > 0) {
             clickableRow(body, getString(R.string.watch_longest_ims), watchText.time(data.ims.longestUnavailable)) {
-                replay(data.ims.longestStart)
+                replay(data.ims)
             }
         }
     }
@@ -424,19 +456,18 @@ private fun MainActivity.watchBar(body: LinearLayout, part: Long, total: Long, d
 
 private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     val duration = log.duration.toInt()
-    val fiveMinutes = 300_000
     val networkOnly = log.config.networkOnly
     val title = if (networkOnly) getString(R.string.watch_network_track) else getString(R.string.watch_voice_track)
-    val canZoom = duration >= fiveMinutes + log.config.interval * 1000
+    val canZoom = duration >= REPLAY_WINDOW + log.config.interval * 1000
     if (canZoom) toolSectionHeader(body, title, if (watch.zoomed) getString(R.string.watch_full) else getString(R.string.watch_zoom)) {
         watch.zoomed = !watch.zoomed
         render()
     } else heading(body, title)
     val window = if (watch.zoomed && canZoom) {
-        val start = (watch.cursorMs - fiveMinutes / 2).coerceIn(0, duration - fiveMinutes)
+        val start = (watch.cursorMs - REPLAY_WINDOW / 2).coerceIn(0, duration - REPLAY_WINDOW)
         val at = log.config.at + start
-        paragraph(body, getString(R.string.watch_window, displayTime(at), displayTime(at + fiveMinutes)))
-        start..start + fiveMinutes
+        paragraph(body, getString(R.string.watch_window, displayTime(at), displayTime(at + REPLAY_WINDOW)))
+        start..start + REPLAY_WINDOW
     } else 0..duration
     val seek = SeekBar(this).apply {
         max = window.last - window.first
