@@ -52,7 +52,23 @@ public final class WatchLogTest {
         defaultNetworks();
         networkOnly();
         wifiVoiceReturns();
+        missingTimeComparison();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
+    }
+
+    private static void missingTimeComparison() throws Exception {
+        // 9 measured minutes out of 10. All observed readings are up.
+        WatchRate partial = new WatchRate(540000,540000,600000);
+        WatchRate baseline = new WatchRate(570000,600000,600000);
+        WatchRate lower = new WatchRate(480000,600000,600000);
+        WatchRate unknown = new WatchRate(0,0,600000);
+        if (!"90.0%–100.0%".equals(partial.getRangeLabel()) || baseline.getRangeLabel()!=null ||
+            Math.abs(partial.changeFrom(baseline)-5.0)>0.0001 || !partial.overlaps(baseline) ||
+            partial.overlaps(lower) || unknown.changeFrom(partial)!=null || partial.changeFrom(unknown)!=null)
+            throw new AssertionError("Known-time gains need context when unobserved time could reverse the result");
+        // 1/3 and 2/3 bracketed outwards at one decimal place.
+        if (!"33.3%–66.7%".equals(new WatchRate(5000,10000,15000).getRangeLabel()))
+            throw new AssertionError("Rounding cannot narrow the possible range");
     }
 
     private static void networkOnly() throws Exception {
@@ -81,6 +97,11 @@ public final class WatchLogTest {
         if (!log.csv().startsWith("elapsed_ms,network,validation\n0,无默认网络,OFFLINE\n5000,Wi-Fi,PORTAL\n") ||
             log.report().contains("IMS") || log.feedbackStats().contains("WLAN") || !log.feedbackStats().contains("40.0%"))
             throw new AssertionError("A network-only session must not report telephony measurements");
+        WatchLog english = new WatchLog(config, WatchText.EN);
+        for (WatchPoint point : log.getPoints()) english.add(point);
+        if (!log.csv().equals(english.csv()) || !english.report().contains("Sign-in needed → Validated") ||
+            !english.feedbackStats().contains("40.0%") || english.feedbackStats().contains("VPN"))
+            throw new AssertionError("Translate display and report labels, keep stable CSV values and aggregate-only feedback");
     }
 
     private static void defaultNetworks() throws Exception {

@@ -5,13 +5,31 @@ import org.json.JSONObject
 import java.util.Calendar
 import kotlin.math.abs
 
-/** A ten-minute walk shown by the normal replay views. No service or archive is involved. */
-internal fun watchExample(): WatchLog {
-    val start = Calendar.getInstance().apply {
-        clear()
-        set(2026, Calendar.JANUARY, 1, 8, 0)
-    }.timeInMillis
-    val log = WatchLog(WatchConfig(start, 0, 15, 10, radio = true, grid = true))
+private fun exampleStart() = Calendar.getInstance().apply {
+    clear()
+    set(2026, Calendar.JANUARY, 1, 8, 0)
+}.timeInMillis
+
+/** Same five-minute sign-in sequence as the offline viewer. No service or archive is involved. */
+internal fun networkExample(words: WatchText): WatchLog {
+    val log = WatchLog(WatchConfig(exampleStart(), WatchConfig.NETWORK_ONLY, 15, 5, radio = false, grid = false), words)
+    for (second in 0..300 step 15) {
+        val (route, state) = when {
+            second < 45 -> "移动网络" to Connection.VALID
+            second < 105 -> "Wi-Fi" to Connection.PORTAL
+            second < 195 -> "Wi-Fi" to Connection.VALID
+            second < 210 -> "无默认网络" to Connection.OFFLINE
+            second < 240 -> "移动网络" to Connection.VALID
+            else -> "VPN" to Connection.VALID
+        }
+        log.add(WatchPoint(JSONObject().put("ms", second * 1000L).put("network", route).put("validation", state.name)))
+    }
+    return log
+}
+
+/** A ten-minute walk shown by the normal replay views. */
+internal fun watchExample(words: WatchText): WatchLog {
+    val log = WatchLog(WatchConfig(exampleStart(), 0, 15, 10, radio = true, grid = true), words)
     for (i in 0..40) {
         // One minute without observations between 08:06:45 and 08:07:45.
         if (i in 28..30) continue

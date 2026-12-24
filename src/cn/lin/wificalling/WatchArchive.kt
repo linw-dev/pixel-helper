@@ -7,6 +7,7 @@ import java.io.File
 /** Append one reduced sample at a time, so an interrupted long session can still be replayed. */
 internal class WatchArchive(context: Context) {
     private val directory = File(context.filesDir, "coverage")
+    private val words = context.watchText
     private fun files() = directory.listFiles().orEmpty().filter { it.extension == "jsonl" }
         .sortedByDescending { it.name }
     private fun file(at: Long) = File(directory, "$at.jsonl")
@@ -24,7 +25,7 @@ internal class WatchArchive(context: Context) {
         runCatching { entry.bufferedReader().use { WatchConfig.parse(JSONObject(it.readLine())) } }.getOrNull()
     }
 
-    fun read(config: WatchConfig) = WatchLog(config).also { history ->
+    fun read(config: WatchConfig) = WatchLog(config, words).also { history ->
         file(config.at).useLines { lines ->
             for (line in lines.drop(1)) {
                 val point = runCatching { WatchPoint(JSONObject(line)) }.getOrNull() ?: continue

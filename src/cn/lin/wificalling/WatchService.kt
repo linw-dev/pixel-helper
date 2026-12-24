@@ -47,7 +47,7 @@ class WatchService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == STOP) {
-            finish("采集已结束")
+            finish(getString(R.string.watch_ended))
             return START_NOT_STICKY
         }
         if (running != null) return START_NOT_STICKY
@@ -59,16 +59,16 @@ class WatchService : Service() {
         started = SystemClock.elapsedRealtime()
         val notificationManager = getSystemService(NotificationManager::class.java)
         notificationManager.cancel(RESULT_ID)
-        notificationManager.createNotificationChannel(NotificationChannel(CHANNEL, "长期采集", NotificationManager.IMPORTANCE_LOW))
+        notificationManager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.watch_title), NotificationManager.IMPORTANCE_LOW))
         try {
             val type = (if (config.grid) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0) or
                 (if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
-            summary = if (config.networkOnly) "正在读取默认网络…" else "正在连接所选 SIM…"
+            summary = if (config.networkOnly) getString(R.string.watch_read_network) else getString(R.string.watch_connect_sim)
             startForeground(ID, notice(summary), type)
             if (config.grid) getSystemService(LocationManager::class.java).requestLocationUpdates(
                 LocationManager.FUSED_PROVIDER, config.interval * 1000L, 0f, mainExecutor, location)
         } catch (_: RuntimeException) {
-            finish(if (config.grid) "无法开始采集，请检查定位与前台服务权限。" else "无法开始采集，请检查前台服务权限。", notify = true)
+            finish(if (config.grid) getString(R.string.watch_failed_grid) else getString(R.string.watch_failed), notify = true)
             return START_NOT_STICKY
         }
         updates?.invoke()
@@ -82,9 +82,9 @@ class WatchService : Service() {
         val stop = PendingIntent.getService(this, ID, Intent(this, WatchService::class.java).setAction(STOP),
             PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
-            .setContentTitle("${config.label} · 长期采集").setContentText(text)
+            .setContentTitle("${watchText.label(config)} · ${getString(R.string.watch_title)}").setContentText(text)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "停止采集", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.watch_stop), stop).build())
             .setOnlyAlertOnce(true).setOngoing(true).build()
     }
 
@@ -106,7 +106,7 @@ class WatchService : Service() {
         val deadline = started + config.minutes * 60_000L
         // Close the last interval with a local sample. Never start a SIM query after the deadline.
         if (begin >= deadline && (!config.networkOnly || begin - deadline >= config.interval * 1000L)) {
-            finish("已到设定时长，采集结束。", notify = true)
+            finish(getString(R.string.watch_deadline), notify = true)
             return
         }
         val first = count == 0
@@ -137,20 +137,20 @@ class WatchService : Service() {
                 val point = outcome.getOrNull()
                 if (point == null) {
                     finish(when {
-                        config.networkOnly -> "网络采集中断，请检查系统网络服务和存储空间。"
-                        outcome.isFailure -> "采集中断，请检查直接 Root 和存储空间。"
-                        else -> "所选 SIM 已变化，已结束采集。"
+                        config.networkOnly -> getString(R.string.watch_interrupted)
+                        outcome.isFailure -> getString(R.string.watch_interrupted_root)
+                        else -> getString(R.string.watch_sim_changed)
                     }, notify = true)
                     return@post
                 }
                 count++
                 if (first) recorded = config
                 if (started + point.elapsed >= deadline) {
-                    finish("已到设定时长，采集结束。", notify = true)
+                    finish(getString(R.string.watch_deadline), notify = true)
                     return@post
                 }
-                val status = if (config.networkOnly) point.caption else point.voice
-                summary = "${span(point.elapsed)} · $count 次 · $status"
+                val status = if (config.networkOnly) watchText.caption(point) else watchText.voice(point)
+                summary = getString(R.string.watch_live, watchText.time(point.elapsed), count, status)
                 if (point.elapsed / 60_000 != lastUpdate) {
                     lastUpdate = point.elapsed / 60_000
                     getSystemService(NotificationManager::class.java).notify(ID, notice(summary))
@@ -165,12 +165,12 @@ class WatchService : Service() {
         if (stopped) return
         stopped = true
         summary = reason
-        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, "长期采集已结束", reason)
+        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), reason)
         stopSelf()
     }
 
     override fun onDestroy() {
-        if (!stopped) summary = "系统已停止采集"
+        if (!stopped) summary = getString(R.string.watch_system_stop)
         stopped = true
         if (::config.isInitialized && config.grid) getSystemService(LocationManager::class.java).removeUpdates(location)
         grid = null
@@ -196,9 +196,9 @@ class WatchService : Service() {
         internal var current: WatchConfig? = null
             private set
         internal var recorded: WatchConfig? = null
-        var summary = "未在采集"
+        var summary = ""
             private set
         internal var updates: (() -> Unit)? = null
-        fun stop() { running?.finish("采集已结束") }
+        fun stop() { running?.run { finish(getString(R.string.watch_ended)) } }
     }
 }

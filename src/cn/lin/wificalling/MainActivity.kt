@@ -136,8 +136,14 @@ class MainActivity : PixelActivity() {
         private set
     internal val health by lazy { HealthState() }
     private val recordings by lazy { WatchViewState() }
-    private val example by lazy { WatchViewState(watchExample()) }
-    internal val watch get() = if (tab == Screen.EXAMPLE) example else recordings
+    private val example by lazy { WatchViewState(watchExample(watchText)).apply { cursorMs = 300_000 } }
+    private val networkDemo by lazy { WatchViewState(networkExample(watchText)).apply { cursorMs = 45_000 } }
+    internal var showNetworkDemo = false
+    internal val watch get() = when {
+        tab != Screen.EXAMPLE -> recordings
+        showNetworkDemo -> networkDemo
+        else -> example
+    }
     internal var bindWatch: (() -> Unit)? = null
     internal lateinit var traffic: TrafficData
     internal val visibleApps get() = if (::traffic.isInitialized) traffic.groups else emptyList()

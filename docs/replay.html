@@ -384,7 +384,7 @@ function clock(ms) {
 }
 
 function lengthLabel(ms) {
-  const seconds = Math.floor(ms / 1000);
+  const seconds = Math.round(ms / 1000);
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return minutes + ":" + pad(seconds % 60);
   return Math.floor(minutes / 60) + ":" + pad(minutes % 60) + ":" + pad(seconds % 60);

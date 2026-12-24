@@ -9,8 +9,8 @@ internal data class Observation(
     val rsrp: Int?, val rsrq: Int?, val sinr: Int?
 ) {
     val bandConflict = CellRadioInfo.conflictingRange(rat, band?.drop(1)?.toIntOrNull(), channel) != null
-    val label get() = listOfNotNull(band ?: rat, channel?.toString(), alias?.let { "小区 $it" },
-        if (bandConflict) "频点待核对" else null).joinToString(" · ")
+    fun label(words: WatchText) = listOfNotNull(band ?: rat, channel?.toString(), alias?.let { words("小区 $it", "Cell $it") },
+        if (bandConflict) words("频点待核对", "Check channel") else null).joinToString(" · ")
 }
 
 internal data class GridPoint(val east: Int, val north: Int)
@@ -42,17 +42,12 @@ internal class WatchPoint(json: JSONObject) {
         Connection.OFFLINE -> "未见默认网络"
         else -> validation.label
     }
-    val caption get() = when (validation) {
-        null -> "$voice · $capabilities"
-        Connection.OFFLINE, Connection.PENDING -> networkState
-        else -> "$route · $networkState"
-    }
     val capabilities get() = "WLAN ${availability(wifi)} · 跨卡 ${availability(cross)}"
     private fun availability(value: Boolean?) = when (value) { true -> "可用"; false -> "不可用"; null -> "未知" }
 }
 
-internal enum class WatchChange(val title: String) {
-    CALL("通话"), NETWORK("网络"), VALIDATION("验证"), CELL("小区"), GAP("空档")
+internal enum class WatchChange(val title: String, val english: String) {
+    CALL("通话", "Voice"), NETWORK("网络", "Route"), VALIDATION("验证", "Check"), CELL("小区", "Cell"), GAP("空档", "Gap")
 }
 internal data class WatchEvent(val at: Long, val text: String, val kinds: Set<WatchChange>, val target: Long = at)
 internal data class WatchPosition(val index: Int, val gap: LongRange? = null)
@@ -84,6 +79,30 @@ internal class WatchDuration {
         }
     }
     val label get() = percentage(positive, known)
+    fun rate(duration: Long) = WatchRate(positive, known, duration)
+}
+
+/** The two extremes assign all missing time to unavailable or available respectively. */
+internal data class WatchRate(val positive: Long, val known: Long, val duration: Long) {
+    val label get() = percentage(positive, known)
+    val missing get() = duration - known
+
+    // Round outwards. Ignore the sub-second delay before the first reading in the display.
+    val rangeLabel: String? get() {
+        if (known == 0L || missing < 1000L) return null
+        val low = positive * 1000 / duration
+        val high = 1000 - (known - positive) * 1000 / duration
+        return "${low / 10}.${low % 10}%–${high / 10}.${high % 10}%"
+    }
+
+    fun changeFrom(before: WatchRate): Double? {
+        if (known == 0L || before.known == 0L) return null
+        return (positive.toDouble() / known - before.positive.toDouble() / before.known) * 100
+    }
+
+    fun overlaps(before: WatchRate): Boolean =
+        (positive + missing) * before.duration >= before.positive * duration &&
+        (before.positive + before.missing) * duration >= positive * before.duration
 }
 
 /** The default network visible to the app is independent of the IMS registration path. */
@@ -107,12 +126,12 @@ internal class WatchNetwork {
         }
     }
 
-    val pathSummary get() = paths.toList().sortedByDescending { it.second }
-        .joinToString(" · ") { "${it.first} ${span(it.second)}" }
+    fun pathSummary(words: WatchText) = paths.toList().sortedByDescending { it.second }
+        .joinToString(" · ") { "${words.path(it.first)} ${words.time(it.second)}" }
 }
 
 /** Compare observed samples only. A VPN may already be using Wi-Fi underneath. */
-internal class WifiTransitions(private val networkOnly: Boolean) {
+internal class WifiTransitions(private val networkOnly: Boolean, private val words: WatchText) {
     var total = 0
         private set
     var immediate = 0
@@ -148,11 +167,13 @@ internal class WifiTransitions(private val networkOnly: Boolean) {
         }
     }
 
-    val title get() = if (networkOnly) "切入 Wi-Fi 后的系统验证" else "切入 Wi-Fi 后的语音能力"
-    val firstLabel get() = if (networkOnly) "首次读数已验证" else "首次读数可用"
-    val laterLabel get() = if (networkOnly) "稍后通过验证" else "稍后可用"
-    val readyLabel get() = if (networkOnly) "系统通过验证" else "WLAN 语音可用"
-    val summary get() = "切入 Wi-Fi $total 次 · $firstLabel $immediate 次 · $laterLabel $delayed 次 · 未确认 $unresolved 次"
+    val title get() = if (networkOnly) words("切入 Wi-Fi 后的系统验证", "Wi-Fi to Android validation")
+        else words("切入 Wi-Fi 后的语音能力", "Wi-Fi to voice availability")
+    val firstLabel get() = if (networkOnly) words("首次读数已验证", "Already validated") else words("首次读数可用", "Already available")
+    val laterLabel get() = if (networkOnly) words("稍后通过验证", "Validated later") else words("稍后可用", "Available later")
+    val readyLabel get() = if (networkOnly) words("系统通过验证", "Validated") else words("WLAN 语音可用", "Voice available")
+    val summary get() = words("切入 Wi-Fi $total 次 · $firstLabel $immediate 次 · $laterLabel $delayed 次 · 未确认 $unresolved 次",
+        "Wi-Fi switches $total · $firstLabel $immediate · $laterLabel $delayed · Unconfirmed $unresolved")
 }
 
 internal fun percentage(n: Long, total: Long): String {
@@ -195,7 +216,7 @@ internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, 
 }
 
 /** Intervals are measured using elapsedRealtime. Unknown readings and long sleep gaps do not imply outages. */
-internal class WatchLog(val config: WatchConfig) {
+internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val words: WatchText = WatchText.ZH) {
     val points = ArrayList<WatchPoint>()
     val events = ArrayList<WatchEvent>()
     val ims = WatchDuration()
@@ -204,13 +225,14 @@ internal class WatchLog(val config: WatchConfig) {
     val connected = WatchDuration()
     val validated = WatchDuration()
     val networks = mutableMapOf<String, WatchNetwork>()
-    val returns = WifiTransitions(config.networkOnly)
+    val returns = WifiTransitions(config.networkOnly, words)
     val multiple = WatchDuration()
     val bands = mutableMapOf<String, Long>()
     val combinations = mutableMapOf<String, Int>()
     private var conflicts = 0
     val bandNotice get() = if (conflicts == 0) null else
-        "$conflicts 条主服务观测的频点超出所报频段的下行范围。保留原始读数，未将其计入频段驻留。"
+        words("$conflicts 条主服务观测的频点超出所报频段的下行范围。保留原始读数，未将其计入频段驻留。",
+            "$conflicts primary readings outside the reported downlink band. Kept in the timeline and excluded from band time.")
     var handovers = 0
     var unknownGap = 0L
     val duration get() = points.lastOrNull()?.elapsed ?: 0L
@@ -231,7 +253,8 @@ internal class WatchLog(val config: WatchConfig) {
             if (dt > 0) {
                 unknownGap += dt
                 // The timestamp marks the start. Seek inside the gap, not to either valid reading.
-                events.add(WatchEvent(last.elapsed, "采集空档 ${span(dt)}", setOf(WatchChange.GAP), last.elapsed + dt / 2))
+                events.add(WatchEvent(last.elapsed, words("采集空档 ", "Sampling gap · ") + words.time(dt),
+                    setOf(WatchChange.GAP), last.elapsed + dt / 2))
             }
             return
         }
@@ -251,12 +274,12 @@ internal class WatchLog(val config: WatchConfig) {
             kinds.add(kind)
             changes.add(text)
         }
-        if (last.route != next.route) change(WatchChange.NETWORK, "${last.route} → ${next.route}")
+        if (last.route != next.route) change(WatchChange.NETWORK, "${words.route(last.route)} → ${words.route(next.route)}")
         if (last.validation != next.validation) {
-            change(WatchChange.VALIDATION, "${last.networkState} → ${next.networkState}")
+            change(WatchChange.VALIDATION, "${words.validation(last)} → ${words.validation(next)}")
         }
-        if (last.voice != next.voice) change(WatchChange.CALL, "${last.voice} → ${next.voice}")
-        if (last.wifi != next.wifi || last.cross != next.cross) change(WatchChange.CALL, next.capabilities)
+        if (last.voice != next.voice) change(WatchChange.CALL, "${words.voice(last)} → ${words.voice(next)}")
+        if (last.wifi != next.wifi || last.cross != next.cross) change(WatchChange.CALL, words.capabilities(next))
         for (old in last.cells) {
             val cell = next.cells.singleOrNull { it.rat == old.rat } ?: continue
             if (old.band != null && !old.bandConflict) bands[old.band] = bands.getOrDefault(old.band, 0L) + dt
@@ -264,7 +287,7 @@ internal class WatchLog(val config: WatchConfig) {
             val newChannel = old.channel != null && cell.channel != null && old.channel != cell.channel
             if (newIdentity || newChannel) {
                 if (newIdentity) handovers++
-                change(WatchChange.CELL, "${old.label} → ${cell.label}")
+                change(WatchChange.CELL, "${old.label(words)} → ${cell.label(words)}")
             }
         }
         if (changes.isNotEmpty()) events.add(WatchEvent(next.elapsed, changes.joinToString("\n"), kinds))
@@ -288,74 +311,98 @@ internal class WatchLog(val config: WatchConfig) {
         grid to value
     }.groupBy({ it.first }, { it.second })
 
-    val metrics get() = if (config.networkOnly) listOf("有默认网络" to connected, "系统已验证" to validated)
-        else listOf("IMS 注册" to ims, "WLAN 语音" to wifi, "跨卡语音" to cross)
+    val metrics get() = if (config.networkOnly) listOf(words("有默认网络", "Default network visible") to connected,
+        words("系统已验证", "Android validated") to validated)
+        else listOf(words("IMS 注册", "IMS registered") to ims, words("WLAN 语音", "Wi-Fi voice") to wifi,
+            words("跨卡语音", "Cross-SIM voice") to cross)
 
-    private fun negative(data: WatchDuration) = when (data) {
-        connected -> "未见默认网络"
-        validated -> "未通过验证"
-        ims -> "未注册"
-        else -> "不可用"
+    // Return only totals so comparing a long session doesn't retain the other timeline.
+    fun rates() = metrics.map { (title, data) -> title to data.rate(duration) }
+
+    private fun longest(data: WatchDuration) = when (data) {
+        connected -> words("最长未见默认网络", "Longest period without a default network")
+        validated -> words("最长未通过验证", "Longest unvalidated period")
+        ims -> words("最长未注册", "Longest unregistered period")
+        else -> words("最长不可用", "Longest unavailable period")
     }
+
+    private fun known(data: WatchDuration) = "${data.label} · " + words("已知 ", "Known ") + words.time(data.known)
+
+    private fun StringBuilder.appendRange(data: WatchDuration) {
+        data.rate(duration).rangeLabel?.let {
+            appendLine("  " + words("含未知时段的全程范围", "Full-session range including unknown time") + "  $it")
+        }
+    }
+
+    private fun sessionLength() = words("采集 ${words.time(duration)} · ${points.size} 次 · 间隔 ${config.interval} 秒",
+        "${words.time(duration)} · ${points.size} readings · ${config.interval} s interval")
 
     // Build the feedback preview from aggregate counters only. Never redact a full timeline.
     fun feedbackStats() = buildString {
-        appendLine("采集 ${span(duration)} · ${points.size} 次 · 间隔 ${config.interval} 秒")
-        appendLine("采集空档 ${span(unknownGap)}")
+        appendLine(sessionLength())
+        appendLine(words("采集空档 ", "Sampling gaps ") + words.time(unknownGap))
         for ((title, data) in metrics) {
-            appendLine("$title  ${data.label} · 已知 ${span(data.known)}")
+            appendLine("$title  ${known(data)}")
+            appendRange(data)
             if (data.longestUnavailable > 0) {
-                appendLine("  最长${negative(data)}  ${span(data.longestUnavailable)}")
+                appendLine("  ${longest(data)}  ${words.time(data.longestUnavailable)}")
             }
         }
         networks["Wi-Fi"]?.let {
             val metric = if (config.networkOnly) it.validated else it.wifi
-            val title = if (config.networkOnly) "系统已验证" else "WLAN 语音"
-            appendLine("Wi-Fi 下的$title  ${metric.label} · 已知 ${span(metric.known)}")
+            val title = if (config.networkOnly) words("Wi-Fi 下的系统已验证", "Validated on Wi-Fi")
+                else words("Wi-Fi 下的WLAN 语音", "Voice on Wi-Fi")
+            appendLine("$title  ${known(metric)}")
         }
         if (returns.total > 0) appendLine(returns.summary)
     }
 
     fun report() = buildString {
-        appendLine("Pixel 助手 4 · ${displayTime(config.at, true)} · ${config.label}")
-        appendLine("采集 ${span(duration)} · ${points.size} 次 · 目标间隔 ${config.interval} 秒")
+        appendLine(words("Pixel 助手 4", "Pixel Helper 4") + " · ${displayTime(config.at, true)} · ${words.label(config)}")
+        appendLine(sessionLength())
         for ((title, data) in metrics) {
-            appendLine("$title  ${data.label} · 可统计 ${span(data.known)} · 未知 ${span(duration - data.known)}")
+            appendLine("$title  ${known(data)} · " + words("未知 ", "Unknown ") + words.time(duration - data.known))
+            appendRange(data)
             if (data.longestUnavailable > 0) {
                 val from = config.at + data.longestStart
                 val to = from + data.longestUnavailable
-                appendLine("  最长${negative(data)}  ${span(data.longestUnavailable)} · ${displayTime(from)} → ${displayTime(to)}")
+                appendLine("  ${longest(data)}  ${words.time(data.longestUnavailable)} · ${displayTime(from)} → ${displayTime(to)}")
             }
         }
-        appendLine("未知与长间隔未计入在线率。较长中断合计 ${span(unknownGap)}。")
+        appendLine(words("未知与长间隔未计入在线率。采集空档合计 ", "Unknown time is excluded from rates. Sampling gaps ") + words.time(unknownGap))
         if (networks.isNotEmpty()) {
-            appendLine(if (config.networkOnly) "按助手可见的默认网络对照 · 系统验证无法保证特定网站可用"
-                else "按默认网络对照 · IMS 注册路径无法证明实际通话走向")
+            appendLine(if (config.networkOnly) words("按助手可见的默认网络对照 · 系统验证无法保证特定网站可用",
+                "By visible network · Validation cannot guarantee access to a specific site")
+                else words("按默认网络对照 · IMS 注册路径无法证明实际通话走向",
+                    "By default network · IMS registration cannot confirm the path of a call"))
             for ((route, network) in networks) {
-                appendLine("$route  ${span(network.duration)}")
-                if (config.networkOnly) appendLine("  系统已验证 ${network.validated.label}（已知 ${span(network.validated.known)}）")
-                else appendLine("  IMS 注册 ${network.ims.label}（已知 ${span(network.ims.known)}） · WLAN 语音 ${network.wifi.label}（已知 ${span(network.wifi.known)}）")
-                if (network.paths.isNotEmpty()) appendLine("  注册路径  ${network.pathSummary}")
+                appendLine("${words.route(route)}  ${words.time(network.duration)}")
+                if (config.networkOnly) appendLine("  " + words("系统已验证 ", "Validated ") + known(network.validated))
+                else appendLine("  IMS ${known(network.ims)} · " + words("WLAN 语音 ", "Wi-Fi voice ") + known(network.wifi))
+                if (network.paths.isNotEmpty()) appendLine("  " + words("注册路径  ", "IMS paths  ") + network.pathSummary(words))
             }
         }
         if (returns.total > 0) {
             appendLine(returns.summary)
             if (returns.longest > 0) {
                 val from = config.at + returns.longestStart
-                appendLine("  从切入到首次观察到${returns.readyLabel}，最长 ${span(returns.longest)} · ${displayTime(from)} → ${displayTime(from + returns.longest)}")
+                val label = words("从切入到首次观察到${returns.readyLabel}，最长", "Longest observed wait · ${returns.readyLabel}")
+                appendLine("  $label ${words.time(returns.longest)} · ${displayTime(from)} → ${displayTime(from + returns.longest)}")
             }
         }
         if (config.radio) {
-            appendLine("多载波  ${multiple.label} · 可统计 ${span(multiple.known)}")
-            appendLine("同制式主小区变化 $handovers 次")
+            appendLine(words("多载波  ", "Multiple carriers  ") + known(multiple))
+            appendLine(words("同制式主小区变化 $handovers 次", "Primary cell changes within a radio type · $handovers"))
             bandNotice?.let { appendLine(it) }
-            for ((key, value) in bands.toList().sortedByDescending { it.second }) appendLine("$key  ${span(value)}")
-            for ((key, count) in combinations.toList().sortedByDescending { it.second }) appendLine("$key  $count 次")
+            for ((key, value) in bands.toList().sortedByDescending { it.second }) appendLine("$key  ${words.time(value)}")
+            for ((key, count) in combinations.toList().sortedByDescending { it.second }) appendLine("$key  $count" + words(" 次", ""))
         }
         appendLine()
         for (change in events) appendLine("${displayTime(config.at + change.at)}  ${change.text}")
-        if (config.networkOnly) appendLine("网络受限时助手也可能看不到默认网络。未主动联网检测，未保存网络名称或地址。")
-        else appendLine("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。")
+        if (config.networkOnly) appendLine(words("网络受限时助手也可能看不到默认网络。未主动联网检测，未保存网络名称或地址。",
+            "Android may hide the default network from a restricted app. No probes sent. No network names or addresses stored."))
+        else appendLine(words("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。",
+            "Cell aliases apply only to this session. Actual cell IDs, PCI, location and SIM identifiers are omitted."))
     }
 
     fun csv() = buildString {

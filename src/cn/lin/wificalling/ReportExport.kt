@@ -25,7 +25,7 @@ internal class ReportExport(private val ui: MainActivity, private val worker: Ex
 
     fun choose(report: String, prefix: String, format: ReportType) {
         if (ui.busy || pending != null) return
-        ui.runTask("正在准备导出文件…", {
+        ui.runTask(ui.getString(R.string.watch_export_start), {
             val cache = ui.cacheDir
             // A process killed before the picker returns can leave an abandoned export.
             cache.listFiles()?.filter { it.name.startsWith(TEMP_PREFIX) &&
@@ -51,7 +51,7 @@ internal class ReportExport(private val ui: MainActivity, private val worker: Ex
                 try { ui.startActivityForResult(picker, REQUEST) }
                 catch (error: Exception) {
                     finish(null)
-                    ui.showError("无法打开系统文件选择器，请检查系统文件应用。")
+                    ui.showError(ui.getString(R.string.watch_export_error))
                 }
             }
         })
@@ -68,9 +68,9 @@ internal class ReportExport(private val ui: MainActivity, private val worker: Ex
                     val output = ui.contentResolver.openOutputStream(uri) ?: error("无法打开目标文件。")
                     output.use { input.copyTo(it) }
                 }
-                "已导出 ${file.extension.uppercase(Locale.ROOT)} 文件。"
+                ui.getString(R.string.watch_exported, file.extension.uppercase(Locale.ROOT))
             } catch (error: Exception) {
-                "导出失败。请检查保存位置和可用空间，重新导出。"
+                ui.getString(R.string.watch_export_failed)
             } finally {
                 file.delete()
             }
@@ -117,21 +117,21 @@ internal fun MainActivity.reportPreview(report: String, title: String, prefix: S
     val hint = when (format) {
         ReportType.CSV -> "baseline 为基准，current 为本次。时间是相对各自开始的毫秒数，未上报的值留空。仅导出筛选范围内的观测，省略 PCI 编号。"
         ReportType.JSON -> "预设文件包含自定义名称和草稿内容，分享前请核对。未包含 SIM 身份、恢复记录或当前设备设置。"
-        ReportType.TXT -> "分享前请核对报告内容。保存位置由系统文件选择器决定。"
+        ReportType.TXT -> getString(R.string.watch_choose_text)
     }
     paragraph(body, hint)
     val controls = row()
     if (format != ReportType.JSON) {
-        val copy = when { paged -> "复制本页"; csv -> "复制数据"; else -> "复制摘要" }
+        val copy = when { paged -> getString(R.string.watch_copy_page); csv -> "复制数据"; else -> getString(R.string.watch_copy_summary) }
         controls.addView(button(copy, false) { copyReport(title, pages[index]) }, flex())
     }
-    controls.addView(button("导出 ${format.name}", true) { exportText(report, prefix, format) }, flex(start = if (format == ReportType.JSON) 0 else 10))
+    controls.addView(button(getString(R.string.watch_export_format, format.name), true) { exportText(report, prefix, format) }, flex(start = if (format == ReportType.JSON) 0 else 10))
     body.addView(controls, fill(top = 6, bottom = 10))
     separator(body)
     val preview = if (csv) mono(pages.first(), 13, INK) else text(pages.first(), 14, INK)
     if (!paged) body.addView(preview, fill(top = 6))
     else {
-        paragraph(body, "内容较长，已分页显示。导出文件包含所有页。", WARN)
+        paragraph(body, getString(R.string.watch_pages), WARN)
         val top = row()
         val bottom = row()
         body.addView(top, fill(4, 6))
@@ -142,9 +142,9 @@ internal fun MainActivity.reportPreview(report: String, title: String, prefix: S
             preview.text = pages[page]
             for (nav in listOf(top, bottom)) {
                 nav.removeAllViews()
-                nav.addView(button("上一页", false) { show(page - 1) }.apply { isEnabled = page > 0 }, flex())
+                nav.addView(button(getString(R.string.watch_prev_page), false) { show(page - 1) }.apply { isEnabled = page > 0 }, flex())
                 nav.addView(bold("${page + 1} / ${pages.size}", 14).apply { gravity = Gravity.CENTER }, flex())
-                nav.addView(button("下一页", false) { show(page + 1) }.apply { isEnabled = page < pages.lastIndex }, flex())
+                nav.addView(button(getString(R.string.watch_next_page), false) { show(page + 1) }.apply { isEnabled = page < pages.lastIndex }, flex())
             }
             (body.parent as? ScrollView)?.scrollTo(0, 0)
         }

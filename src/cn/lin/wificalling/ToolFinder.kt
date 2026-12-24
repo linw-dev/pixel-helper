@@ -22,7 +22,7 @@ private enum class Tool(
     PROXY("NetProxy 检查", "代理检查", R.drawable.ic_shield, "代理 仅ipv4 出站模式 联动 root 状态 WebRTC Google"),
     HEALTH("网络体检", "网络体检", R.drawable.ic_pulse, "Google DNS HTTPS WebRTC STUN 泄露 出口 IP 隐私 诊断 测试", Screen.HEALTH),
     SCENES("网络场景", "场景", R.drawable.ic_clock, "NetProxy 自动 触发 WiFi 漫游 时段 手动 恢复 代理", Screen.SCENES),
-    WATCH("长期采集", "长期采集", R.drawable.ic_nav_cells, "网络采集 本机网络 默认网络 系统验证 网络切换 断网 热力图 覆盖 IMS 漫游 注册 时长 跨卡 ePDG 记录 时间轴 基站 频段 驻留 载波聚合", Screen.WATCH),
+    WATCH("长期采集", "长期采集", R.drawable.ic_nav_cells, "网络采集 本机网络 默认网络 系统验证 网络切换 断网 热力图 覆盖 IMS 漫游 注册 时长 跨卡 ePDG 记录 时间轴 基站 频段 驻留 载波聚合 免Root 采集对比 CSV network recorder replay", Screen.WATCH),
     EXAMPLE("采集示例", "示例回放", R.drawable.ic_clock, "演示 体验 免授权 离线 免Root 回放 覆盖 IMS VoWiFi demo", Screen.EXAMPLE),
     TRAFFIC("应用网络", "应用网络", R.drawable.ic_nav_apn, "App 流量 分应用 黑名单 白名单 绕过 代理 蜂窝 WiFi", Screen.TRAFFIC),
     TAIL("Tailscale 出口", "Tailscale", R.drawable.ic_shield, "VPN 组网 出口节点 分流 局域网 exit node", Screen.TAIL),
@@ -63,6 +63,12 @@ private enum class Tool(
 private fun normalize(value: String) = value.lowercase().filter { it.isLetterOrDigit() }
 
 private val defaultTools = listOf(Tool.HEALTH, Tool.CONTROLS, Tool.SCENES, Tool.CALC)
+
+private fun MainActivity.toolLabel(tool: Tool, short: Boolean = false) = when (tool) {
+    Tool.WATCH -> getString(R.string.watch_title)
+    Tool.EXAMPLE -> getString(R.string.watch_demo)
+    else -> if (short) tool.shortTitle else tool.title
+}
 
 private fun MainActivity.shortcuts(): List<Tool> {
     val saved = getPreferences(0).getString("shortcuts", null) ?: return defaultTools
@@ -113,20 +119,24 @@ internal fun MainActivity.renderShortcuts() {
             val tile = (if (wide) row() else column()).apply {
                 if (!wide) gravity = Gravity.CENTER
                 background = ripple(Color.TRANSPARENT, false, 16)
-                contentDescription = tool.title
+                contentDescription = toolLabel(tool)
                 isFocusable = true
                 setOnClickListener { launch(tool) }
                 setOnLongClickListener { chooseShortcut(index); true }
                 pad(this, 0, if (wide) 7 else 2, 0, 6)
             }
             tile.addView(symbol(tool.icon, colors[index].first, colors[index].second, if (wide) 40 else 46))
-            val label = text(tool.shortTitle, 13, INK)
+            val label = text(toolLabel(tool, short = true), 13, INK)
             if (!wide) label.gravity = Gravity.CENTER
             label.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             tile.addView(label, if (wide) flex(start = 8) else fill(top = 8))
             line.addView(tile, flex(start = if (wide && position > 0) 8 else 0))
         }
         shortcuts.addView(line)
+    }
+    if (Tool.WATCH !in items && WatchService.current == null) {
+        separator(shortcuts)
+        listRow(shortcuts, R.drawable.ic_clock, getString(R.string.watch_home), getString(R.string.watch_home_hint)) { open(Screen.WATCH) }
     }
     page.addView(shortcuts)
 }
@@ -225,7 +235,7 @@ private fun MainActivity.openFinder(withKeyboard: Boolean) {
                 Tool.WIFI -> "需直接 Root"
                 else -> ""
             }
-            rows[tool] = listRow(results, tool.icon, tool.title, detail) { select(tool) }.apply {
+            rows[tool] = listRow(results, tool.icon, toolLabel(tool), detail) { select(tool) }.apply {
                 setOnLongClickListener {
                     dialog.dismiss()
                     pin(tool)

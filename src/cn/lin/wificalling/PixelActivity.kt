@@ -338,7 +338,7 @@ abstract class PixelActivity : Activity() {
         val header = row()
         pad(header, 22, 10, 8, 0)
         header.addView(bold(title, 19).apply { isAccessibilityHeading = true }, flex())
-        header.addView(iconButton(R.drawable.ic_close, "关闭$title") { dialog.dismiss() })
+        header.addView(iconButton(R.drawable.ic_close, getString(R.string.watch_close, title)) { dialog.dismiss() })
         val body = ScrollView(this).apply {
             pad(this, 22, 4, 22, 20)
             clipToPadding = false

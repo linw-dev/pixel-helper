@@ -54,8 +54,7 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         }
 
     init {
-        contentDescription = if (log.config.networkOnly) "上方为默认网络类型，下方为系统验证状态。拖动下方滑块可查看具体读数。"
-            else "上方为 IMS 注册，下方为 WLAN 语音。绿色可用，橙色不可用，灰色表示未知。"
+        contentDescription = ui.getString(if (log.config.networkOnly) R.string.watch_network_legend else R.string.watch_voice_legend)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -116,8 +115,8 @@ internal class CoverageMap(private val ui: MainActivity, points: Map<GridPoint, 
         maxY = bins.keys.maxOf { it.north } + 1
         cols = bins.keys.maxOf { it.east } - minX + 2
         rows = maxY - bins.keys.minOf { it.north } + 2
-        contentDescription = "相对覆盖热力图，北向上。${bins.size} 个有信号观测的网格，边长约 ${factor * 60} 米。"
-        describe("北向上 · 每格约 ${factor * 60} 米 · ${bins.size} 格，点按查看均值")
+        contentDescription = ui.getString(R.string.watch_grid_desc, bins.size, factor * 60)
+        describe(ui.getString(R.string.watch_grid_summary, factor * 60, bins.size))
         background = ui.surface(ui.SOFT, false, 16)
     }
 
@@ -162,9 +161,9 @@ internal class CoverageMap(private val ui: MainActivity, points: Map<GridPoint, 
             val key = GridPoint(minX + floor((event.x - left) / scale).toInt(), maxY - floor((event.y - top) / scale).toInt())
             val values = bins[key]
             chosen = key
-            describe(if (values == null) "这格没有可用观测。" else
-                if (values.size == 1) "观测  ${values.first()} dBm  ·  1 次"
-                else "平均 ${values.average().roundToInt()} dBm  ·  ${values.min()} 至 ${values.max()}  ·  ${values.size} 次")
+            describe(if (values == null) ui.getString(R.string.watch_grid_empty) else
+                if (values.size == 1) ui.getString(R.string.watch_grid_point, values.first())
+                else ui.getString(R.string.watch_grid_average, values.average().roundToInt(), values.min(), values.max(), values.size))
             invalidate()
             performClick()
         }

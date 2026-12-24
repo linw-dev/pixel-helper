@@ -27,7 +27,7 @@ internal fun MainActivity.renderHome() {
     if (capture != null || scenes) {
         val running = card()
         if (capture != null) {
-            toolSectionHeader(running, "${capture.label} · 采集中", "查看") { open(Screen.WATCH) }
+            toolSectionHeader(running, getString(R.string.watch_recording, watchText.label(capture)), getString(R.string.watch_view)) { open(Screen.WATCH) }
             live = paragraph(running, WatchService.summary, GREEN)
         }
         if (scenes) {
@@ -99,7 +99,7 @@ internal fun MainActivity.addConnectionPrompt(parent: LinearLayout = page) {
             }
         }
         addButton(panel, "选择授权方式", true, this::showAccess)
-        if (tab == Screen.HOME) clickableRow(panel, "体验采集回放", "离线示例 · 无需授权") { open(Screen.EXAMPLE) }
+        if (tab == Screen.HOME) clickableRow(panel, getString(R.string.watch_try_demo), getString(R.string.watch_offline)) { open(Screen.EXAMPLE) }
     }
     parent.addView(panel)
 }

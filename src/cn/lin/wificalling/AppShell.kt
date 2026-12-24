@@ -212,7 +212,12 @@ internal class AppShell(
         val home = screen == Screen.HOME
         back.visibility = if (home) View.GONE else View.VISIBLE
         brand.visibility = if (home) View.VISIBLE else View.GONE
-        if (pageTitle.text != screen.title) pageTitle.text = screen.title
+        val title = when (screen) {
+            Screen.WATCH -> getString(R.string.watch_title)
+            Screen.EXAMPLE -> getString(R.string.watch_demo)
+            else -> screen.title
+        }
+        if (pageTitle.text != title) pageTitle.text = title
         settingsButton.visibility = if (screen == Screen.SETTINGS) View.GONE else View.VISIBLE
         refreshButton.visibility = if (home && canRefresh) View.VISIBLE else View.GONE
         alignTop()
