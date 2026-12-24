@@ -31,7 +31,11 @@ The recorder reads Android’s network state without sending probes or saving Wi
 - **On Android**, open **Network recorder → Try a replay → Voice demo**. The examples run without root, a SIM or location access and leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
-- **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains all three examples and no imported records.
+- **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains all four examples and no imported records.
+
+### Why the overall rate can fall
+
+[Try changing the time on Wi-Fi](https://linw-dev.github.io/pixel-helper/replay.html#mix). In this example, Wi-Fi validation rises from 87.5% to 100% and mobile validation rises from 25% to 50%. Yet the phone spends eight minutes on mobile instead of two, and the overall rate falls from 75% to 60%. Set Wi-Fi back to eight minutes to see the result at the same split. When your CSVs cover multiple networks, expand **Android validation by default network** to compare the known times on each network.
 
 ## Screenshots
 

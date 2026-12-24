@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Explore Wi-Fi Calling, Android network validation and a missing minute with three interactive examples. Compare Pixel Helper CSVs locally.">
+<meta name="description" content="Compare Pixel Helper recordings locally. Explore Wi-Fi Calling, Android validation, missing time and time on each network with four interactive examples.">
 <title>Pixel 助手 · 采集回放</title>
 <style>
 :root {
@@ -49,9 +49,15 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 #totals small { display:block; color:#b7dcd5; font-size:13px }
 #totals .base { margin-top:10px; padding-top:9px; border-top:1px solid #ffffff38; color:#fff }
 #totals .difference { margin-top:5px; color:#d7fb8a; font-weight:650 }
-#bounds { margin:12px 0 0; padding:12px 17px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
-#bounds summary { font-weight:650; color:var(--teal); cursor:pointer }
-#bounds p { margin-top:9px }
+main > details { margin:12px 0 0; padding:12px 17px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
+main > details summary { font-weight:650; color:var(--teal); cursor:pointer }
+main > details p { margin-top:9px }
+#by-network table { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; font-size:14px }
+#by-network th,#by-network td { padding:9px 0; text-align:right; overflow-wrap:anywhere }
+#by-network th:first-child { text-align:left }
+#by-network tbody tr { border-top:1px solid var(--line) }
+#by-network small { display:block }
+#by-network .change { color:var(--teal); font-weight:650 }
 .bound { margin-top:12px; display:grid; grid-template-columns:1fr auto; gap:5px 12px; font-size:14px }
 .bound small { grid-column:1 / -1 }
 .range { grid-column:1 / -1; display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--gap) }
@@ -59,15 +65,15 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 .range span + span { background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--gap) 2px 5px) }
 #comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
 #compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
-#experiment { padding:0; margin:0 0 17px; border:0; min-width:0 }
-#experiment legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px }
+fieldset { padding:0; margin:0 0 17px; border:0; min-width:0 }
+fieldset legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px }
 .modes { display:inline-flex; padding:4px; border-radius:16px; border:1px solid var(--line); background:var(--surface); gap:3px }
 .modes label { position:relative; cursor:pointer }
 .modes input { position:absolute; opacity:0; width:1px; height:1px }
 .modes span { display:block; padding:11px clamp(8px,2vw,18px); border-radius:12px; font-size:14px; font-weight:600 }
 .modes input:checked + span { background:var(--teal); color:var(--surface) }
 .modes input:focus-visible + span { outline:3px solid var(--nr) }
-#outcome { display:block; margin-top:10px; color:var(--ink) }
+fieldset output { display:block; margin-top:10px; color:var(--ink) }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -118,7 +124,7 @@ figure { --rail:48px }
 #events button[aria-current] time { color:inherit }
 #events p { padding:10px }
 .link { color:var(--teal); font-weight:600 }
-#reset,#alternate,#compare-demo { display:block; margin-top:14px; font-size:14px }
+#reset,#alternate,#compare-demo,#mix-demo { display:block; margin-top:14px; font-size:14px }
 footer { gap:16px; padding:20px 0 0; align-items:baseline }
 footer p { max-width:735px }
 footer a { flex:none }
@@ -149,6 +155,8 @@ dialog .actions { margin-bottom:18px }
   #totals dt { font-size:12px; line-height:1.3; flex:1 }
   #totals strong { font-size:clamp(20px,6.4vw,28px) }
   #totals small { font-size:11px }
+  #by-network th:first-child { width:26% }
+  #by-network small { font-size:12px }
   .panel { border-radius:18px }
   #status { font-size:13px }
   #status dt { font-size:12px }
@@ -198,6 +206,15 @@ dialog .actions { margin-bottom:18px }
     </div>
     <output id="outcome"></output>
   </fieldset>
+  <fieldset id="mix-options" hidden>
+    <legend data-en="Wi-Fi time in the second ten-minute recording">第二段 10 分钟的记录中，使用 Wi-Fi 多久？</legend>
+    <div class="modes">
+      <label><input type="radio" name="minutes" value="2" checked><span data-en="2 min">2 分钟</span></label>
+      <label><input type="radio" name="minutes" value="5"><span data-en="5 min">5 分钟</span></label>
+      <label><input type="radio" name="minutes" value="8"><span data-en="8 min">8 分钟</span></label>
+    </div>
+    <output id="mix-result"></output>
+  </fieldset>
   <dl id="totals"></dl>
   <details id="bounds" hidden></details>
   <div id="comparison" hidden>
@@ -205,6 +222,7 @@ dialog .actions { margin-bottom:18px }
     <button id="compare"></button>
     <input type="file" id="compare-file" accept=".csv,text/csv" hidden>
   </div>
+  <details id="by-network" hidden></details>
   <div class="panels">
     <section class="panel">
       <div class="panel-head">
@@ -257,6 +275,7 @@ dialog .actions { margin-bottom:18px }
       <div id="events"></div>
       <a class="link" id="alternate" href="#network"></a>
       <a class="link" id="compare-demo" href="#compare"></a>
+      <a class="link" id="mix-demo" href="#mix"></a>
       <button class="link" id="reset" data-en="Close file and return to the example" hidden>关闭文件并返回示例</button>
     </section>
   </div>
@@ -364,7 +383,6 @@ let zoomed = false, from, to;
 const keys = ["LTE", "NR"];
 const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","No default"],
   ["以太网","Ethernet"],["蓝牙网络","Bluetooth"],["其他网络","Other"],["其他","Other"]]);
-const routeTimes = new Map();
 const colors = new Map([["Wi-Fi","good"],["移动网络","mobile"],["VPN","nr"],["无默认网络","off"]]);
 const routeColor = route => "var(--"+(colors.get(route) || "muted")+")";
 const validationNames = new Map([
@@ -560,21 +578,74 @@ function showBounds(titles) {
 }
 
 function sessionTotals(points) {
-  const totals = [[0,0],[0,0],[0,0]];
+  const totals = [[0,0],[0,0]], routes = new Map();
   const network = !!points[0].validation;
+  function add(pair, flag, dt) {
+    if (flag == null) return;
+    pair[1] += dt;
+    if (flag) pair[0] += dt;
+  }
   for (let i=1; i<points.length; i++) {
     const prev = points[i-1], dt = points[i].ms-prev.ms;
     if (!continuous(dt)) continue;
     const first = network ? prev.connected : prev.ims;
     const second = network ? prev.validated : prev.wifi;
-    const flags = [first,second,prev.route === "Wi-Fi" ? second : null];
-    flags.forEach((flag,j) => {
-      if (flag == null) return;
-      totals[j][1] += dt;
-      if (flag) totals[j][0] += dt;
-    });
+    add(totals[0],first,dt);
+    add(totals[1],second,dt);
+    if (second != null && knownRoutes.has(prev.route)) {
+      if (!routes.has(prev.route)) routes.set(prev.route,[0,0]);
+      add(routes.get(prev.route),second,dt);
+    }
   }
-  return {totals,interval,duration:points.at(-1).ms,count:points.length};
+  totals.push(routes.get("Wi-Fi") || [0,0]);
+  return {totals,routes,interval,duration:points.at(-1).ms,count:points.length};
+}
+
+function byNetwork() {
+  const panel = $("by-network");
+  panel.replaceChildren();
+  const routes = new Set([...(baseline?.routes.keys() || []),...summary.routes.keys()]);
+  panel.hidden = routes.size < 2;
+  if (panel.hidden) return;
+  const title = networkOnly ? say("按默认网络看系统验证率","Android validation by default network")
+                            : say("按默认网络看 WLAN 语音可用率","Wi-Fi voice availability by default network");
+  panel.append(element("summary",title));
+  const table = element("table");
+  table.setAttribute("aria-label",title);
+  const header = table.createTHead().insertRow();
+  function heading(row,label) {
+    const cell = element("th",label);
+    cell.scope = row === header ? "col" : "row";
+    row.append(cell);
+  }
+  heading(header,say("网络","Network"));
+  if (baseline) heading(header,say("基准","Baseline"));
+  heading(header,baseline ? say("本次","Current") : say("占比","Rate"));
+  const body = table.createTBody();
+  for (const route of routes) {
+    const row = body.insertRow();
+    heading(row,routeName(route));
+    const before = baseline?.routes.get(route), current = summary.routes.get(route);
+    function show(pair) {
+      const cell = row.insertCell();
+      if (!pair) cell.textContent = "—";
+      else cell.append(element("strong",rate(...pair)),element("small",lengthLabel(pair[0])+" / "+lengthLabel(pair[1])));
+      return cell;
+    }
+    if (baseline) show(before);
+    const last = show(current);
+    if (before && current) {
+      const change = element("small",difference(...current,...before));
+      change.className = "change";
+      last.append(change);
+    }
+  }
+  const note = element("p",networkOnly
+    ? say("已验证时长 / 已知时长。各网络的使用时长也会影响整体结果。","Validated time / known time. The time spent on each network also affects the overall rate.")
+    : say("WLAN 语音可用时长 / 已知时长。默认网络和 IMS 注册路径可能不同。","Wi-Fi voice available / known time. The default network can differ from the IMS path."));
+  note.className = "note";
+  if (baseline) note.textContent += say("「—」表示无已知时长。"," A dash means no known time.");
+  panel.append(table,note);
 }
 
 function showLongest(periods) {
@@ -608,7 +679,6 @@ function showLongest(periods) {
 
 function summarize() {
   moments = [];
-  routeTimes.clear();
   const longest = [], runs = [];
   function remember(index, start, end) {
     const best = longest[index];
@@ -629,7 +699,6 @@ function summarize() {
       runs[index] = {start,end:p.ms};
       remember(index,start,p.ms);
     });
-    if (networkOnly && prev.connected != null) routeTimes.set(prev.route,(routeTimes.get(prev.route) || 0) + dt);
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
     if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
@@ -657,6 +726,7 @@ function summarize() {
   // Keep just these aggregate counters when replacing a recording for comparison.
   summary = sessionTotals(readings);
   showBounds(titles);
+  byNetwork();
   const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
   $("totals").replaceChildren();
   summary.totals.forEach(([up,known],i) => {
@@ -680,7 +750,7 @@ function summarize() {
   $("compare-note").textContent = baseline
     ? say("基准 ","Baseline ")+describe(baseline)+say(" → 本次 "," → Current ")+describe(summary)+
       say("。下方回放本次记录。两次有效时长可能不同，请结合采样条件解读差值。",
-          ". Replaying the current file. Changes are in percentage points (pp). Compare the known times and conditions too.")
+          ". The timeline shows the second recording. Changes are in percentage points (pp). Compare the known times and conditions too.")
     : say("用此记录作基准，再选一份同类记录。仅在本页保留基准统计。",
           "Use this session as a baseline and choose another of the same type. Only baseline totals stay in this tab.");
 }
@@ -827,7 +897,7 @@ function select(ms) {
     detail(say("默认网络","Default network"),routeName(p.route));
     if (networkOnly) {
       detail(say("系统验证","Android status"),validationName(p.validation));
-      detail(say("该类型累计","Total on this route"),p.connected == null ? "—" : lengthLabel(routeTimes.get(p.route) || 0));
+      detail(say("该类型累计","Total on this route"),p.connected == null ? "—" : lengthLabel(summary.routes.get(p.route)?.[1] || 0));
     } else {
       detail(say("IMS 注册","IMS path"),registration(p));
       detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
@@ -854,9 +924,15 @@ function render() {
   $("heading").textContent = !demo ? say("回看本机采集","Your session") : networkOnly
     ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
     : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling ready?");
-  const experiment = demo && !!baseline;
+  const experiment = demo && location.hash === "#compare";
+  const mix = demo && location.hash === "#mix";
   $("experiment").hidden = !experiment;
-  if (experiment) {
+  $("mix-options").hidden = !mix;
+  if (mix) {
+    $("heading").textContent = say("两种网络都变好了，整体验证率还会下降吗？","Both networks improved. Can the total fall?");
+    $("story").textContent = say("第一段模拟记录里，手机使用 Wi-Fi 8 分钟、移动网络 2 分钟，整体验证率为 75%。第二段两种网络的验证率都更高。试试只改变使用时长。",
+      "In the first example, Android validated the connection 75% of the time across eight minutes of Wi-Fi and two of mobile data. Both networks do better in the second recording. Change only the time on each.");
+  } else if (experiment) {
     $("heading").textContent = say("100% 一定比 95% 稳吗？","Does 100% beat 95%?");
     $("story").textContent = say("两段十分钟的模拟记录。基准有 30 秒未通过系统验证。第二段原本缺测一分钟，试试改变这一分钟的状态。",
       "Two simulated ten-minute sessions. The baseline had 30 seconds without Android validation. The second session originally had a one-minute gap. Try changing just that minute.");
@@ -899,13 +975,23 @@ function render() {
   $("compare-demo").hidden = !demo;
   $("compare-demo").href = experiment ? "#network" : "#compare";
   $("compare-demo").textContent = experiment ? say("体验网络验证 →","Try network validation →") : say("试试缺测对比 →","Try the missing minute →");
+  $("mix-demo").hidden = !demo;
+  $("mix-demo").href = mix ? "#network" : "#mix";
+  $("mix-demo").textContent = mix ? say("体验网络验证 →","Try network validation →") : say("试试改变 Wi-Fi 时长 →","Try different times on Wi-Fi →");
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
+  if (mix) {
+    const minutes = Number($("mix-options").querySelector(":checked").value);
+    const mobile = 10-minutes, total = rate(...summary.totals[1]);
+    $("mix-result").textContent = say(
+      `Wi-Fi 验证率为 100%，移动网络为 50%。使用移动网络 ${mobile} 分钟时，整体为 ${total}。`,
+      `Wi-Fi stays at 100% and mobile at 50%. With ${mobile} minutes on mobile, the overall rate is ${total}.`);
+  }
   wifiWait();
   $("routes").hidden = !networkOnly;
   $("routes").replaceChildren();
-  for (const [route,ms] of routeTimes) {
+  if (networkOnly) for (const [route,[,ms]] of summary.routes) {
     const label = element("span",routeName(route)+" "+lengthLabel(ms));
     label.style.setProperty("--color",routeColor(route));
     $("routes").append(label);
@@ -951,6 +1037,7 @@ $("edit-interval").onclick = () => $("options").showModal();
 $("cancel").onclick = () => $("options").close();
 
 function loadRecording(recording, seconds) {
+  if (demo) $("by-network").open = false;
   demo = false;
   zoomed = false;
   $("kind").value = "";
@@ -1005,19 +1092,36 @@ $("file").onchange = $("compare-file").onchange = async event => {
   }
 };
 // Synthetic inputs only. Use the same parser, time weighting and comparison as local files.
-function minuteExample(mode) {
+function networkWalk(sampleAt) {
   const rows = [networkSample.split("\n",1)[0]];
   for (let t=0; t<=600; t+=15) {
-    if (mode === "gap" && t>270 && t<330) continue;
-    const down = mode === "base" ? t>=285 && t<315 : mode === "down" && t>=270 && t<330;
-    rows.push(t*1000+",Wi-Fi,"+(down ? "WAITING" : "VALID"));
+    const row = sampleAt(t);
+    if (row) rows.push(t*1000+","+row);
   }
   return readSession(rows.join("\n"));
 }
-$("experiment").onchange = e => {
+function minuteExample(mode) {
+  return networkWalk(t => {
+    if (mode === "gap" && t>270 && t<330) return;
+    const down = mode === "base" ? t>=285 && t<315 : mode === "down" && t>=270 && t<330;
+    return "Wi-Fi,"+(down ? "WAITING" : "VALID");
+  });
+}
+function mixExample(minutes) {
+  const base = minutes === "base";
+  const wifiEnd = base ? 480 : minutes*60;
+  // Baseline: 7 of 8 Wi-Fi minutes and 30 of 120 mobile seconds validated.
+  const mobileReady = base ? 570 : wifiEnd+(600-wifiEnd)/2;
+  return networkWalk(t => {
+    if (t < wifiEnd) return base && t >= 420 ? "Wi-Fi,WAITING" : "Wi-Fi,VALID";
+    return t < mobileReady ? "移动网络,WAITING" : "移动网络,VALID";
+  });
+}
+$("experiment").onchange = $("mix-options").onchange = e => {
   if (!demo || !baseline) return;
-  readings = minuteExample(e.target.value);
-  cursor = 300000;
+  const mix = e.target.name === "minutes";
+  readings = mix ? mixExample(Number(e.target.value)) : minuteExample(e.target.value);
+  cursor = mix ? Number(e.target.value)*60000 : 300000;
   $("kind").value = "";
   render();
 };
@@ -1029,12 +1133,18 @@ function reset() {
   $("kind").value = "";
   interval = 15;
   const network = location.hash === "#network";
-  if (location.hash === "#compare") {
+  $("by-network").open = location.hash === "#mix";
+  cursor = network ? 45000 : 300000;
+  if (location.hash === "#mix") {
+    $("mix-options").querySelector('[value="2"]').checked = true;
+    baseline = sessionTotals(mixExample("base"));
+    readings = mixExample(2);
+    cursor = 120000;
+  } else if (location.hash === "#compare") {
     $("experiment").querySelector('[value="gap"]').checked = true;
     baseline = sessionTotals(minuteExample("base"));
     readings = minuteExample("gap");
   } else readings = readSession(network ? networkSample : sample);
-  cursor = network ? 45000 : 300000;
   $("error").hidden = true;
   render();
 }
