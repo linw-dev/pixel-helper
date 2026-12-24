@@ -49,6 +49,14 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 #totals small { display:block; color:#b7dcd5; font-size:13px }
 #totals .base { margin-top:10px; padding-top:9px; border-top:1px solid #ffffff38; color:#fff }
 #totals .difference { margin-top:5px; color:#d7fb8a; font-weight:650 }
+#bounds { margin:12px 0 0; padding:12px 17px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
+#bounds summary { font-weight:650; color:var(--teal); cursor:pointer }
+#bounds p { margin-top:9px }
+.bound { margin-top:12px; display:grid; grid-template-columns:1fr auto; gap:5px 12px; font-size:14px }
+.bound small { grid-column:1 / -1 }
+.range { grid-column:1 / -1; display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--gap) }
+.range span { background:var(--good) }
+.range span + span { background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--gap) 2px 5px) }
 #comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
 #compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
@@ -170,6 +178,7 @@ dialog .actions { margin-bottom:18px }
   </div>
   <p id="error" role="alert" hidden></p>
   <dl id="totals"></dl>
+  <details id="bounds" hidden></details>
   <div id="comparison" hidden>
     <p class="note" id="compare-note"></p>
     <button id="compare"></button>
@@ -474,6 +483,59 @@ function wifiWait() {
   panel.append(note);
 }
 
+// Use the entire recording for the two overall measures. A gap has no known route,
+// so it cannot be assigned to the Wi-Fi-only denominator.
+function showBounds(titles) {
+  const panel = $("bounds");
+  panel.replaceChildren();
+  panel.hidden = true;
+  const heading = element("summary");
+  panel.append(heading);
+  const note = element("p",say("绿色表示已确认满足的时长。把斜线标出的未知时段分别算作全部不满足或全部满足，得到全程占比的下限和上限。未知时段无法确定网络类型，单看 Wi-Fi 时段时不推算。",
+    "Green shows confirmed time. The striped portion is unknown. The limits count all unknown time as down or up. The Wi-Fi-only rate stays separate because a gap has no known network."));
+  note.className = "note";
+  panel.append(note);
+  let uncertain = false;
+  function row(label, data, i) {
+    const [up,known] = data.totals[i], total = data.duration;
+    const line = element("div");
+    line.className = "bound";
+    if (!total) {
+      line.append(element("span",label),element("strong",say("无已知时长","No known time")));
+      panel.append(line);
+      return;
+    }
+    const low = Math.floor(up*1000/total)/10, high = (1000-Math.floor((known-up)*1000/total))/10;
+    const result = known ? (known === total ? rate(up,known) : low.toFixed(1)+"%–"+high.toFixed(1)+"%") : say("无已知时长","No known time");
+    line.append(element("span",label),element("strong",result));
+    const bar = element("div");
+    bar.className = "range";
+    for (const time of [up,total-known]) {
+      const part = element("span");
+      part.style.width = (time*100/total)+"%";
+      bar.append(part);
+    }
+    line.append(bar,element("small",say("未知 ","Unknown ")+lengthLabel(total-known)+" / "+lengthLabel(total)));
+    panel.append(line);
+  }
+  for (let i=0; i<2; i++) {
+    const [up,known] = summary.totals[i];
+    const [before,baseKnown] = baseline ? baseline.totals[i] : [0,0];
+    const missing = duration-known, baseMissing = baseline ? baseline.duration-baseKnown : 0;
+    if (!(known && missing>=1000 || baseKnown && baseMissing>=1000)) continue;
+    panel.hidden = false;
+    if (baseline) row(titles[i]+say(" · 基准"," · Baseline"),baseline,i);
+    row(titles[i]+(baseline ? say(" · 本次"," · Current") : ""),summary,i);
+    if (known && baseKnown && up*baseKnown !== before*known &&
+        (up+missing)*baseline.duration >= before*duration && (before+baseMissing)*duration >= up*baseline.duration) {
+      uncertain = true;
+      panel.append(element("p",say("两次范围重叠，无法确定哪次全程占比更高。","The ranges overlap. The higher observed rate may not hold over the full sessions.")));
+    }
+  }
+  heading.textContent = uncertain ? say("缺测可能改变对比结果","Missing time may change the comparison")
+    : say("缺测对全程占比有多大影响？","How much could missing time change the rates?");
+}
+
 function summarize() {
   const totals = [[0,0],[0,0],[0,0]];
   moments = [];
@@ -517,7 +579,8 @@ function summarize() {
     ? [say("有默认网络","Default network visible"),say("系统已验证","Android validated"),say("Wi-Fi 时段已验证","Validated on Wi‑Fi")]
     : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   // Keep just these aggregate counters when replacing a recording for comparison.
-  summary = {totals,interval,count:readings.length};
+  summary = {totals,interval,duration,count:readings.length};
+  showBounds(titles);
   const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
   $("totals").replaceChildren();
   totals.forEach(([up,known],i) => {
