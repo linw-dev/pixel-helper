@@ -8,7 +8,9 @@
 
 ## Start without root
 
-[Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. Both examples use simulated data.
+[Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. All examples use simulated data.
+
+[Does 100% beat 95%?](https://linw-dev.github.io/pixel-helper/replay.html#compare) In the second recording, Android validated all nine known minutes. Try changing the missing minute. The full rate could be as low as 90%, five percentage points below the baseline. The controls affect only this example.
 
 Expand **Wi-Fi to Android validation** below the graph to jump to both ends of the longest observed wait. The recorder counts switches from mobile or no visible default network to Wi-Fi. If readings go missing, Wi-Fi stops being the default or recording ends before validation, the switch stays unconfirmed.
 
@@ -21,7 +23,7 @@ On Android, search for **长期采集** and choose **开始网络采集**. Start
 - **On Android**, search for **采集示例**. The example runs without root, a SIM or location access and leaves no history. Tap **切入 Wi-Fi 后的语音能力** to jump between the first Wi-Fi reading and the first sign of voice availability. These are observations at the sampling interval. The actual transition may have happened earlier.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a per-sample export from **长期采集**. The viewer reads the interval from the 4.1 filename. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
-- **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains both examples and no imported records.
+- **Offline**, choose **Download offline viewer** on the [hosted page](https://linw-dev.github.io/pixel-helper/replay.html). Open the saved HTML in a browser. It contains all three examples and no imported records.
 
 ## Screenshots
 

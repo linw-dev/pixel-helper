@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Explore Wi-Fi Calling and Android network validation with two interactive examples. Open a Pixel Helper CSV locally in your browser.">
+<meta name="description" content="Explore Wi-Fi Calling, Android network validation and a missing minute with three interactive examples. Compare Pixel Helper CSVs locally.">
 <title>Pixel 助手 · 采集回放</title>
 <style>
 :root {
@@ -59,6 +59,15 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 .range span + span { background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--gap) 2px 5px) }
 #comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
 #compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
+#experiment { padding:0; margin:0 0 17px; border:0; min-width:0 }
+#experiment legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px }
+.modes { display:inline-flex; padding:4px; border-radius:16px; border:1px solid var(--line); background:var(--surface); gap:3px }
+.modes label { position:relative; cursor:pointer }
+.modes input { position:absolute; opacity:0; width:1px; height:1px }
+.modes span { display:block; padding:11px clamp(8px,2vw,18px); border-radius:12px; font-size:14px; font-weight:600 }
+.modes input:checked + span { background:var(--teal); color:var(--surface) }
+.modes input:focus-visible + span { outline:3px solid var(--nr) }
+#outcome { display:block; margin-top:10px; color:var(--ink) }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -106,7 +115,7 @@ figure { --rail:48px }
 #events button[aria-current] time { color:inherit }
 #events p { padding:10px }
 .link { color:var(--teal); font-weight:600 }
-#reset,#alternate { display:inline-block; margin-top:14px; font-size:14px }
+#reset,#alternate,#compare-demo { display:block; margin-top:14px; font-size:14px }
 footer { gap:16px; padding:20px 0 0; align-items:baseline }
 footer p { max-width:735px }
 footer a { flex:none }
@@ -177,6 +186,15 @@ dialog .actions { margin-bottom:18px }
     </div>
   </div>
   <p id="error" role="alert" hidden></p>
+  <fieldset id="experiment" hidden>
+    <legend data-en="Simulate one minute from 08:04:30 to 08:05:30">模拟 08:04:30 至 08:05:30 这一分钟</legend>
+    <div class="modes">
+      <label><input type="radio" name="scenario" value="gap" checked><span data-en="Missing">缺测</span></label>
+      <label><input type="radio" name="scenario" value="down"><span data-en="Unvalidated">未验证</span></label>
+      <label><input type="radio" name="scenario" value="up"><span data-en="Validated">已验证</span></label>
+    </div>
+    <output id="outcome"></output>
+  </fieldset>
   <dl id="totals"></dl>
   <details id="bounds" hidden></details>
   <div id="comparison" hidden>
@@ -234,6 +252,7 @@ dialog .actions { margin-bottom:18px }
       </div>
       <div id="events"></div>
       <a class="link" id="alternate" href="#network"></a>
+      <a class="link" id="compare-demo" href="#compare"></a>
       <button class="link" id="reset" data-en="Close file and return to the example" hidden>关闭文件并返回示例</button>
     </section>
   </div>
@@ -536,8 +555,25 @@ function showBounds(titles) {
     : say("缺测对全程占比有多大影响？","How much could missing time change the rates?");
 }
 
-function summarize() {
+function sessionTotals(points) {
   const totals = [[0,0],[0,0],[0,0]];
+  const network = !!points[0].validation;
+  for (let i=1; i<points.length; i++) {
+    const prev = points[i-1], dt = points[i].ms-prev.ms;
+    if (!continuous(dt)) continue;
+    const first = network ? prev.connected : prev.ims;
+    const second = network ? prev.validated : prev.wifi;
+    const flags = [first,second,prev.route === "Wi-Fi" ? second : null];
+    flags.forEach((flag,j) => {
+      if (flag == null) return;
+      totals[j][1] += dt;
+      if (flag) totals[j][0] += dt;
+    });
+  }
+  return {totals,interval,duration:points.at(-1).ms,count:points.length};
+}
+
+function summarize() {
   moments = [];
   routeTimes.clear();
   for (let i = 1; i < readings.length; i++) {
@@ -546,15 +582,7 @@ function summarize() {
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
-    const first = networkOnly ? prev.connected : prev.ims;
-    const second = networkOnly ? prev.validated : prev.wifi;
-    if (networkOnly && first != null) routeTimes.set(prev.route,(routeTimes.get(prev.route) || 0) + dt);
-    const flags = [first,second,prev.route === "Wi-Fi" ? second : null];
-    flags.forEach((flag,j) => {
-      if (flag == null) return;
-      totals[j][1] += dt;
-      if (flag) totals[j][0] += dt;
-    });
+    if (networkOnly && prev.connected != null) routeTimes.set(prev.route,(routeTimes.get(prev.route) || 0) + dt);
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
     if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
@@ -579,11 +607,11 @@ function summarize() {
     ? [say("有默认网络","Default network visible"),say("系统已验证","Android validated"),say("Wi-Fi 时段已验证","Validated on Wi‑Fi")]
     : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   // Keep just these aggregate counters when replacing a recording for comparison.
-  summary = {totals,interval,duration,count:readings.length};
+  summary = sessionTotals(readings);
   showBounds(titles);
   const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
   $("totals").replaceChildren();
-  totals.forEach(([up,known],i) => {
+  summary.totals.forEach(([up,known],i) => {
     const part = element("div"), dd = element("dd");
     dd.append(element("strong",rate(up,known)),element("small",times(up,known)));
     if (baseline) {
@@ -597,7 +625,8 @@ function summarize() {
     part.append(element("dt",titles[i]),dd);
     $("totals").append(part);
   });
-  $("comparison").hidden = demo;
+  $("comparison").hidden = demo && !baseline;
+  $("compare").hidden = demo;
   $("compare").textContent = baseline ? say("结束对比","End comparison") : say("对比另一份 CSV","Compare another CSV");
   const describe = data => data.count+say(" 次"," samples")+" · "+data.interval+" s";
   $("compare-note").textContent = baseline
@@ -773,7 +802,21 @@ function render() {
   $("heading").textContent = !demo ? say("回看本机采集","Your session") : networkOnly
     ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
     : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling ready?");
-  if (networkOnly) {
+  const experiment = demo && !!baseline;
+  $("experiment").hidden = !experiment;
+  if (experiment) {
+    $("heading").textContent = say("100% 一定比 95% 稳吗？","Does 100% beat 95%?");
+    $("story").textContent = say("两段十分钟的模拟记录。基准有 30 秒未通过系统验证。第二段原本缺测一分钟，试试改变这一分钟的状态。",
+      "Two simulated ten-minute sessions. The baseline had 30 seconds without Android validation. The second session originally had a one-minute gap. Try changing just that minute.");
+    const mode = $("experiment").querySelector(":checked").value;
+    $("outcome").textContent = mode === "gap"
+      ? say("已知的 9 分钟都通过了验证。全程可能为 90% 至 100%，无法确定哪次更高。",
+            "All nine known minutes were validated. The full rate could be 90% to 100%, so either recording could be higher.")
+      : mode === "down" ? say("如果这一分钟都未通过验证，全程为 90%，比基准低 5 个百分点。",
+            "If that minute was unvalidated, the full rate is 90%, five percentage points below the baseline.")
+      : say("如果这一分钟都通过了验证，全程为 100%，比基准高 5 个百分点。",
+            "If that minute was validated, the full rate is 100%, five percentage points above the baseline.");
+  } else if (networkOnly) {
     $("story").textContent = demo
       ? say("这段模拟记录里，手机在 08:00:45 切入 Wi-Fi，Android 提示需要登录。点「下一处」看系统何时通过验证。",
             "At 08:00:45 in this example, the phone joined Wi-Fi but needed a sign-in. Choose Next to see when Android validated the connection.")
@@ -801,6 +844,9 @@ function render() {
   $("alternate").hidden = !demo;
   $("alternate").href = networkOnly ? "#calling" : "#network";
   $("alternate").textContent = networkOnly ? say("体验通话回放 →","Try Wi-Fi Calling replay →") : say("体验免 Root 网络采集 →","Try network replay without root →");
+  $("compare-demo").hidden = !demo;
+  $("compare-demo").href = experiment ? "#network" : "#compare";
+  $("compare-demo").textContent = experiment ? say("体验网络验证 →","Try network validation →") : say("试试缺测对比 →","Try the missing minute →");
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
@@ -906,6 +952,24 @@ $("file").onchange = $("compare-file").onchange = async event => {
     $("options").showModal();
   }
 };
+// Synthetic inputs only. Use the same parser, time weighting and comparison as local files.
+function minuteExample(mode) {
+  const rows = [networkSample.split("\n",1)[0]];
+  for (let t=0; t<=600; t+=15) {
+    if (mode === "gap" && t>270 && t<330) continue;
+    const down = mode === "base" ? t>=285 && t<315 : mode === "down" && t>=270 && t<330;
+    rows.push(t*1000+",Wi-Fi,"+(down ? "WAITING" : "VALID"));
+  }
+  return readSession(rows.join("\n"));
+}
+$("experiment").onchange = e => {
+  if (!demo || !baseline) return;
+  readings = minuteExample(e.target.value);
+  cursor = 300000;
+  $("kind").value = "";
+  render();
+};
+
 function reset() {
   demo = true;
   baseline = null;
@@ -913,7 +977,11 @@ function reset() {
   $("kind").value = "";
   interval = 15;
   const network = location.hash === "#network";
-  readings = readSession(network ? networkSample : sample);
+  if (location.hash === "#compare") {
+    $("experiment").querySelector('[value="gap"]').checked = true;
+    baseline = sessionTotals(minuteExample("base"));
+    readings = minuteExample("gap");
+  } else readings = readSession(network ? networkSample : sample);
   cursor = network ? 45000 : 300000;
   $("error").hidden = true;
   render();
