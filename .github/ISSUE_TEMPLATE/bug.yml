@@ -1,5 +1,5 @@
 name: Bug report · 问题反馈
-description: Describe an unexpected result or a build failure. 报告使用或构建问题。
+description: Report an app, web replay or build issue. 报告应用、网页回放或构建问题。
 labels: [bug]
 body:
   - type: markdown
@@ -12,21 +12,24 @@ body:
 
         For session issues, use Export session → Preview statistics. Review the summary before sharing it. Full reports and CSVs may reveal your location.
         采集问题可按需附上「导出采集结果 → 预览统计摘要」中核对过的内容。完整报告和 CSV 可能透露位置。
+
+        For web replay, try a built-in example. If the problem affects only your file, describe the recording type and sample interval. Keep the file private.
+        网页回放问题可先用内置示例复现。如果仅自己的文件受影响，请说明采集类型和采样间隔，勿上传文件。
   - type: textarea
     id: environment
     attributes:
       label: Environment · 使用环境
       description: |
-        App version, phone model, Android version and access method. For build issues, list the OS, JDK and SDK instead.
-        可在「设置 → 设备与权限 → 问题反馈」预览并复制，或手动填写。构建问题请填写电脑系统、JDK 和 SDK 版本。
-      placeholder: Pixel Helper 4.1.0 · Pixel 9 Pro · Android 16 · Shizuku Shell
+        For the app, include version, phone, Android and access method. For replay, give the viewer version in the footer, browser and whether you used the website or offline HTML. For builds, list OS, JDK and SDK.
+        应用信息可在「设置 → 设备与权限 → 问题反馈」预览。网页回放请填写页脚版本、浏览器和在线或离线方式。构建问题请填写系统、JDK 和 SDK 版本。
+      placeholder: Viewer 4.2 · Firefox · Offline HTML
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps · 操作步骤
-      description: Where did you start and what did you tap? 请写出页面和操作顺序。
+      description: Where did you start and what did you tap? For replay, include the example name if applicable. 请写出页面和操作顺序，使用回放示例时附上示例名称。
     validations:
       required: true
   - type: textarea
