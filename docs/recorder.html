@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#073f43">
+<meta name="description" content="Build Pixel Helper Recorder for Android 13+. Record and compare Android network changes locally without root, a SIM, location or internet permission.">
+<title>Pixel Helper Recorder · Android 13+</title>
+<link rel="icon" href="replay-192.png">
+<style>
+:root{--bg:#f5f8f7;--card:white;--ink:#112f31;--muted:#52696b;--green:#00695d;--line:#d6e4e1;--tint:#ddf5ec;--deep:#073f43;--lime:#d9ff88;color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif}
+header,main,footer{max-width:1140px;margin:auto;padding:0 clamp(16px,4vw,44px)}
+header,nav,footer,.brand,.actions,.steps button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:18px;padding-block:22px}
+nav,.actions,.brand{gap:18px}
+.brand{gap:10px;font-size:19px;font-weight:720;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.brand img{width:37px;height:auto}
+a{color:var(--green);font-weight:600;text-underline-offset:4px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #509df9;outline-offset:4px}
+nav{font-size:14px}
+#language{font-weight:620;border:1px solid var(--line);padding:7px 14px;border-radius:24px}
+p,h1,h2,h3,figure{margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,38%);gap:clamp(28px,5vw,68px);align-items:center;padding:clamp(26px,4vw,56px);background:var(--card);border:1px solid var(--line);border-radius:32px}
+.eyebrow{font-size:14px;color:var(--green);font-weight:700;letter-spacing:.025em}
+h1,h2{line-height:1.1;letter-spacing:-.045em;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(38px,4.45vw,58px);margin:16px 0 18px}
+html:lang(zh) h1{line-height:1.25;letter-spacing:-.025em;white-space:pre-line}
+.lead{color:var(--muted);font-size:17px;text-wrap:pretty}
+.install{margin-top:24px}
+.actions{flex-wrap:wrap;gap:12px 20px;margin-bottom:12px}
+.qr{display:none}
+@media(min-width:960px){
+  .install{display:grid;grid-template-columns:1fr 125px;gap:20px;align-items:center}
+  .qr{display:grid;text-align:center;gap:6px;color:var(--muted);font-size:13px}
+  .qr img{background:white;border:1px solid var(--line);border-radius:12px;image-rendering:pixelated;width:125px;height:125px}
+}
+.download{display:inline-flex;align-items:center;gap:10px;background:var(--deep);color:white;border-radius:28px;font-size:16px;text-decoration:none;padding:14px 20px}
+.download svg{stroke:var(--lime)}
+.download:hover{background:#065c5a}
+.small,figcaption,footer{font-size:14px;color:var(--muted)}
+.steps{margin-top:30px;border-top:1px solid var(--line)}
+.steps button{width:100%;gap:15px;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
+.number{display:grid;place-items:center;flex:none;width:33px;height:33px;font:600 14px ui-monospace,monospace;border-radius:50%;color:var(--muted);background:var(--bg)}
+.steps strong,.steps small{display:block}
+.steps strong{font-size:16px}
+.steps small{font-size:14px;color:var(--muted);margin-top:3px}
+.steps button[aria-pressed=true] .number{background:var(--deep);color:var(--lime)}
+.steps button[aria-pressed=true] strong,.steps button:hover strong{color:var(--green)}
+figure{text-align:center}
+.phone{display:block;max-width:286px;margin:auto;border-radius:35px;border:6px solid #12383a;overflow:hidden;box-shadow:0 14px 40px #003d3421;cursor:zoom-in}
+.phone img{display:block;width:100%;height:auto}
+figcaption{margin-top:18px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,70px);padding:48px clamp(6px,3vw,38px)}
+h2{font-size:28px;margin-bottom:20px}
+details{border-top:1px solid var(--line);padding:15px 0}
+summary{cursor:pointer;font-weight:620}
+details p,.evidence p{font-size:15px;color:var(--muted);margin-top:10px}
+details a,.evidence a{display:inline-block;margin-top:10px;font-size:15px}
+.evidence .links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px}
+footer{border-top:1px solid var(--line);flex-wrap:wrap;justify-content:start;padding-block:20px 40px}
+footer span{margin-right:auto}
+@media(max-width:800px){
+  .hero{grid-template-columns:minmax(0,1fr) 230px;gap:25px;padding:24px}
+  header{padding-block:16px}
+  .steps{margin-top:22px}
+  .steps button{gap:10px}
+  .phone{border-radius:28px}
+}
+@media(max-width:660px){
+  .hero,.lower{display:block}
+  .hero{padding:24px 18px;border-radius:22px}
+  .lower{padding:36px 6px}
+  .evidence{margin-top:32px}
+  .brand{gap:7px;font-size:17px}
+  .brand img{width:31px}
+  nav{gap:13px;font-size:13px}
+  #language{padding:6px 11px}
+  h1{font-size:clamp(33px,9vw,43px)}
+  html:lang(zh) h1{font-size:clamp(28px,8.75vw,42px)}
+  .lead{font-size:16px}
+  .install{margin-top:20px}
+  figure{margin:24px auto 0}
+  .phone{max-width:min(252px,calc((100svh - 96px)*.45))}
+  footer span{width:100%}
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#101b1c;--card:#16282a;--ink:#eaf4f1;--muted:#b1c6c4;--green:#89e2c8;--line:#324749;--deep:#125553}
+  .phone{border-color:#52706e}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://github.com/linw-dev/pixel-helper"><img src="replay-192.png" width="37" height="37" alt=""><span data-zh="Pixel 助手">Pixel Helper</span></a>
+  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/latest" data-zh="稳定版">Stable release</a><button id="language">中文</button></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow" data-zh="采集版 4.3.0 预览 · Android 13+">Recorder 4.3.0 preview · Android 13+</p>
+      <h1 data-zh="Wi-Fi 断开后，&#10;手机连上了什么？">When Wi-Fi drops, what takes over?</h1>
+      <p class="lead" data-zh="记录本应用看到的默认网络，回看 Wi-Fi、移动网络和 VPN 的切换，找出 Android 等了多久才通过联网验证。无需 Root、SIM 或定位。">Record the default network Android shows this app. Replay changes between Wi-Fi, mobile and VPN, and see how long validation took. No root, SIM or location needed.</p>
+      <div class="install">
+        <div>
+          <div class="actions">
+            <a class="download" href="https://github.com/linw-dev/pixel-helper#build">
+              <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>
+              <span data-zh="从源码构建采集版">Build the recorder</span>
+            </a>
+            <a href="replay.html#five-minutes" data-zh="回放图中这 5 分钟 →">Replay these five minutes →</a>
+          </div>
+          <p class="small" data-zh="现提供源码预览。采集版不申请联网权限。">Source preview. The recorder has no internet permission.</p>
+        </div>
+        <div class="qr">
+          <img src="recorder-qr.png" width="125" height="125" alt="">
+          <span data-zh="扫码在手机上打开">Scan to open on your phone</span>
+        </div>
+      </div>
+      <div class="steps">
+        <button aria-pressed="false" data-image="start">
+          <span class="number">1</span><span><strong data-zh="先录 5 分钟">Start with five minutes</strong>
+          <small data-zh="点「开始网络采集」，保留默认的 5 秒间隔和 5 分钟上限，点「确认开始」。可随时停止。">Choose Record network, keep the five-second interval and tap Start recording. Stop at any time.</small></span>
+        </button>
+        <button aria-pressed="true" data-image="result">
+          <span class="number">2</span><span><strong data-zh="回看网络变化">Review the changes</strong>
+          <small data-zh="点「查看本次结果」或从「历史记录」中选择一次采集。打开「回放」，上下两排分别表示网络类型和验证状态。">Choose View results or open a session from History. Replay shows the network above and Android validation below.</small></span>
+        </button>
+        <button aria-pressed="false" data-image="timing">
+          <span class="number">3</span><span><strong data-zh="查看有没有漏采">Look for gaps</strong>
+          <small data-zh="点「查看采样详情」，对照实际和计划读数，核对最长间隔。休眠可能推迟读数，空档期间的网络状态未知。">Open Sampling details to compare the count with the full run target and check the longest interval. Sleep can delay readings.</small></span>
+        </button>
+      </div>
+    </div>
+    <figure>
+      <a class="phone" href="screens/recorder-result-en-4.3.png" target="_blank" rel="noopener"><img width="1080" height="2400" src="screens/recorder-result-en-4.3.png" alt="Replay of a five-minute network recording"></a>
+      <figcaption aria-live="polite"><span id="position">2 / 3</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
+    </figure>
+  </section>
+  <div class="lower">
+    <section>
+      <h2 data-zh="安装与使用">Installation and privacy</h2>
+      <details open>
+        <summary data-zh="已有 Pixel 助手，需要卸载吗？">Can I keep the full app?</summary>
+        <p data-zh="可以。采集版单独安装，记录独立保存。请保留原应用及恢复记录。以后从同一发布渠道升级。">Yes. The recorder installs alongside the full app and keeps separate history. Keep the original app and its recovery records. Update from the same release channel.</p>
+      </details>
+      <details>
+        <summary data-zh="如何安装预览版？">How do I install the preview?</summary>
+        <p data-zh="在电脑上按说明运行 ./build.sh recorder，安装本地签名的 APK。包名以 .local 结尾。请保留本地密钥供后续更新使用。">Follow the build instructions on your computer and run ./build.sh recorder. Install the locally signed APK. The package ends in .local. Keep the local key for updates.</p>
+        <a id="build" href="https://github.com/linw-dev/pixel-helper#build" data-zh="从源码构建 →">Build from source →</a>
+      </details>
+      <details>
+        <summary data-zh="哪些数据留在手机上？">What stays on the phone?</summary>
+        <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。通知可选。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type and validation. No Wi-Fi names, IP addresses or SIM identifiers are saved. Notifications are optional. Your chosen export destination may sync files to the cloud.</p>
+        <a href="https://github.com/linw-dev/pixel-helper/blob/main/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
+      </details>
+      <details>
+        <summary data-zh="可以记录真实的 Wi-Fi 通话状态吗？">Can I record Wi-Fi Calling?</summary>
+        <p data-zh="采集版可查看模拟的通话示例。真实的 IMS 和信号采集需使用完整版并取得直接 Root。Android 联网验证不能证明特定网站可用或实际通话成功。">The recorder includes a simulated voice replay. Live IMS and radio recording requires the full app and direct root. Android validation cannot confirm access to a particular site or a successful call.</p>
+        <a id="full" href="https://github.com/linw-dev/pixel-helper#device-support" data-zh="完整版的设备与权限 →">Full app requirements →</a>
+      </details>
+    </section>
+    <section class="evidence">
+      <h2 data-zh="在你的设备上表现如何？">How did it run on your device?</h2>
+      <p data-zh="用默认设置录 5 分钟，从起点到截止点通常可得到 61 次读数。只需正常使用手机，无需断网、改基带或拨打电话。">With the default settings, five minutes normally give 61 readings including the first and last. Use your phone normally. No need to disconnect, change modem settings or place a call.</p>
+      <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上 CSV、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep CSV files, logs, addresses and personal identifiers out of public issues.</p>
+      <div class="links">
+        <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml" data-zh="反馈设备兼容性 →">Share device results →</a>
+        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-430" data-zh="查看实测记录 →">Read test results →</a>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  <span data-zh="Pixel 助手 · 独立开源项目">Pixel Helper · Independent open-source project</span>
+  <a href="https://github.com/linw-dev/pixel-helper">GitHub</a>
+  <a href="https://github.com/linw-dev/pixel-helper/blob/main/LICENSE">GPL-3.0</a>
+  <a href="index.html" data-zh="完整版图文指南">Full guide (中文)</a>
+</footer>
+<script>
+const repo="https://github.com/linw-dev/pixel-helper";
+const byId=id=>document.getElementById(id);
+const steps=Array.from(document.querySelectorAll(".steps button"));
+const picture=document.querySelector(".phone");
+const language=new URLSearchParams(location.search).get("lang");
+let zh=language ? language==="zh" : navigator.language.startsWith("zh");
+let current=1;
+function show(index) {
+  current=index;
+  steps.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+  const step=steps[index];
+  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+"-4.3.png";
+  picture.href=name;
+  picture.firstElementChild.src=name;
+  picture.firstElementChild.alt=step.querySelector("strong").textContent;
+  byId("position").textContent=(index+1)+" / "+steps.length;
+}
+function translate() {
+  document.documentElement.lang=zh?"zh-CN":"en";
+  document.title=zh?"Pixel 助手采集版 · Android 13+":"Pixel Helper Recorder · Android 13+";
+  for(const item of document.querySelectorAll("[data-zh]")) {
+    item.dataset.en??=item.textContent;
+    item.textContent=zh?item.dataset.zh:item.dataset.en;
+  }
+  byId("language").textContent=zh?"English":"中文";
+  byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
+  document.querySelector(".download").href=byId("build").href;
+  byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
+  byId("results").hash=zh?"":"recorder-430";
+  show(current);
+}
+steps.forEach((step,index)=>step.onclick=()=>{
+  show(index);
+  if(matchMedia("(max-width:660px)").matches) picture.scrollIntoView({block:"center"});
+});
+byId("language").onclick=()=>{zh=!zh;translate()};
+translate();
+</script>
+</body>
+</html>

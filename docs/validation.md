@@ -1,3 +1,43 @@
+# Pixel 助手 4.3.0 · 网络采集版验证
+
+[English results](#recorder-430) · [回放这 5 分钟](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [安装与使用](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh)
+
+2026 年 12 月 25 日 UTC，版本号 40300。以下模拟器使用本地签名的独立采集版，包名带 `.local` 后缀。采集从应用界面启动，未授予通知权限。采集版[权限清单](../recorder/AndroidManifest.xml)没有联网、定位或电话权限。
+
+## Android 16 · 5 分钟内的 5 次网络切换
+
+在 AOSP ARM64 模拟器里选用默认的 5 秒间隔和 5 分钟上限。只在模拟器内开关 Wi-Fi 和移动数据。应用看到的默认网络依次为 Wi-Fi、移动网络、无默认网络、Wi-Fi、移动网络、Wi-Fi。前台服务到时自行停止。
+
+| 观察项 | 结果 |
+| --- | --- |
+| 实际 / 计划读数 | 61 / 61，含起始和截止读数 |
+| 首次 / 末次相对时间 | 0.003 秒 / 300.007 秒 |
+| 相邻读数最长间隔 | 5.089 秒，超过 12.5 秒的空档为 0 次 |
+| 未见默认网络 | 第 75.060 秒至第 110.013 秒，合计 34.953 秒 |
+| 默认网络可见 / 系统已验证 | 两项均为 88.3%，显示 4 分 25 秒 / 5 分钟 |
+
+用系统文件选择器导出逐次 CSV。离线回放页从文件名识别 5 秒间隔，显示 61 次读数、两项 88.3%，最长中断 35 秒，与应用一致。Chrome 导入期间没有发出网络请求。
+
+**读数缺失和未见网络如何区分？** [交互示例](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes)按上表的切换顺序和 5 秒刻度生成模拟读数。保留全部读数时，连续 7 次未见默认网络，约 35 秒。模拟漏掉这 7 次后，相邻读数从第 70 秒跳到第 110 秒，40 秒空档被排除。剩下的 4 分 20 秒均通过验证，100% 只覆盖这些已知时段。
+
+| 开始采集 | 回放切换 | 采样详情 |
+| :---: | :---: | :---: |
+| ![每 5 秒采集一次，最长 5 分钟](screens/recorder-start-zh-4.3.png) | ![回放定位到从移动网络切到无默认网络的一刻](screens/recorder-result-zh-4.3.png) | ![实际和计划均为 61 次，0 次采样空档](screens/recorder-timing-zh-4.3.png) |
+
+用相同的开发签名覆盖安装语言显示修复后，可从历史记录重新打开这次采集。另一次短测中，采集期间由英文切为简体中文，提前停止后切回英文，实时状态和停止提示跟随当前语言，界面明确标出记录提前结束。安装同版本完整版后，两版历史独立。卸载采集版后，完整版仍在运行。
+
+## Recorder 4.3.0
+
+On December 25, 2026 (UTC), an Android 16 AOSP emulator ran the local Recorder build with notifications off. Wi-Fi and mobile data were switched on the emulator only. The foreground service stopped at the five-minute limit. All 61 planned readings were saved. The last arrived at 300.007 seconds and the longest interval was 5.089 seconds. No interval exceeded the 12.5-second gap threshold.
+
+From 75.060 to 110.013 seconds the app saw no default network. The app and offline viewer both showed **35 seconds without a visible network** and **88.3% validated**. The viewer read the exported CSV without network requests. [Try omitting seven readings](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) in a simulation of the same transitions. The 40-second gap leaves 4 minutes and 20 seconds of known time. All of that time was validated.
+
+The recording survived a same-key update of the local build. A separate session checked switching languages during recording, stopping early and viewing the warning. The full app retained separate history and stayed installed after Recorder was removed. These results cannot establish carrier behavior, call quality, power consumption or physical-device sleep reliability.
+
+[Start recording](screens/recorder-start-en-4.3.png) · [Inspect the interruption](screens/recorder-result-en-4.3.png) · [Check sample timing](screens/recorder-timing-en-4.3.png)
+
+---
+
 # Pixel 助手 4.2.0 发布前验证
 
 2026 年 12 月 24 日，版本号 40200。在一台独立的 AOSP Android 16 ARM64 模拟器上操作应用，采集与导出均从界面发起。模拟器的网络状态只用于检查记录与回放。

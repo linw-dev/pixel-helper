@@ -78,7 +78,7 @@ footer a:last-child{margin-left:auto}
     <svg viewBox="24 18 66 71" aria-hidden="true"><circle cx="40" cy="69" r="7" fill="#e2ff91"/><g fill="none" stroke-width="9" stroke-linecap="round"><path stroke="#71efca" d="M37 49C49 49 60 59 60 71"/><path stroke="#d5fff4" d="M37 32C59 32 77 49 77 71"/></g></svg>
     <h1>Pixel 助手 4<small>离线使用指南　·　Android 13+</small></h1>
   </div>
-  <p><a href="replay.html">体验通话回放 →</a>　<a href="replay.html#network">体验网络切换 →</a><br>点选下方步骤查看应用界面。截图来自模拟器，双卡、节点、名单和覆盖数据均用于演示。</p>
+  <p><a href="recorder.html?lang=zh">网络采集版指南 →</a>　<a href="replay.html#five-minutes">回放 5 分钟 →</a><br>下方是完整版的操作指南。截图来自模拟器，双卡、节点、名单和覆盖数据均用于演示。</p>
 </header>
 <nav aria-label="章节">
   <a href="#start" aria-current="location">上手</a>
@@ -204,8 +204,11 @@ footer a:last-child{margin-left:auto}
       <a href="screens/zoom-8h-zh-4.2.png" class="step" target="_blank" rel="noopener">
         <b>放大查看这 5 秒</b><span>点「最长未见默认网络」，跳到 21:42:25。上排是默认网络类型，下排显示系统验证。点「下次变化」看到移动网络恢复，再点「查看全程」缩回 8 小时。</span>
       </a>
-      <a href="screens/network-start-4.1.png" class="step" target="_blank" rel="noopener">
-        <b>记录自己的网络</b><span>点「开始网络采集」，建议先试 5 分钟。无需 SIM、Root 或定位。助手只读取系统状态，不探测外网。需要通话与小区读数时，选择「采集 IMS 与信号」，需直接 Root 和已选择的 SIM。</span>
+      <a href="screens/recorder-start-zh-4.3.png" class="step" target="_blank" rel="noopener">
+        <b>记录自己的网络</b><span>图为独立采集版。点「开始网络采集」，默认每 5 秒一次，5 分钟后自动结束。无需 SIM、Root 或定位。需要通话与小区读数时，请在完整版选择「采集 IMS 与信号」，需直接 Root 和已选择的 SIM。</span>
+      </a>
+      <a href="screens/recorder-timing-zh-4.3.png" class="step" target="_blank" rel="noopener">
+        <b>检查采样空档</b><span>打开记录，点「查看采样详情」。相邻读数间隔超过设定值的 2.5 倍会计为空档。末次读数离原定结束时间还很远时，请确认是否手动停止或采集中断。</span>
       </a>
       <a href="screens/compare-zh-4.2.png" class="step" target="_blank" rel="noopener">
         <b>选一条历史记录作基准</b><span>录完两次，打开第二条，点「与历史记录对比」。选择第一条同类记录。这两段 5 分钟的模拟器记录里，系统验证率相差 8.3 个百分点。</span>
@@ -235,7 +238,7 @@ footer a:last-child{margin-left:auto}
     <a class="expand" href="screens/record-8h-zh-4.2.png" target="_blank" rel="noopener">
       <img src="screens/record-8h-zh-4.2.png" alt="模拟器八小时采集中，有五秒未见默认网络" loading="lazy" width="1080" height="2400">
     </a>
-    <figcaption aria-live="polite"><span>1 / 10</span> 点图查看原图 ↗</figcaption>
+    <figcaption aria-live="polite"><span>1 / 11</span> 点图查看原图 ↗</figcaption>
   </figure>
 </section>
 <section id="device" aria-labelledby="device-heading">
