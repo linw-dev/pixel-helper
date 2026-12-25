@@ -1,0 +1,15 @@
+{
+  "name": "Pixel Helper Replay",
+  "short_name": "Pixel Replay",
+  "description": "Review network validation and Wi-Fi Calling sessions locally.",
+  "id": "./replay.html",
+  "start_url": "./replay.html#network",
+  "scope": "./replay.html",
+  "display": "standalone",
+  "theme_color": "#073f43",
+  "background_color": "#f4f7f6",
+  "icons": [
+    {"src": "replay-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "replay-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
