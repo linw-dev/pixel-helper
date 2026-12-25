@@ -1,11 +1,14 @@
 package cn.lin.wificalling
 
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
-import android.os.PersistableBundle
 import android.net.Uri
+import android.os.Build
+import android.os.PersistableBundle
 import android.view.Gravity
 import android.widget.ScrollView
 import android.widget.Toast
@@ -90,6 +93,42 @@ internal fun MainActivity.copyReport(title: String, report: String) {
     val clip = ClipData.newPlainText(title, report)
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+internal fun MainActivity.openProject(path: String) {
+    val url = "https://github.com/linw-dev/pixel-helper$path"
+    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    catch (_: ActivityNotFoundException) {
+        AlertDialog.Builder(this).setTitle(R.string.recorder_no_browser).setMessage(url)
+            .setPositiveButton(R.string.recorder_copy_link) { _, _ -> copyReport("GitHub", url) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+}
+
+internal fun MainActivity.showWatchInfo(log: WatchLog? = null, snapshot: Boolean = false) {
+    val body = column()
+    val title = getString(if (log == null) R.string.recorder_help else R.string.watch_sampling)
+    val preview = buildString {
+        appendLine("${applicationInfo.loadLabel(packageManager)} · $appVersion")
+        append("${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        if (log != null) {
+            appendLine()
+            if (snapshot) appendLine(getString(R.string.watch_in_progress))
+            append(log.samplingSummary())
+        }
+    }
+    heading(body, getString(R.string.recorder_preview))
+    paragraph(body, preview, INK)
+    if (log != null) paragraph(body, getString(R.string.watch_sampling_note))
+    addButton(body, getString(R.string.recorder_copy), true) { copyReport(title, preview) }
+    paragraph(body, getString(R.string.recorder_warning), WARN)
+    clickableRow(body, getString(R.string.recorder_feedback), getString(R.string.recorder_browser)) {
+        openProject("/issues/new?template=compatibility.yml")
+    }
+    if (log == null) clickableRow(body, getString(R.string.recorder_source), getString(R.string.recorder_browser)) {
+        openProject("")
+    }
+    showPanel(title, body)
 }
 
 // Bound TextView layout and clipboard transactions. Prefer complete lines, even in large reports.

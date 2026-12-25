@@ -99,6 +99,13 @@ public final class WatchLogTest {
             throw new AssertionError("A network-only session must not report telephony measurements");
         WatchLog english = new WatchLog(config, WatchText.EN);
         for (WatchPoint point : log.getPoints()) english.add(point);
+        // Pending validation at 20 s isn't a missed reading. Only 30 to 50 s exceeds 2.5 intervals.
+        String timing = english.samplingSummary();
+        if (english.getGapCount()!=1 || english.getLongestInterval()!=20000 || !english.getEndsEarly() ||
+            !timing.contains("Full run target 61") || !timing.contains("20.000 s") ||
+            timing.contains("VPN") || timing.contains("Wi-Fi") ||
+            timing.contains("1700000000") || timing.contains("40.0%"))
+            throw new AssertionError("Device feedback needs timing without network or clock data");
         if (!log.csv().equals(english.csv()) || !english.report().contains("Sign-in needed → Validated") ||
             !english.feedbackStats().contains("40.0%") || english.feedbackStats().contains("VPN"))
             throw new AssertionError("Translate display and report labels, keep stable CSV values and aggregate-only feedback");

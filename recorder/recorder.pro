@@ -1,0 +1,6 @@
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable,InnerClasses,EnclosingMethod,Signature
+-keep,allowoptimization class cn.lin.wificalling.MainActivity { public <init>(); }
+-keep,allowoptimization class cn.lin.wificalling.WatchService { public <init>(); }
+-dontwarn org.jetbrains.annotations.NotNull
+-dontwarn org.jetbrains.annotations.Nullable

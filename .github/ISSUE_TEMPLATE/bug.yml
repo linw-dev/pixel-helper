@@ -20,9 +20,9 @@ body:
     attributes:
       label: Environment · 使用环境
       description: |
-        For the app, include version, phone, Android and access method. For replay, give the viewer version in the footer, browser and whether you used the website or offline HTML. For builds, list OS, JDK and SDK.
-        应用信息可在「设置 → 设备与权限 → 问题反馈」预览。网页回放请填写页脚版本、浏览器和在线或离线方式。构建问题请填写系统、JDK 和 SDK 版本。
-      placeholder: Viewer 4.2 · Firefox · Offline HTML
+        Include the edition, version, model and Android version. In Recorder, open About and feedback. For replay, include the footer version, browser and how you opened it (website, installed viewer or HTML). For builds, list the target, OS, JDK and SDK.
+        采集版点「关于与反馈」，完整版点「设置 → 设备与权限 → 问题反馈」。网页回放请填写页脚版本、浏览器和打开方式（网页、已安装的回放页或 HTML）。构建问题请填写构建目标、系统、JDK 和 SDK 版本。
+      placeholder: Viewer 4.3 · Chrome · Installed viewer
     validations:
       required: true
   - type: textarea

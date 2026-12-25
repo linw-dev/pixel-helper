@@ -4,6 +4,12 @@
 
 You can work on replay, diagnostics and the documentation without a rooted device. Open [the viewer](docs/replay.html) from a local checkout or use the [network](https://linw-dev.github.io/pixel-helper/replay.html#network) and [Wi-Fi Calling](https://linw-dev.github.io/pixel-helper/replay.html) examples. On Android, open **Network recorder → Try a replay** to see both scenarios.
 
+## Android editions
+
+The [standalone recorder](recorder/AndroidManifest.xml) and [full app](AndroidManifest.xml) use separate launchers and app identities. Both compile the same sampling loop, archive, timeline, statistics and export code. [compile.sh](compile.sh) lists the recorder sources. The recorder includes the Kotlin runtime and icon resources. It excludes the root bridge, Shizuku, location reader and external probes. Simulated IMS readings are available in the examples.
+
+`./build.sh recorder` builds `io.github.linw_dev.pixelhelper.recorder.local` for development. `./build.sh recorder-unsigned` produces `build/recorder-unsigned/aligned.apk` for separate signing under `io.github.linw_dev.pixelhelper.recorder`. It reads no keystore. The full app keeps `cn.lin.wificalling.kotlin`. Run `./compile.sh` before the shared JVM checks if you built only Recorder.
+
 ## Where to start
 
 The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). After building, run the focused check for the behavior you changed. The test script uses the Android-compatible JSON library described in the [build instructions](README.md#focused-tests).
@@ -22,6 +28,8 @@ The [missing-minute example](https://linw-dev.github.io/pixel-helper/replay.html
 When reporting a problem or opening a pull request, explain what you expected, what happened and what you checked. Distinguish simulated results from device observations. Use invented values in examples. Keep logs, identifiers, exported recordings, backups and signing keys private. There is no need to place a call or change modem settings to contribute.
 
 ## 中文
+
+[独立采集版](recorder/AndroidManifest.xml)与[完整版](AndroidManifest.xml)共用采样循环、历史、回放、统计与导出。[compile.sh](compile.sh) 列出采集版源码，不编入 Root 桥接、Shizuku、定位读取和外部探测，保留模拟通话示例。`./build.sh recorder` 生成包名带 `.local` 的自测版，`./build.sh recorder-unsigned` 生成待独立签名的 `build/recorder-unsigned/aligned.apk`，不读取密钥。仅构建采集版后，需先运行 `./compile.sh` 再执行共用 JVM 定向检查。
 
 无需 Root 也能改进回放、诊断与文档。下载源码后可离线打开 [docs/replay.html](docs/replay.html)，也能在线体验[网络验证](https://linw-dev.github.io/pixel-helper/replay.html#network)和[通话注册](https://linw-dev.github.io/pixel-helper/replay.html)。在应用首页点「网络采集 → 体验采集回放」可查看这两段示例。
 

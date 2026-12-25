@@ -1,30 +1,27 @@
 #!/bin/bash
 set -euo pipefail
 project_dir="$(cd "$(dirname "$0")" && pwd)"
-sdk_dir="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
-build_tools_dir="$sdk_dir/build-tools/36.1.0"
-android_jar="$sdk_dir/platforms/android-36/android.jar"
-build_dir="$project_dir/build"
-version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$project_dir/AndroidManifest.xml")"
-apk="$build_dir/pixel-helper-$version.apk"
-keystore_path="${KEYSTORE_PATH:-}"
-if [[ -z "$keystore_path" && -f "$project_dir/.signing/keystore-path" ]]; then
-    keystore_path="$(cat "$project_dir/.signing/keystore-path")"
+source "$project_dir/tools/target.sh"
+keystore_path=""
+if [[ "$target" == full ]]; then
+    keystore_path="${KEYSTORE_PATH:-}"
+    if [[ -z "$keystore_path" && -f "$project_dir/.signing/keystore-path" ]]; then
+        keystore_path="$(cat "$project_dir/.signing/keystore-path")"
+    fi
 fi
 if [[ -n "$keystore_path" && ! -f "$keystore_path" ]]; then
     printf 'Signing key unavailable. Check KEYSTORE_PATH or .signing/keystore-path.\n' >&2
     exit 1
 fi
 rm -rf "$build_dir/generated" "$build_dir/classes" "$build_dir/dex" "$build_dir/assets"
-bash "$project_dir/compile.sh"
+bash "$project_dir/compile.sh" "$target"
 mkdir -p "$build_dir/dex" "$build_dir/assets/licenses"
 cp "$project_dir/LICENSE" "$build_dir/assets/licenses/LICENSE-Pixel-Helper.txt"
 cp "$project_dir"/libs/LICENSE-*.txt "$project_dir/libs/THIRD-PARTY-NOTICES.txt" "$build_dir/assets/licenses/"
 "${JAVA_HOME:+$JAVA_HOME/bin/}jar" cf "$build_dir/classes.jar" -C "$build_dir/classes" .
-libraries=("$project_dir"/libs/*.jar)
 "${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$build_tools_dir/lib/d8.jar" com.android.tools.r8.R8 \
     --release --min-api 33 --lib "$android_jar" --output "$build_dir/dex" \
-    --pg-conf "$project_dir/tools/release.pro" --no-data-resources \
+    --pg-conf "$rules" --no-data-resources \
     "$build_dir/classes.jar" "${libraries[@]}"
 cp "$build_dir/base.apk" "$build_dir/unsigned.apk"
 (
@@ -36,6 +33,13 @@ cp "$build_dir/base.apk" "$build_dir/unsigned.apk"
     zip -qr "$build_dir/unsigned.apk" assets
 )
 "$build_tools_dir/zipalign" -f -p 4 "$build_dir/unsigned.apk" "$build_dir/aligned.apk"
+if [[ "$target" == recorder-unsigned ]]; then
+    printf 'Unsigned recorder for external signing: %s\n' "$build_dir/aligned.apk"
+    exit 0
+fi
+if [[ "$target" == recorder ]]; then
+    keystore_path="$project_dir/.signing/recorder-local.p12"
+fi
 keystore_path="${keystore_path:-$project_dir/.signing/local-debug.p12}"
 if [[ ! -f "$keystore_path" ]]; then
     mkdir -p "$(dirname "$keystore_path")"

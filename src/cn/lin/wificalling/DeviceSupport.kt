@@ -1,8 +1,5 @@
 package cn.lin.wificalling
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 
 /** Same device and firmware conditions as the NV controllers. Does not probe the modem. */
@@ -34,15 +31,6 @@ internal fun MainActivity.showFeedback() {
     }
     listRow(body, R.drawable.ic_info, "查看项目源码", "外部打开") { openProject("") }
     showPanel("问题反馈", body)
-}
-
-private fun MainActivity.openProject(path: String) {
-    val url = "https://github.com/linw-dev/pixel-helper$path"
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {
-        showHelp("没有可用的浏览器", url)
-    }
 }
 
 internal fun MainActivity.showDeviceSupport() {

@@ -5,11 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Handler
@@ -17,42 +15,42 @@ import android.os.Looper
 import android.os.SystemClock
 import org.json.JSONObject
 import java.util.concurrent.Executors
-import kotlin.math.cos
-import kotlin.math.roundToInt
+
+/** The recorder build supplies only NetworkInput. SIM and location access live in the full app. */
+internal interface WatchInput {
+    fun read(first: Boolean): JSONObject?
+    val grid: Pair<Long, GridPoint>? get() = null
+    fun stop() {}
+    fun close() {}
+}
+
+internal object NetworkInput : WatchInput {
+    override fun read(first: Boolean) = JSONObject()
+}
 
 /** Bounded user-started foreground observation. No wake lock or boot receiver. */
 class WatchService : Service() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val archive by lazy { WatchArchive(this) }
-    private var child: BridgeSession? = null
+    private var input: WatchInput = NetworkInput
     private var started = 0L
     private lateinit var config: WatchConfig
-    private var initial = ""
     private var count = 0
+    private var latest: WatchPoint? = null
     private var lastUpdate = -1L
     @Volatile private var stopped = false
-    @Volatile private var grid: Pair<Long, GridPoint>? = null
-    private var origin: Location? = null
-    private val location = LocationListener { next ->
-        if (stopped || !next.hasAccuracy() || next.accuracy > 60) return@LocationListener
-        val base = origin ?: next.also { origin = it }
-        val dx = ((next.longitude - base.longitude + 540) % 360 - 180) * cos(Math.toRadians(base.latitude))
-        val dy = next.latitude - base.latitude
-        grid = next.elapsedRealtimeMillis to GridPoint((dx * 111320 / 60).roundToInt(), (dy * 111320 / 60).roundToInt())
-    }
     private val poll = Runnable { capture() }
 
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == STOP) {
-            finish(getString(R.string.watch_ended))
+            finish(R.string.watch_ended)
             return START_NOT_STICKY
         }
         if (running != null) return START_NOT_STICKY
         config = WatchConfig.parse(JSONObject(intent.getStringExtra("config")!!))
-        if (!config.networkOnly) initial = JSONObject().put("sim", intent.getStringExtra("sim")).put("radio", config.radio).toString()
         running = this
         current = config
         recorded = null
@@ -63,12 +61,11 @@ class WatchService : Service() {
         try {
             val type = (if (config.grid) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0) or
                 (if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
-            summary = if (config.networkOnly) getString(R.string.watch_read_network) else getString(R.string.watch_connect_sim)
-            startForeground(ID, notice(summary), type)
-            if (config.grid) getSystemService(LocationManager::class.java).requestLocationUpdates(
-                LocationManager.FUSED_PROVIDER, config.interval * 1000L, 0f, mainExecutor, location)
+            message = if (config.networkOnly) R.string.watch_read_network else R.string.watch_connect_sim
+            startForeground(ID, notice(), type)
+            input = openWatchInput(config, intent)
         } catch (_: RuntimeException) {
-            finish(if (config.grid) getString(R.string.watch_failed_grid) else getString(R.string.watch_failed), notify = true)
+            finish(if (config.grid) R.string.watch_failed_grid else R.string.watch_failed, notify = true)
             return START_NOT_STICKY
         }
         updates?.invoke()
@@ -76,13 +73,13 @@ class WatchService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun notice(text: String): Notification {
+    private fun notice(): Notification {
         val open = PendingIntent.getActivity(this, ID, Intent(this, MainActivity::class.java).setAction(OPEN),
             PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, ID, Intent(this, WatchService::class.java).setAction(STOP),
             PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
-            .setContentTitle("${watchText.label(config)} · ${getString(R.string.watch_title)}").setContentText(text)
+            .setContentTitle("${watchText.label(config)} · ${getString(R.string.watch_title)}").setContentText(summary(this))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.watch_stop), stop).build())
             .setOnlyAlertOnce(true).setOngoing(true).build()
@@ -106,23 +103,17 @@ class WatchService : Service() {
         val deadline = started + config.minutes * 60_000L
         // Close the last interval with a local sample. Never start a SIM query after the deadline.
         if (begin >= deadline && (!config.networkOnly || begin - deadline >= config.interval * 1000L)) {
-            finish(getString(R.string.watch_deadline), notify = true)
+            finish(R.string.watch_deadline, notify = true)
             return
         }
         val first = count == 0
         io.execute {
             val outcome = runCatching {
-                val json = if (config.networkOnly) JSONObject() else {
-                    val pipe = child ?: BridgeSession.watch(applicationInfo.sourceDir).also { child = it }
-                    val reading = pipe.request(if (first) initial else "READ", 20)
-                    if (reading.optBoolean("changed")) return@runCatching null
-                    check(!reading.has("error"))
-                    reading
-                }
+                val json = input.read(first) ?: return@runCatching null
                 recordNetwork(json)
                 val now = SystemClock.elapsedRealtime()
                 json.put("ms", now - started)
-                val fix = grid
+                val fix = input.grid
                 if (config.grid && fix != null && now - fix.first in 0..30000L)
                     json.put("x", fix.second.east).put("y", fix.second.north)
                 val point = WatchPoint(json)
@@ -137,23 +128,22 @@ class WatchService : Service() {
                 val point = outcome.getOrNull()
                 if (point == null) {
                     finish(when {
-                        config.networkOnly -> getString(R.string.watch_interrupted)
-                        outcome.isFailure -> getString(R.string.watch_interrupted_root)
-                        else -> getString(R.string.watch_sim_changed)
+                        config.networkOnly -> R.string.watch_interrupted
+                        outcome.isFailure -> R.string.watch_interrupted_root
+                        else -> R.string.watch_sim_changed
                     }, notify = true)
                     return@post
                 }
                 count++
                 if (first) recorded = config
                 if (started + point.elapsed >= deadline) {
-                    finish(getString(R.string.watch_deadline), notify = true)
+                    finish(R.string.watch_deadline, notify = true)
                     return@post
                 }
-                val status = if (config.networkOnly) watchText.caption(point) else watchText.voice(point)
-                summary = getString(R.string.watch_live, watchText.time(point.elapsed), count, status)
+                latest = point
                 if (point.elapsed / 60_000 != lastUpdate) {
                     lastUpdate = point.elapsed / 60_000
-                    getSystemService(NotificationManager::class.java).notify(ID, notice(summary))
+                    getSystemService(NotificationManager::class.java).notify(ID, notice())
                 }
                 updates?.invoke()
                 main.postDelayed(poll, config.nextDelay(SystemClock.elapsedRealtime() - started))
@@ -161,22 +151,21 @@ class WatchService : Service() {
         }
     }
 
-    private fun finish(reason: String, notify: Boolean = false) {
+    private fun finish(reason: Int, notify: Boolean = false) {
         if (stopped) return
         stopped = true
-        summary = reason
-        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), reason)
+        latest = null
+        message = reason
+        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), getString(reason))
         stopSelf()
     }
 
     override fun onDestroy() {
-        if (!stopped) summary = getString(R.string.watch_system_stop)
+        if (!stopped) message = R.string.watch_system_stop
         stopped = true
-        if (::config.isInitialized && config.grid) getSystemService(LocationManager::class.java).removeUpdates(location)
-        grid = null
-        origin = null
+        input.stop()
         main.removeCallbacksAndMessages(null)
-        io.execute { child?.close() }
+        io.execute { input.close() }
         io.shutdown()
         if (running === this) {
             running = null
@@ -196,9 +185,18 @@ class WatchService : Service() {
         internal var current: WatchConfig? = null
             private set
         internal var recorded: WatchConfig? = null
-        var summary = ""
-            private set
+        private var message = R.string.watch_idle
+
+        // Android may recreate the activity in another language while this process stays alive.
+        internal fun summary(context: Context): String {
+            val service = running
+            val point = service?.latest ?: return context.getString(message)
+            val words = context.watchText
+            val status = if (service.config.networkOnly) words.caption(point) else words.voice(point)
+            return context.getString(R.string.watch_live, words.time(point.elapsed), service.count, status)
+        }
+
         internal var updates: (() -> Unit)? = null
-        fun stop() { running?.run { finish(getString(R.string.watch_ended)) } }
+        fun stop() { running?.finish(R.string.watch_ended) }
     }
 }

@@ -1,13 +1,8 @@
 package cn.lin.wificalling
 
-import android.Manifest
 import android.app.AlertDialog
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -237,19 +232,4 @@ internal fun MainActivity.confirmWifiMode(mode: WifiIpv6Mode) {
                 if (tab == Screen.JOURNAL) render()
             }
         }.show()
-}
-
-internal fun MainActivity.configureNotifications() {
-    val permission = Manifest.permission.POST_NOTIFICATIONS
-    val prefs = getPreferences(Context.MODE_PRIVATE)
-    if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("askedForNotice", false)) {
-        prefs.edit().putBoolean("askedForNotice", true).apply()
-        requestPermissions(arrayOf(permission), 310)
-        return
-    }
-    try {
-        startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-    } catch (_: Exception) {
-        showError("请在系统设置中打开 Pixel 助手 4 的通知。")
-    }
 }

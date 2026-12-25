@@ -1,5 +1,8 @@
 Pixel 助手 — 第三方依赖说明
 
+The standalone recorder includes the Kotlin standard library and icon
+resources. Shizuku and AndroidX Annotation are used only by the full app.
+
 Shizuku API 13.1.5
 Components: dev.rikka.shizuku:api, provider, aidl, shared
 Copyright (c) 2021 RikkaW

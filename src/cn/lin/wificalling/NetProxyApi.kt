@@ -94,4 +94,3 @@ internal class NetProxyApi private constructor(private val endpoint: String, pri
 }
 
 internal fun JSONArray.strings() = List(length()) { getString(it) }
-internal fun JSONArray.objects() = List(length()) { getJSONObject(it) }

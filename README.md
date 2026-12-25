@@ -1,12 +1,27 @@
 # Pixel Helper · Pixel 助手
 
-[中文说明](README.zh-CN.md) · [Try the replay](https://linw-dev.github.io/pixel-helper/replay.html) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build) · [Releases](https://github.com/linw-dev/pixel-helper/releases)
+[中文说明](README.zh-CN.md) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html#network) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
 
-**Wi-Fi is back. Is Wi-Fi Calling ready?** Pixel Helper shows each SIM’s Wi-Fi Calling switch, IMS registration path and current Wi-Fi voice capability. Replay a recording to see how these changed as the phone moved between networks.
+**When Wi-Fi drops, what takes over?** Record the default network Android shows this app, replay the switch to mobile data and see how long Wi-Fi took to pass Android’s internet check when you came back.
 
-**4.2.0 · Android 13+ · English and Chinese recorder and web viewer**. The rest of the app is in Chinese. This independent project is distributed as source. [Build a local APK](#build) or explore the examples in your browser. [Stable release](https://github.com/linw-dev/pixel-helper/releases/latest)
+**4.3.0 source preview · Android 13+** · [Build Recorder](#build) · [Stable release and offline viewer](https://github.com/linw-dev/pixel-helper/releases/latest)
+
+| Edition | What you can do |
+| --- | --- |
+| [Recorder](#build) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
+| [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
+
+Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
 
 ## Start without root
+
+1. Open **Pixel Helper Recorder** and choose **Record network**. Keep **5 s** and **5 min**, then tap **Start recording**. You can leave the app.
+2. Tap **View results** when it finishes, or open a session from **History**. Choose **Replay** to inspect changes. **Sampling details** shows the last reading, longest interval and any gaps.
+3. Record again and choose **Compare sessions** in the second recording. Pick the first as the baseline. The difference is current minus baseline in percentage points. Try [**By network**](docs/screens/routes-en-4.2.png) if you used more than one network.
+
+The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
+
+### Explore simulated recordings in a browser
 
 [Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. All examples use simulated data.
 
@@ -16,19 +31,11 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 
 **Find a short interruption in a long recording.** Expand **Jump to the longest interruptions and gaps** below the graph. Pick a row to inspect the start of an interruption or the middle of a sampling gap. Short intervals in long files open in a five-minute window. Choose **Full session** to zoom out.
 
-On an English-language Android device, open **Network recorder** on the home screen. No SIM, root or location access is required.
-
-1. Choose **Record network**, select **5 min** and tap **Start recording**. You can leave the app.
-2. After five minutes, open **History** and choose your recording. Tap **Replay** to inspect changes.
-3. After a second recording, open it and tap **Compare sessions**. Choose the first recording as the baseline. The difference is current minus baseline in percentage points. If you used more than one network, choose [**By network**](docs/screens/routes-en-4.2.png) to see the rates and known times separately.
-
-The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
-
 ## A 15-second Wi-Fi Calling delay
 
 [Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
 
-- **On Android**, open **Network recorder → Try a replay → Voice demo**. The examples run without root, a SIM or location access and leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier.
+- **On Android**, open **Try a replay → Voice demo** in Recorder. Simulated examples leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier. Live IMS recording requires the full app and direct root.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
 - **Offline**, open the [hosted viewer](https://linw-dev.github.io/pixel-helper/replay.html#network) online once. When the footer says **Ready offline**, you can reopen it without a connection. Choose **Install viewer** if your browser offers it, or **Download offline viewer** to keep a single HTML file. Both include the four examples. Neither stores imported CSVs. The browser viewer cannot record your phone’s network.
@@ -45,7 +52,7 @@ The recorder reads Android’s network state without sending probes or saving Wi
 
 The first two screens show five-minute emulator tests with different periods offline. The last two use the built-in examples. Read the [illustrated guide](https://linw-dev.github.io/pixel-helper/) in Chinese, or open [docs/index.html](docs/index.html) offline. In the [eight-hour emulator test](docs/validation.md#english-summary), the recorder saved 5,761 readings. The app and the viewer both found the same five-second interruption.
 
-## What you can check
+## Full app features
 
 - **Wi-Fi Calling (VoWiFi).** Compare both SIMs and check whether IMS registered over cellular or Wi-Fi. The [diagnostic report](src/cn/lin/wificalling/WfcDiagnosis.kt) separates current observations from earlier gateway and call errors.
 - **Signal history.** Compare two samples at the same spot or record up to eight hours. The [timeline](src/cn/lin/wificalling/WatchLog.kt) separates unknown time from outages. Jump to the longest loss of IMS registration, filter events or zoom in on five minutes around the cursor. Channels outside the reported band’s known downlink range stay visible and are excluded from time spent on that band.
@@ -54,7 +61,7 @@ The first two screens show five-minute emulator tests with different periods off
 
 ## Device support
 
-Start with **设置 → 设备与权限** (Settings → Device and permissions). You can explore local network details, WebRTC checks and the LTE/NR frequency calculator without privileged access.
+Recorder uses its own package, `io.github.linw_dev.pixelhelper.recorder`. The full app retains `cn.lin.wificalling.kotlin`. To update either one, keep the same signature. In the full app, start with **设置 → 设备与权限** (Settings → Device and permissions). You can explore local network details, WebRTC checks and the LTE/NR frequency calculator without privileged access.
 
 | Task | Requirements |
 | --- | --- |
@@ -66,7 +73,7 @@ Start with **设置 → 设备与权限** (Settings → Device and permissions).
 | Write modem bands or channels **(experimental)** | Root privileges, Pixel 9 Pro and baseband `g5400c-260604-260807-B-16035863`. LTE edits also require SKU `GR83Y`. |
 
 > [!WARNING]
-> Version 4.2 was checked on an Android 16 emulator. Physical Pixel 9 Pro checks in 4.0 were read-only. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
+> Read the [test results and limitations](docs/validation.md) before using the full app. Modem, APN and calling changes can interrupt service on both SIMs. Check backups under **修改与恢复** before making changes. Before uninstalling or clearing app data, stop active tasks, restore any settings you want to undo and return Wi-Fi IPv6 to **跟随系统**. Uninstalling removes local recovery records.
 
 ## Build
 
@@ -77,14 +84,21 @@ The scripts invoke Kotlin 2.2.0 directly. If you already have the Gradle 9.0.0 b
 ```sh
 git clone https://github.com/linw-dev/pixel-helper.git
 cd pixel-helper
-./build.sh
+./build.sh recorder
 ```
 
-The build runs offline once the tools are installed. The script signs and verifies `build/pixel-helper-4.2.0.apk`. At signing time it creates `.signing/local-debug.p12` if needed. Keep this key private and reuse it for updates. Finish any calls and stop recordings before updating. An APK signed with a different key cannot directly update an existing installation.
+The build runs offline once the tools are installed. Pick the edition you need.
+
+| Command | Output | Signing key |
+| --- | --- | --- |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.3.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.3.0.apk` | `.signing/local-debug.p12` by default |
+
+Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 
 ### Focused tests
 
-After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JAR](https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar) if it is outside the Maven cache path in [test.sh](test.sh).
+Run `./compile.sh` or build the full app first. The shared tests use both network and IMS samples. Set `JSON_JAR` to the downloaded [Android-compatible org.json JAR](https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar) if it is outside the Maven cache path in [test.sh](test.sh).
 
 ```sh
 ./test.sh WfcDiagnosis WatchLog PrivacyFindings
@@ -94,13 +108,15 @@ After building, set `JSON_JAR` to the downloaded [Android-compatible org.json JA
 
 [Contributing](CONTRIBUTING.md) maps the replay, diagnostics and privacy code to focused checks you can run without a phone.
 
-Both recorders run only after confirmation, for up to eight hours. They keep the latest eight sessions together. The app takes no wake lock, so sleep can leave gaps. Refresh the recording after it stops to include all saved readings. Network-only CSV files contain elapsed time, network type and Android validation state.
+Recording starts after confirmation and can run for up to eight hours. Each installation keeps its latest eight sessions. The app takes no wake lock, so sleep can leave gaps. Refresh an open snapshot after recording stops. Network-only CSV files contain elapsed time, network type and Android validation state.
 
-External probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. For public feedback, **Export session → Preview statistics** gives you aggregate statistics without clock times, SIM slots, channels or individual readings.
+Open **Sampling details** to review the model, OS, settings, number of readings, last reading, longest interval and gaps. The preview leaves out network types, connection results, SIM details and clock times. A five-minute network session at five-second intervals targets **61 readings**, including both endpoints. One skipped reading can leave a ten-second interval. Only intervals longer than 12.5 seconds count as gaps at this setting. Rates cover the time up to the last reading, even if the session stopped early.
+
+In the full app, external probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. **Export session → Preview statistics** gives you aggregate connection results without clock times, SIM slots, channels or individual readings.
 
 [Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
 
-Under **设置 → 设备与权限 → 问题反馈**, preview and copy the app version, phone model, Android version and access method. Opening GitHub sends none of those fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
+Open **About and feedback** in Recorder, or **设置 → 设备与权限 → 问题反馈** in the full app. Opening GitHub sends none of the preview fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
 
 ## License
 

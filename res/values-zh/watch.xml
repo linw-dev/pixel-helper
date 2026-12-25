@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="watch_english">false</bool>
+    <string name="recorder_name">Pixel 助手采集版</string>
+    <string name="recorder_back">返回采集</string>
+    <string name="recorder_privacy">采集版没有联网、定位和电话权限。开始时间、采集设置和读数均保存在本机，由你决定是否导出或分享。</string>
+    <string name="recorder_help">关于与反馈</string>
+    <string name="recorder_preview">设备信息预览</string>
+    <string name="recorder_copy">复制预览内容</string>
+    <string name="watch_sampling">查看采样详情</string>
+    <string name="watch_gap_count">%1$d 次空档</string>
+    <string name="watch_ends_early">末次读数距 %1$d 分钟上限还有一个采样间隔以上，统计截止到该读数。可能是提前停止或采集被中断。</string>
+    <string name="watch_in_progress">采集中途的快照</string>
+    <string name="watch_sampling_note">相邻读数间隔超过设定值的 2.5 倍算作空档。漏采一次可能仍未达到这个阈值。预览已省略具体时刻、网络类型、联网结果和 SIM 信息。</string>
+    <string name="recorder_feedback">反馈设备兼容性</string>
+    <string name="recorder_browser">打开 GitHub</string>
+    <string name="recorder_no_browser">没有可用的浏览器</string>
+    <string name="recorder_copy_link">复制链接</string>
+    <string name="recorder_warning">打开公开表单时不会附带设备信息。只粘贴你愿意公开的内容，请勿上传原始记录、地址或个人标识。</string>
+    <string name="recorder_source">源码与许可证</string>
+    <string name="recorder_error">操作未完成，请检查采集记录及剩余存储空间。</string>
     <string name="watch_status">采集状态</string>
     <string name="watch_history">历史记录</string>
     <string name="watch_refresh_progress">刷新进度</string>
@@ -25,6 +43,7 @@
     <string name="watch_calling">WLAN 通话</string>
     <string name="watch_settings_restore">设置与恢复</string>
     <string name="watch_notifications">后台任务通知</string>
+    <string name="watch_notification_error">请在系统设置中打开本应用的通知。</string>
     <string name="watch_system_settings">系统设置</string>
     <string name="watch_local">本机网络</string>
     <string name="watch_interval">采集间隔</string>
@@ -37,7 +56,7 @@
     <string name="watch_include_grid">生成相对覆盖热力图</string>
     <string name="watch_grid_note">使用直接 Root。覆盖图另需精确定位，只保存约 60 米的相对网格。网格代表采样点，无法推算基站位置。</string>
     <string name="watch_local_note">仅读取助手可见的默认网络类型和系统验证状态，不发起联网检测，不读取 SIM 或位置，不保存网络名称或 IP 地址。</string>
-    <string name="watch_notice">离页后继续，随时可回到此页停止。开启通知后也可从通知停止。短间隔会增加耗电。休眠时可能出现空档。两种采集合计保留最近 8 次。</string>
+    <string name="watch_notice">离页后继续，随时可回到此页停止。开启通知后也可从通知停止。短间隔会增加耗电。休眠时可能出现空档。应用合计保留最近 8 次采集。</string>
     <string name="watch_confirm_start">确认开始</string>
     <string name="watch_location_off">定位已关闭</string>
     <string name="watch_location_help">请先开启系统定位，或取消覆盖图。</string>

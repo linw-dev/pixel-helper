@@ -35,9 +35,6 @@ internal class PrimarySignal private constructor(cell: JSONObject, val time: Lon
     }
 }
 
-internal fun JSONObject.measurement(key: String): Int? =
-    (opt(key) as? Number)?.toInt()?.takeUnless { it == Int.MAX_VALUE }
-
 internal enum class SignalMetric(val unit: String) { RSRP("dBm"), RSRQ("dB"), SINR("dB") }
 
 /** At most one minute of primary observations, held in memory for the selected SIM only. */

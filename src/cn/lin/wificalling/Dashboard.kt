@@ -28,7 +28,7 @@ internal fun MainActivity.renderHome() {
         val running = card()
         if (capture != null) {
             toolSectionHeader(running, getString(R.string.watch_recording, watchText.label(capture)), getString(R.string.watch_view)) { open(Screen.WATCH) }
-            live = paragraph(running, WatchService.summary, GREEN)
+            live = paragraph(running, WatchService.summary(this), GREEN)
         }
         if (scenes) {
             toolSectionHeader(running, "自动场景已开启", "管理") { open(Screen.SCENES) }
@@ -38,7 +38,7 @@ internal fun MainActivity.renderHome() {
     }
     bindWatch = {
         if (capture != WatchService.current || scenes != SceneService.running) render()
-        else live?.setIfChanged(WatchService.summary)
+        else live?.setIfChanged(WatchService.summary(this))
     }
     renderShortcuts()
     val services = column()

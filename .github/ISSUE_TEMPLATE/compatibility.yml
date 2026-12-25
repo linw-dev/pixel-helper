@@ -13,15 +13,17 @@ body:
     attributes:
       label: Environment · 使用环境
       description: |
-        App version, model, Android version and access method. Add the baseband version only if relevant.
-        应用版本、机型、Android 版本与授权方式。仅在涉及基带时补充固件版本。
-      placeholder: Pixel Helper 4.1.0 · Pixel 9 Pro · Android 16 · No root
+        Recorder or full app, version, model and Android version. In the full app, mention the access method used.
+        请注明采集版或完整版、应用版本、机型及 Android 版本。完整版请补充授权方式。
+      placeholder: Pixel Helper Recorder 4.3.0 · Pixel 9 Pro · Android 17
     validations:
       required: true
   - type: textarea
     id: observations
     attributes:
       label: Feature and result · 功能与实测结果
-      description: Which screen did you try? Which values were available, missing or unexpected? 请说明页面及能看到、缺失或异常的项目。
+      description: |
+        What worked or was missing? For recording, mention whether you stopped early or let it finish. You can paste the preview from Sampling details after checking it. Do not attach your CSV.
+        请说明实测功能、结果及异常。涉及采集时，请注明是否手动提前停止，可核对后粘贴「查看采样详情」中的预览。请勿附上 CSV。
     validations:
       required: true

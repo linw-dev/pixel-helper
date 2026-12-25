@@ -3,12 +3,6 @@ package cn.lin.wificalling
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-internal fun displayTime(at: Long, day: Boolean = false): String =
-    SimpleDateFormat(if (day) "MM-dd HH:mm:ss" else "HH:mm:ss", Locale.getDefault()).format(Date(at))
 
 /** Private, bounded operation history. Recovery uses the inverse delta, never a complete proxy config. */
 internal object NetworkJournal {

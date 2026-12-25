@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="watch_english">true</bool>
+    <string name="recorder_name">Pixel Helper Recorder</string>
+    <string name="recorder_back">Back to recorder</string>
+    <string name="recorder_privacy">No internet, location or phone permissions. Start time, sampling settings and readings stay on this device until you export or share them.</string>
+    <string name="recorder_help">About and feedback</string>
+    <string name="recorder_preview">Device information preview</string>
+    <string name="recorder_copy">Copy preview</string>
+    <string name="watch_sampling">Sampling details</string>
+    <string name="watch_gap_count">Gaps · %1$d</string>
+    <string name="watch_ends_early">The last reading came more than one interval before the %1$d min limit. Rates end at that reading. You may have stopped early, or recording may have been interrupted.</string>
+    <string name="watch_in_progress">Progress snapshot</string>
+    <string name="watch_sampling_note">A gap is longer than 2.5 sample intervals. A single skipped reading may leave no gap. This preview omits clock times, network types, connection results and SIM details.</string>
+    <string name="recorder_feedback">Report compatibility</string>
+    <string name="recorder_browser">Open GitHub</string>
+    <string name="recorder_no_browser">No browser available</string>
+    <string name="recorder_copy_link">Copy link</string>
+    <string name="recorder_warning">The public form opens with no device information attached. Paste only what you choose. Keep raw recordings, addresses and identifiers private.</string>
+    <string name="recorder_source">Source and licenses</string>
+    <string name="recorder_error">Could not complete this action. Check the recording and available storage.</string>
     <string name="watch_status">Recording status</string>
     <string name="watch_history">History</string>
     <string name="watch_refresh_progress">Refresh progress</string>
@@ -25,6 +43,7 @@
     <string name="watch_calling">Wi-Fi Calling</string>
     <string name="watch_settings_restore">Settings and restore</string>
     <string name="watch_notifications">Recording notifications</string>
+    <string name="watch_notification_error">Open this app’s notification settings in Android Settings.</string>
     <string name="watch_system_settings">System settings</string>
     <string name="watch_local">Network</string>
     <string name="watch_interval">Sample interval</string>
@@ -37,7 +56,7 @@
     <string name="watch_include_grid">Create a relative coverage map</string>
     <string name="watch_grid_note">Requires direct root. The map also requires precise location. Only relative grid cells of about 60 m are stored. Cells show sample locations. Tower positions are unknown.</string>
     <string name="watch_local_note">Reads only the default network type and validation state visible to this app. No probes, SIM or location access. No Wi-Fi names or IP addresses are saved.</string>
-    <string name="watch_notice">Recording continues in the background. Stop here or from the notification if enabled. Short intervals use more power. Sleep may cause gaps. Both modes share the latest 8 sessions.</string>
+    <string name="watch_notice">Recording continues in the background. Stop here or from the notification if enabled. Short intervals use more power. Sleep may cause gaps. The app keeps the latest 8 sessions in total.</string>
     <string name="watch_confirm_start">Start recording</string>
     <string name="watch_location_off">Location is off</string>
     <string name="watch_location_help">Turn on location or disable the map.</string>
@@ -193,7 +212,7 @@
     <string name="watch_interrupted">Recording interrupted. Check network services and storage.</string>
     <string name="watch_interrupted_root">Recording interrupted. Check direct root and storage.</string>
     <string name="watch_sim_changed">The SIM changed. Recording stopped.</string>
-    <string name="watch_live">%1$s · %2$d readings · %3$s</string>
+    <string name="watch_live">%1$s · Reading %2$d · %3$s</string>
     <string name="watch_finished">Recording finished</string>
     <string name="watch_system_stop">Recording stopped by Android</string>
     <string name="watch_recording">%1$s · Recording</string>

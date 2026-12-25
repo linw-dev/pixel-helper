@@ -235,7 +235,12 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
             "$conflicts primary readings outside the reported downlink band. Kept in the timeline and excluded from band time.")
     var handovers = 0
     var unknownGap = 0L
+    var longestInterval = 0L
+        private set
+    var gapCount = 0
+        private set
     val duration get() = points.lastOrNull()?.elapsed ?: 0L
+    val endsEarly get() = duration + config.interval * 1000L < config.minutes * 60_000L
     val latest get() = points.lastOrNull()
 
     fun add(next: WatchPoint) {
@@ -247,10 +252,12 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
         }
         if (last == null) return
         val dt = next.elapsed - last.elapsed
+        longestInterval = maxOf(longestInterval, dt)
         val continuous = config.continuous(dt)
         returns.observe(last, next, continuous)
         if (!continuous) {
             if (dt > 0) {
+                gapCount++
                 unknownGap += dt
                 // The timestamp marks the start. Seek inside the gap, not to either valid reading.
                 events.add(WatchEvent(last.elapsed, words("采集空档 ", "Sampling gap · ") + words.time(dt),
@@ -336,6 +343,26 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
 
     private fun sessionLength() = words("采集 ${words.time(duration)} · ${points.size} 次 · 间隔 ${config.interval} 秒",
         "${words.time(duration)} · ${points.size} readings · ${config.interval} s interval")
+
+    // Share the sampling cadence independently of the network, radio and clock-time data.
+    fun samplingSummary() = buildString {
+        fun seconds(ms: Long) = String.format(Locale.ROOT, "%.3f", ms / 1000.0) + words(" 秒", " s")
+        val kind = if (config.networkOnly) words("本机网络", "Network") else "IMS"
+        appendLine(words("$kind · 上限 ${config.minutes} 分钟 · 每 ${config.interval} 秒",
+            "$kind · ${config.minutes} min limit · ${config.interval} s interval"))
+        append(words("读数 ${points.size} 次", "Readings ${points.size}"))
+        if (config.networkOnly) {
+            // The network recorder samples both the start and the duration limit.
+            val target = config.minutes * 60 / config.interval + 1
+            append(words(" · 全程计划 $target 次", " · Full run target $target"))
+        }
+        appendLine()
+        if (points.isEmpty()) return@buildString
+        appendLine(words("末次读数距开始 ", "Last reading at +") + seconds(duration))
+        if (points.size < 2) return@buildString
+        appendLine(words("相邻读数最长间隔 ", "Longest interval ") + seconds(longestInterval))
+        append(words("采样空档 $gapCount 次 · 合计 ", "Gaps $gapCount · Total ") + seconds(unknownGap))
+    }
 
     // Build the feedback preview from aggregate counters only. Never redact a full timeline.
     fun feedbackStats() = buildString {

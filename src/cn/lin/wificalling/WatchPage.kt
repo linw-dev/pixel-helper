@@ -2,15 +2,27 @@ package cn.lin.wificalling
 
 import android.app.AlertDialog
 import android.content.Intent
-import android.location.LocationManager
 import android.widget.SeekBar
 import android.widget.LinearLayout
-import android.widget.TextView
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val REPLAY_WINDOW = 300_000
+
+internal class WatchPages(words: WatchText, var showNetworkDemo: Boolean = false) {
+    private val recordings = WatchViewState()
+    private val voice by lazy { WatchViewState(watchExample(words)).apply { cursorMs = 300_000 } }
+    private val network by lazy { WatchViewState(networkExample(words)).apply { cursorMs = 45_000 } }
+
+    fun state(example: Boolean) = when {
+        !example -> recordings
+        showNetworkDemo -> network
+        else -> voice
+    }
+}
+
+private val MainActivity.watch get() = watchPages.state(tab == Screen.EXAMPLE)
 
 internal class WatchViewState(var log: WatchLog? = null) {
     var snapshot = false
@@ -21,21 +33,23 @@ internal class WatchViewState(var log: WatchLog? = null) {
     var gridRat = "LTE"
 }
 
-internal fun MainActivity.renderWatch() {
+internal class WatchSim(val slot: Int, val key: String, val name: String, val shizuku: Boolean,
+                        val current: () -> Boolean, val gridReady: () -> Boolean)
+
+internal fun MainActivity.renderRecorder(sim: WatchSim? = null, connect: Runnable? = null) {
     if (tab == Screen.EXAMPLE) {
         summaries(checkNotNull(watch.log))
         return
     }
-    val simReady = rootReady && sim() != null
+    val simReady = sim != null
     val panel = card(if (simReady) 12 else 0)
     toolSectionHeader(panel, getString(R.string.watch_status), getString(R.string.watch_history)) { watchSessions() }
     val active = WatchService.current
     val saved = WatchService.recorded
-    fun status() = WatchService.summary.ifEmpty { getString(R.string.watch_idle) }
-    val info = paragraph(panel, status(), if (active != null) GREEN else INK)
+    val info = paragraph(panel, WatchService.summary(this), if (active != null) GREEN else INK)
     bindWatch = {
         if (active != WatchService.current || saved != WatchService.recorded) render()
-        else info.setIfChanged(status())
+        else info.setIfChanged(WatchService.summary(this))
     }
     if (active != null) {
         paragraph(panel, getString(R.string.watch_plan, watchText.label(active), active.interval, active.minutes))
@@ -45,13 +59,13 @@ internal fun MainActivity.renderWatch() {
         actions.addView(button(getString(R.string.watch_stop), true) { WatchService.stop() }, flex(start = 8))
         panel.addView(actions, fill(6))
     } else {
-        if (simReady) {
-            if (root.usesShizuku()) paragraph(panel, getString(R.string.watch_direct_root), WARN)
-            addButton(panel, getString(R.string.watch_start_ims), true) { startWatch(networkOnly = false) }
+        if (sim != null) {
+            if (sim.shizuku) paragraph(panel, getString(R.string.watch_direct_root), WARN)
+            addButton(panel, getString(R.string.watch_start_ims), true) { startWatch(sim) }
         }
         paragraph(panel, getString(R.string.watch_purpose))
-        addButton(panel, getString(R.string.watch_start_network), !simReady) { startWatch(networkOnly = true) }
-        if (!simReady) clickableRow(panel, getString(R.string.watch_start_ims), getString(R.string.watch_root_required), this::showAccess)
+        addButton(panel, getString(R.string.watch_start_network), !simReady) { startWatch(null) }
+        if (!simReady && connect != null) clickableRow(panel, getString(R.string.watch_start_ims), getString(R.string.watch_root_required), connect)
     }
     if (active == null && saved != null) {
         val action = if (watch.log?.config == saved) R.string.watch_refresh_result else R.string.watch_view_result
@@ -63,30 +77,19 @@ internal fun MainActivity.renderWatch() {
         val about = card()
         heading(about, getString(R.string.watch_about))
         paragraph(about, getString(R.string.watch_about_network))
-        paragraph(about, getString(R.string.watch_about_ims))
+        if (connect != null) paragraph(about, getString(R.string.watch_about_ims))
         clickableRow(about, getString(R.string.watch_try_demo), getString(R.string.watch_offline)) { open(Screen.EXAMPLE) }
         page.addView(about)
     } else summaries(log)
-    val recovery = card()
-    heading(recovery, getString(R.string.watch_troubleshoot))
-    paragraph(recovery, getString(R.string.watch_troubleshoot_note))
-    listRow(recovery, R.drawable.ic_pulse, getString(R.string.watch_gateway), if (rootReady) simName() else getString(R.string.watch_connect_first)) {
-        if (rootReady && sim() != null) readDiagnosis() else showAccess()
-    }
-    listRow(recovery, R.drawable.ic_phone, getString(R.string.watch_calling), getString(R.string.watch_settings_restore)) { open(Screen.CALLS) }
-    listRow(recovery, R.drawable.ic_info, getString(R.string.watch_notifications), getString(R.string.watch_system_settings), this::configureNotifications)
-    page.addView(recovery)
 }
 
-private fun MainActivity.startWatch(networkOnly: Boolean) {
-    val sub = if (networkOnly) null else sim() ?: return
-    val key = sub?.simKey()
+private fun MainActivity.startWatch(sim: WatchSim?) {
     val body = column()
-    heading(body, if (networkOnly) getString(R.string.watch_local) else simName())
+    heading(body, sim?.name ?: getString(R.string.watch_local))
     val intervals = listOf(5, 15, 30, 60)
     val lengths = listOf(5, 30, 120, 480)
-    var interval = 15
-    var minutes = 30
+    var interval = if (sim == null) 5 else 15
+    var minutes = if (sim == null) 5 else 30
     val options = column()
     body.addView(options)
     fun bind() {
@@ -105,8 +108,8 @@ private fun MainActivity.startWatch(networkOnly: Boolean) {
         })
     }
     bind()
-    val radio = if (networkOnly) null else toggle(body, getString(R.string.watch_include_radio), true)
-    val grid = if (networkOnly) null else toggle(body, getString(R.string.watch_include_grid), false)
+    val radio = if (sim == null) null else toggle(body, getString(R.string.watch_include_radio), true)
+    val grid = if (sim == null) null else toggle(body, getString(R.string.watch_include_grid), false)
     if (radio != null && grid != null) {
         radio.setOnCheckedChangeListener { _, on ->
             if (!on) grid.isChecked = false
@@ -118,28 +121,19 @@ private fun MainActivity.startWatch(networkOnly: Boolean) {
     }
     paragraph(body, getString(R.string.watch_notice), WARN)
     addButton(body, getString(R.string.watch_confirm_start), true) {
-        if (grid?.isChecked == true) {
-            if (!Scenes.canLocate(this)) {
-                requestLocation()
-                return@addButton
-            }
-            if (!getSystemService(LocationManager::class.java).isLocationEnabled) {
-                showHelp(getString(R.string.watch_location_off), getString(R.string.watch_location_help))
-                return@addButton
-            }
-        }
-        if ((!networkOnly && sim()?.simKey() != key) || WatchService.current != null) {
+        if (sim != null && grid?.isChecked == true && !sim.gridReady()) return@addButton
+        if ((sim != null && !sim.current()) || WatchService.current != null) {
             detailPanel?.dismiss()
             showError(getString(R.string.watch_changed))
             return@addButton
         }
-        val config = WatchConfig(System.currentTimeMillis(), sub?.getInt("slot") ?: WatchConfig.NETWORK_ONLY,
+        val config = WatchConfig(System.currentTimeMillis(), sim?.slot ?: WatchConfig.NETWORK_ONLY,
             interval, minutes, radio?.isChecked == true, grid?.isChecked == true)
         detailPanel?.dismiss()
         watch.log = null
         try {
             startForegroundService(Intent(this, WatchService::class.java)
-                .putExtra("config", config.json().toString()).putExtra("sim", key))
+                .putExtra("config", config.json().toString()).putExtra("sim", sim?.key))
         } catch (_: RuntimeException) { showError(getString(R.string.watch_failed)) }
     }
     showPanel(getString(R.string.watch_title), body)
@@ -243,7 +237,7 @@ private fun MainActivity.loadWatch(session: WatchConfig) {
         watch.eventKind = null
         watch.part = 0
         watch.gridRat = if (log.points.any { p -> p.cells.any { it.rat == "LTE" } }) "LTE" else "NR"
-        shell.scroll.scrollTo(0, 0)
+        scroll.scrollTo(0, 0)
     })
 }
 
@@ -253,9 +247,9 @@ private fun MainActivity.summaries(log: WatchLog) {
     val config = log.config
     if (example) {
         head.addView(segments(listOf(getString(R.string.watch_demo_voice), getString(R.string.watch_demo_network)), if (config.networkOnly) 1 else 0) {
-            showNetworkDemo = it == 1
+            watchPages.showNetworkDemo = it == 1
             render()
-            shell.scroll.scrollTo(0, 0)
+            scroll.scrollTo(0, 0)
         }, fill(bottom = 10))
         heading(head, if (config.networkOnly) getString(R.string.watch_demo_network_title) else getString(R.string.watch_demo_voice_title))
         paragraph(head, getString(R.string.watch_demo_note), GREEN)
@@ -264,6 +258,7 @@ private fun MainActivity.summaries(log: WatchLog) {
     if (watch.snapshot) paragraph(head, if (WatchService.current == config)
         getString(R.string.watch_preview_open)
         else getString(R.string.watch_preview_ended), WARN)
+    else if (!example && log.endsEarly) paragraph(head, getString(R.string.watch_ends_early, config.minutes), WARN)
     val tabs = buildList {
         add(if (config.networkOnly) getString(R.string.watch_tab_network) else getString(R.string.watch_tab_voice))
         add(getString(R.string.watch_tab_replay))
@@ -281,12 +276,12 @@ private fun MainActivity.summaries(log: WatchLog) {
         0 -> {
             fun openReplay(ms: Long) {
                 detailPanel?.dismiss()
-                val y = minOf(shell.scroll.scrollY, section.top)
+                val y = minOf(scroll.scrollY, section.top)
                 watch.cursorMs = ms.toInt()
                 watch.eventKind = null
                 watch.part = 1
                 render()
-                shell.scroll.scrollTo(0, y)
+                scroll.scrollTo(0, y)
             }
             fun showInterruption(data: WatchDuration) {
                 // Zoom around the first reading only when the whole interruption will still fit.
@@ -341,6 +336,8 @@ private fun MainActivity.summaries(log: WatchLog) {
     page.addView(section)
     if (example) return
     val files = card()
+    val gaps = if (log.points.size < 2) "—" else getString(R.string.watch_gap_count, log.gapCount)
+    listRow(files, R.drawable.ic_clock, getString(R.string.watch_sampling), gaps) { showWatchInfo(log, watch.snapshot) }
     if (log.points.size > 1) listRow(files, R.drawable.ic_history, getString(R.string.watch_compare),
         getString(R.string.watch_choose)) { watchSessions(log) }
     listRow(files, R.drawable.ic_save, getString(R.string.watch_export), getString(R.string.watch_file_types)) {
@@ -530,14 +527,14 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
     fun bindEvents() {
         nearby.removeAllViews()
         renderNearby(nearby, events, eventTime, log.config.at) { event ->
-            val y = minOf(shell.scroll.scrollY, body.top)
+            val y = minOf(scroll.scrollY, body.top)
             val target = event.target.toInt()
             if (target in window) seek.progress = target - window.first
             else {
                 watch.cursorMs = target
                 render()
             }
-            shell.scroll.smoothScrollTo(0, y)
+            scroll.smoothScrollTo(0, y)
         }
     }
     fun filter(index: Int) {

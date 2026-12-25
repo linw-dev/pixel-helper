@@ -130,20 +130,12 @@ class MainActivity : PixelActivity() {
     internal lateinit var shell: AppShell
         private set
     internal val page get() = shell.page
-    private val scroll get() = shell.scroll
+    internal val scroll get() = shell.scroll
 
     internal lateinit var network: NetworkObserver
         private set
     internal val health by lazy { HealthState() }
-    private val recordings by lazy { WatchViewState() }
-    private val example by lazy { WatchViewState(watchExample(watchText)).apply { cursorMs = 300_000 } }
-    private val networkDemo by lazy { WatchViewState(networkExample(watchText)).apply { cursorMs = 45_000 } }
-    internal var showNetworkDemo = false
-    internal val watch get() = when {
-        tab != Screen.EXAMPLE -> recordings
-        showNetworkDemo -> networkDemo
-        else -> example
-    }
+    internal val watchPages by lazy { WatchPages(watchText) }
     internal var bindWatch: (() -> Unit)? = null
     internal lateinit var traffic: TrafficData
     internal val visibleApps get() = if (::traffic.isInitialized) traffic.groups else emptyList()
