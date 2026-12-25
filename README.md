@@ -32,6 +32,8 @@ The recorder reads Android’s network state without sending probes or saving Wi
 
 [No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) Seven readings show no default network for 35 seconds. Skip those readings and Android’s validation rate jumps from 88.3% to 100%. The remaining 4 minutes and 20 seconds look perfect because a 40-second gap is now excluded. This five-minute example follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals.
 
+Expand **Sampling details** below the timeline to see where time went. The viewer separates the wait for the first reading, gaps between readings and time with an unknown state. Compare two CSVs to see both sets of timings side by side. CSVs omit the planned duration, so check the full target in the Android app.
+
 [Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. All examples use simulated data.
 
 [Does 100% beat 95%?](https://linw-dev.github.io/pixel-helper/replay.html#compare) In the second recording, Android validated all nine known minutes. Try changing the missing minute. The full rate could be as low as 90%, five percentage points below the baseline. The controls affect only this example.

@@ -32,6 +32,8 @@
 
 [未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes)连续 7 次未见默认网络，约 35 秒。试着去掉这 7 次读数，验证率从 88.3% 变为 100%。这是因为 40 秒空档被排除，只剩下 4 分 20 秒已知时长。本例根据[模拟器实测](docs/validation.md)的切换顺序按 5 秒刻度生成。
 
+展开时间轴下方的「采样详情」，可分别查看首次读数前的等待、相邻读数间的空档，以及读到了数据却无法确定状态的时长。对比两份 CSV 时会并排列出两次统计。CSV 不含计划时长，请在安卓应用中核对全程计划读数。
+
 [打开网络回放示例](https://linw-dev.github.io/pixel-helper/replay.html#network)。**08:00:45** 手机切到 Wi-Fi，Android 提示需要登录。一分钟后才通过联网验证。上排显示默认网络类型，下排显示系统验证状态。网页示例均为模拟数据。
 
 [100% 一定比 95% 稳吗？](https://linw-dev.github.io/pixel-helper/replay.html#compare) 第二段记录的 9 分钟已知时段全部通过验证。试着改变缺测的那一分钟，全程占比最低可能只有 90%，比基准还低 5 个百分点。这个开关仅用于示例。

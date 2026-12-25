@@ -54,10 +54,10 @@ h1 { font-size:clamp(26px,3.3vw,38px); line-height:1.19; letter-spacing:-.035em 
 main > details { margin:12px 0 0; padding:12px 17px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
 main > details summary { font-weight:650; color:var(--teal); cursor:pointer }
 main > details p { margin-top:9px }
-#by-network table { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; font-size:14px }
-#by-network th,#by-network td { padding:9px 0; text-align:right; overflow-wrap:anywhere }
-#by-network th:first-child { text-align:left }
-#by-network tbody tr { border-top:1px solid var(--line) }
+table { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; font-size:14px }
+th,td { padding:9px 0; text-align:right; overflow-wrap:anywhere }
+th:first-child { text-align:left }
+tbody tr { border-top:1px solid var(--line) }
 #by-network small { display:block }
 #by-network .change { color:var(--teal); font-weight:650 }
 .bound { margin-top:12px; display:grid; grid-template-columns:1fr auto; gap:5px 12px; font-size:14px }
@@ -85,6 +85,7 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #edit-interval { margin-left:6px; text-decoration:underline; text-underline-offset:3px }
 #stamp { font-size:26px; letter-spacing:-.035em; font-weight:700 }
 #status { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 19px }
+#status div:only-child { grid-column:1 / -1 }
 #status dt { color:var(--muted); font-size:13px }
 #status dd { font-weight:650; margin-top:2px; overflow-wrap:anywhere }
 figure { --rail:48px }
@@ -159,6 +160,7 @@ dialog .actions { margin-bottom:18px }
   #totals small { font-size:11px }
   #by-network th:first-child { width:26% }
   #by-network small { font-size:12px }
+  #timing table { font-size:13px }
   .panel { border-radius:18px }
   #status { font-size:13px }
   #status dt { font-size:12px }
@@ -265,6 +267,7 @@ dialog .actions { margin-bottom:18px }
       </figure>
       <details id="wait"></details>
       <details id="longest" hidden></details>
+      <details id="timing"></details>
     </section>
     <section class="panel">
       <div class="panel-head">
@@ -431,6 +434,7 @@ const registration = p => p.ims == null ? unknown() : !p.ims ? say("未注册","
   p.path ? pathName(p.path) : say("已注册","Registered");
 const continuous = delta => delta > 0 && delta <= interval * 2500;
 const pad = value => String(value).padStart(2,"0");
+const secondsLabel = ms => (ms / 1000).toFixed(3) + say(" 秒"," s");
 
 function clock(ms) {
   const seconds = Math.floor(ms / 1000) + (demo ? 28800 : 0);
@@ -612,6 +616,7 @@ function showBounds(titles) {
 function sessionTotals(points) {
   const totals = [[0,0],[0,0]], routes = new Map();
   const network = !!points[0].validation;
+  let longest = 0, gaps = 0, gapTime = 0;
   function add(pair, flag, dt) {
     if (flag == null) return;
     pair[1] += dt;
@@ -619,7 +624,12 @@ function sessionTotals(points) {
   }
   for (let i=1; i<points.length; i++) {
     const prev = points[i-1], dt = points[i].ms-prev.ms;
-    if (!continuous(dt)) continue;
+    longest = Math.max(longest,dt);
+    if (!continuous(dt)) {
+      gaps++;
+      gapTime += dt;
+      continue;
+    }
     const first = network ? prev.connected : prev.ims;
     const second = network ? prev.validated : prev.wifi;
     add(totals[0],first,dt);
@@ -630,7 +640,47 @@ function sessionTotals(points) {
     }
   }
   totals.push(routes.get("Wi-Fi") || [0,0]);
-  return {totals,routes,interval,duration:points.at(-1).ms,count:points.length};
+  return {totals,routes,interval,duration:points.at(-1).ms,count:points.length,
+          first:points[0].ms,longest,gaps,gapTime};
+}
+
+function showTiming() {
+  const sessions = baseline ? [baseline,summary] : [summary];
+  const panel = $("timing");
+  const title = say("采样详情","Sampling details");
+  const counts = sessions.map(s => s.count < 2 ? "—" : s.gaps);
+  panel.replaceChildren(element("summary",title+say(" · 空档次数 "," · Gaps ")+counts.join(" → ")));
+  const table = element("table");
+  table.setAttribute("aria-label",title);
+  const head = table.createTHead().insertRow();
+  head.append(element("th",say("采样","Sampling")));
+  if (baseline) head.append(element("th",say("基准","Baseline")));
+  head.append(element("th",say("本次","Current")));
+  const body = table.createTBody();
+  function row(label,value) {
+    const tr = body.insertRow();
+    const heading = element("th",label);
+    heading.scope = "row";
+    tr.append(heading);
+    for (const s of sessions) tr.insertCell().textContent = value(s);
+  }
+  row(say("读数次数","Readings"),s => s.count);
+  row(say("设定间隔","Interval"),s => s.interval+say(" 秒"," s"));
+  row(say("首次读数","First reading"),s => "+"+secondsLabel(s.first));
+  row(say("末次读数","Last reading"),s => "+"+secondsLabel(s.duration));
+  row(say("最长间隔","Longest interval"),s => s.longest ? secondsLabel(s.longest) : "—");
+  row(say("空档合计","Time in gaps"),s => s.count < 2 ? "—" : secondsLabel(s.gapTime));
+  // A reading can arrive on time without reporting a usable state.
+  const labels = networkOnly ? [say("网络状态未知","Unknown network state")]
+    : [say("IMS 状态未知","Unknown IMS state"),say("语音状态未知","Unknown voice state")];
+  labels.forEach((label,i) => {
+    const unknown = s => s.duration - s.first - s.gapTime - s.totals[i][1];
+    if (sessions.some(unknown)) row(label,s => secondsLabel(unknown(s)));
+  });
+  const note = element("p",say("只有相邻读数间隔超过设定值的 2.5 倍才算空档。首次读数前、空档内和状态未知的时间均不计入对应比率。CSV 不含计划时长，统计止于末次读数。",
+    "Only intervals longer than 2.5 times the setting count as gaps. Rates exclude the wait for the first reading, gaps and unknown states. CSV files omit the planned duration, so totals stop at the last reading."));
+  note.className = "note";
+  panel.append(table,note);
 }
 
 function byNetwork() {
@@ -758,6 +808,7 @@ function summarize() {
   // Keep just these aggregate counters when replacing a recording for comparison.
   summary = sessionTotals(readings);
   showBounds(titles);
+  showTiming();
   byNetwork();
   const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
   $("totals").replaceChildren();
@@ -921,9 +972,11 @@ function select(ms) {
     part.append(element("dt",label),element("dd",value));
     status.append(part);
   }
-  if (gap) {
-    detail(say("采集空档","Sampling gap"),lengthLabel(following.ms-(p?.ms||0)));
-    detail(say("从","From"),clock(p?.ms||0));
+  if (!p) {
+    detail(say("等待首次读数","First reading at"),"+"+secondsLabel(following.ms));
+  } else if (gap) {
+    detail(say("采集空档","Sampling gap"),lengthLabel(following.ms-p.ms));
+    detail(say("从","From"),clock(p.ms));
     detail(say("到","Until"),clock(following.ms));
   } else {
     detail(say("默认网络","Default network"),routeName(p.route));
