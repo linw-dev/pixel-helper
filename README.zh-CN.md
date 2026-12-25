@@ -44,7 +44,9 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 
 展开时间轴下方的「采样详情」，可分别查看首次读数前的等待、相邻读数间的空档，以及读到了数据却无法确定状态的时长。对比两份 CSV 时会并排列出两次统计。CSV 不含计划时长，请在安卓应用中核对全程计划读数。
 
-[打开网络回放示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network)。**08:00:45** 手机切到 Wi-Fi，Android 提示需要登录。一分钟后才通过联网验证。上排显示默认网络类型，下排显示系统验证状态。网页示例均为模拟数据。
+[未通过验证的 75 秒里，发生了什么？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network) 展开时间轴下方的「未通过系统验证的时段」。这段模拟记录中，**08:00:45** 切入 Wi-Fi 后有 **60 秒**需要登录，**08:03:15** 起有 **15 秒**未见默认网络。点任一时间可跳到对应读数。上排显示网络类型，下排显示验证状态。
+
+[网页回放 4.4.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network) 也能并排对照两份网络 CSV 中各状态的时长和占比，分母为各自的已知时长。点网页上的「下载离线回放页」即可保存新版 HTML。4.4.0 发布附件仍为当时的版本。
 
 [100% 一定比 95% 稳吗？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#compare) 第二段记录的 9 分钟已知时段全部通过验证。试着改变缺测的那一分钟，全程占比最低可能只有 90%，比基准还低 5 个百分点。这个开关仅用于示例。
 

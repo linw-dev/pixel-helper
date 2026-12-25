@@ -44,7 +44,9 @@ The recorder reads Android’s network state without sending probes or saving Wi
 
 Expand **Sampling details** below the timeline to see where time went. The viewer separates the wait for the first reading, gaps between readings and time with an unknown state. Compare two CSVs to see both sets of timings side by side. CSVs omit the planned duration, so check the full target in the Android app.
 
-[Try the network replay](https://linw-dev.github.io/pixel-helper/replay.html#network). At **08:00:45** the phone joins Wi-Fi, and Android reports that sign-in is required. A minute later, Android validates the connection. The top track shows the app’s default network and the bottom track shows validation. All examples use simulated data.
+[Where did the 75 unvalidated seconds go?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) Expand **Time without Android validation** under the timeline. In this simulation, Android required sign-in for **60 seconds** starting at **08:00:45**. At **08:03:15** the app lost sight of the default network for **15 seconds**. Select either time to jump there. The upper track shows the network and the lower track shows validation.
+
+The [web viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) (4.4.1) also compares the time in each state across two network CSVs. Percentages use each recording’s known time. Choose **Download offline viewer** on that page for the updated HTML. The 4.4.0 release includes the earlier viewer.
 
 [Does 100% beat 95%?](https://linw-dev.github.io/pixel-helper/replay.html#compare) In the second recording, Android validated all nine known minutes. Try changing the missing minute. The full rate could be as low as 90%, five percentage points below the baseline. The controls affect only this example.
 

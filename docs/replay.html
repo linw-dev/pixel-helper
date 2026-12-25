@@ -66,7 +66,10 @@ table { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixe
 th,td { padding:9px 0; text-align:right; overflow-wrap:anywhere }
 th:first-child { text-align:left }
 tbody tr { border-top:1px solid var(--line) }
-#by-network small { display:block }
+#by-network small,#unvalidated small { display:block }
+#unvalidated button { text-align:left; color:var(--teal); font-weight:650; min-height:44px }
+#unvalidated button small { color:inherit; font-weight:500 }
+#unvalidated th:first-child { width:45% }
 #by-network .change { color:var(--teal); font-weight:650 }
 .mix { margin-top:16px; border-top:1px solid var(--line); padding-top:14px }
 .mix h3 { margin:0; font-size:16px }
@@ -299,6 +302,7 @@ dialog .actions { margin-bottom:18px }
         </figcaption>
       </figure>
       <details id="wait"></details>
+      <details id="unvalidated" hidden></details>
       <details id="longest" hidden></details>
       <details id="timing"></details>
     </section>
@@ -332,7 +336,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的 CSV。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.4 · Report on GitHub ↗">回放页 4.4 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.4.1 · Report on GitHub ↗">回放页 4.4.1 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="options" aria-labelledby="interval-title">
@@ -790,8 +794,8 @@ function showBounds(titles) {
     : say("缺测对全程占比有多大影响？","How much could missing time change the rates?");
 }
 
-function sessionTotals(points) {
-  const totals = [[0,0],[0,0]], routes = new Map();
+function sessionTotals(points, firstUnvalidated) {
+  const totals = [[0,0],[0,0]], routes = new Map(), unvalidated = new Map();
   const network = !!points[0].validation;
   let longest = 0, gaps = 0, gapTime = 0;
   function add(pair, flag, dt) {
@@ -811,14 +815,64 @@ function sessionTotals(points) {
     const second = network ? prev.validated : prev.wifi;
     add(totals[0],first,dt);
     add(totals[1],second,dt);
+    if (network && second === false) {
+      const state = prev.validation;
+      if (!unvalidated.has(state)) firstUnvalidated?.set(state,prev.ms);
+      unvalidated.set(state,(unvalidated.get(state) || 0)+dt);
+    }
     if (second != null && knownRoutes.has(prev.route)) {
       if (!routes.has(prev.route)) routes.set(prev.route,[0,0]);
       add(routes.get(prev.route),second,dt);
     }
   }
   totals.push(routes.get("Wi-Fi") || [0,0]);
-  return {totals,routes,interval,duration:points.at(-1).ms,count:points.length,
+  return {totals,routes,unvalidated,interval,duration:points.at(-1).ms,count:points.length,
           first:points[0].ms,longest,gaps,gapTime};
+}
+
+function showUnvalidated(first) {
+  const panel = $("unvalidated");
+  panel.replaceChildren();
+  const states = new Set([...(baseline?.unvalidated.keys() || []),...summary.unvalidated.keys()]);
+  panel.hidden = !states.size;
+  if (panel.hidden) return;
+  const sessions = baseline ? [baseline,summary] : [summary];
+  const times = sessions.map(({totals}) => {
+    const [up,known] = totals[1];
+    return known ? lengthLabel(known-up) : "—";
+  });
+  const title = say("未通过系统验证的时段","Time without Android validation");
+  panel.append(element("summary",title+" · "+times.join(" → ")));
+  const table = element("table");
+  table.setAttribute("aria-label",title);
+  const head = table.createTHead().insertRow();
+  head.append(element("th",say("系统状态","Android status")));
+  if (baseline) head.append(element("th",say("基准","Baseline")));
+  head.append(element("th",say("本次","Current")));
+  const body = table.createTBody();
+  for (const state of states) {
+    const tr = body.insertRow(), heading = element("th");
+    heading.scope = "row";
+    const label = validationName(state);
+    if (first.has(state)) {
+      const target = first.get(state);
+      const button = element("button",label);
+      button.append(element("small",clock(target)+" ›"));
+      button.onclick = () => jump({target});
+      heading.append(button);
+    } else heading.textContent = label;
+    tr.append(heading);
+    for (const data of sessions) {
+      const cell = tr.insertCell(), known = data.totals[1][1];
+      const ms = data.unvalidated.get(state) || 0;
+      if (!known) cell.textContent = "—";
+      else cell.append(element("strong",lengthLabel(ms)),element("small",rate(ms,known)));
+    }
+  }
+  const note = element("p",say("占比按每次采集的已知时长计算，排除空档和未知状态。点时间跳到本次记录中该状态的首段。系统未验证不一定表示断网。",
+    "Shares use each session’s known time, excluding gaps and unknown states. Select a time to jump to the first such interval in the current session. Lack of validation alone cannot confirm an outage."));
+  note.className = "note";
+  panel.append(table,note);
 }
 
 function showTiming() {
@@ -1028,8 +1082,10 @@ function summarize() {
     ? [say("有默认网络","Default network visible"),say("系统已验证","Android validated"),say("Wi-Fi 时段已验证","Validated on Wi‑Fi")]
     : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   // Keep just these aggregate counters when replacing a recording for comparison.
-  summary = sessionTotals(readings);
+  const firstUnvalidated = new Map();
+  summary = sessionTotals(readings,firstUnvalidated);
   showBounds(titles);
+  showUnvalidated(firstUnvalidated);
   showTiming();
   byNetwork();
   const times = (up,known) => known ? lengthLabel(up)+" / "+lengthLabel(known) : say("无已知时长","No known time");
@@ -1058,6 +1114,10 @@ function summarize() {
           ". The timeline shows the second recording. Changes are in percentage points (pp). Compare the known times and conditions too.")
     : say("用此记录作基准，再选一份同类记录。仅在本页保留基准统计。",
           "Use this session as a baseline and choose another of the same type. Only baseline totals stay in this tab.");
+  if (baseline && baseline.interval !== interval) {
+    $("compare-note").textContent += say("两次采样间隔不同，间隔较长的一次可能漏掉短暂变化。",
+      " The sampling intervals differ. The longer interval can miss brief changes.");
+  }
 }
 
 function line(svg, d, color, width) {
