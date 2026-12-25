@@ -53,7 +53,9 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 
 ### Why the overall rate can fall
 
-[Try changing the time on Wi-Fi](https://linw-dev.github.io/pixel-helper/replay.html#mix). In this example, Wi-Fi validation rises from 87.5% to 100% and mobile validation rises from 25% to 50%. Yet the phone spends eight minutes on mobile instead of two, and the overall rate falls from 75% to 60%. Set Wi-Fi back to eight minutes to see the result at the same split. When your CSVs cover multiple networks, expand **Android validation by default network** to compare the known times on each network.
+[Try changing the time on Wi-Fi](https://linw-dev.github.io/pixel-helper/replay.html#mix). In this example, Wi-Fi validation rises from 87.5% to 100% and mobile validation rises from 25% to 50%. Yet the phone spends eight minutes on mobile instead of two, and the overall rate falls from **75% to 60%**.
+
+Expand **Android validation by default network**. The blue bar estimates the second rate using the first recording’s times. Eight minutes at 100% on Wi-Fi plus two minutes at 50% on mobile gives **nine of ten minutes, or 90%**. The viewer also shows this estimate for two local network CSVs when all known time in each spans just these two networks. It leaves gaps unfilled and keeps the observed totals visible.
 
 ## Screenshots
 

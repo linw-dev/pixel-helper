@@ -60,6 +60,11 @@ th:first-child { text-align:left }
 tbody tr { border-top:1px solid var(--line) }
 #by-network small { display:block }
 #by-network .change { color:var(--teal); font-weight:650 }
+.mix { margin-top:16px; border-top:1px solid var(--line); padding-top:14px }
+.mix h3 { margin:0; font-size:16px }
+.mix .bound strong { text-align:right }
+.mix .range { height:7px }
+.mix .estimate span { background:var(--mobile) }
 .bound { margin-top:12px; display:grid; grid-template-columns:1fr auto; gap:5px 12px; font-size:14px }
 .bound small { grid-column:1 / -1 }
 .range { grid-column:1 / -1; display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--gap) }
@@ -728,6 +733,51 @@ function byNetwork() {
   note.className = "note";
   if (baseline) note.textContent += say("「—」表示无已知时长。"," A dash means no known time.");
   panel.append(table,note);
+  if (networkOnly && baseline) showMix(panel);
+}
+
+// Apply each current validation rate to its baseline time. Never drop a third
+// route (including time without a default network) to force a two-way comparison.
+function showMix(panel) {
+  const wifi = "Wi-Fi", mobile = "移动网络";
+  for (const s of [baseline,summary]) {
+    const a = s.routes.get(wifi), b = s.routes.get(mobile);
+    if (!a || !b || a[1]+b[1] !== s.totals[1][1]) return;
+  }
+  function weighted(route) {
+    const [up,known] = summary.routes.get(route);
+    return up * baseline.routes.get(route)[1] / known;
+  }
+  const base = baseline.totals[1];
+  const estimate = [weighted(wifi)+weighted(mobile),base[1]];
+  const block = element("section");
+  block.className = "mix";
+  block.append(element("h3",say("如果两次都按基准时长使用网络","What if both used the baseline split?")));
+  const w = lengthLabel(baseline.routes.get(wifi)[1]), m = lengthLabel(baseline.routes.get(mobile)[1]);
+  block.append(element("p",say(
+    `用本次各网络的验证率，按基准的 Wi-Fi ${w}、移动网络 ${m} 重新估算。`,
+    `Apply the current validation rates to the baseline times of ${w} on Wi-Fi and ${m} on mobile.`)));
+  function bar(label,data) {
+    const line = element("div");
+    line.className = "bound";
+    const delta = data === base ? "" : " · "+difference(...data,...base);
+    line.append(element("span",label),element("strong",rate(...data)+delta));
+    const track = element("div");
+    track.className = data === estimate ? "range estimate" : "range";
+    const fill = element("span");
+    fill.style.width = 100*data[0]/data[1]+"%";
+    track.append(fill);
+    line.append(track);
+    block.append(line);
+  }
+  bar(say("基准","Baseline"),base);
+  bar(say("本次","Current"),summary.totals[1]);
+  bar(say("按基准时长估算","At baseline split"),estimate);
+  const note = element("p",say("只使用已知时段。估算能看出使用时长的影响，无法确定网络表现变化的原因。",
+    "Only known time counts. The estimate shows how the time split affects the total. It cannot explain why either network’s rates changed."));
+  note.className = "note";
+  block.append(note);
+  panel.append(block);
 }
 
 function showLongest(periods) {
