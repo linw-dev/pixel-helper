@@ -20,7 +20,7 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 | [网络采集版](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · 中英文 APK | 记录、对比和导出网络变化。无需 Root 或 SIM，不申请联网、定位或电话权限。 |
 | [完整版](#从源码构建) · 本地构建 | 除了网络采集，还能分别查看每张 SIM 的 Wi-Fi 通话开关、IMS 注册路径和 WLAN 语音能力。使用高级工具前请核对[设备与权限](#设备与权限)。 |
 
-**从 GitHub 采集版 4.3 升级？** 结束当前采集后，直接覆盖安装即可保留历史。[查看升级实测](docs/validation.md)。
+**从 GitHub 采集版 4.3 升级？** 结束当前采集后，直接覆盖安装即可保留历史。[查看升级实测](docs/validation.md)。想收到新版提醒，可在项目页选择 **Watch → Custom → Releases**，或用阅读器订阅 [Atom 版本更新](https://github.com/linw-dev/pixel-helper/releases.atom)。
 
 两版可以同时安装，各自保存记录。已有完整版的用户请保留原应用和恢复记录。Pixel 助手是独立的非官方开源项目。
 

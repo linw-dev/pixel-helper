@@ -20,7 +20,7 @@ Record the default network Android shows this app, replay the switch to mobile d
 | [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
 | [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
-**Updating Recorder 4.3 from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. [See the upgrade test](docs/validation.md#recorder-440).
+**Updating Recorder 4.3 from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. [See the upgrade test](docs/validation.md#recorder-440). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
 
 Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
 
