@@ -6,6 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#073f43">
 <meta name="description" content="Download Pixel Helper Recorder for Android 13+. Record and compare Android network changes locally without root, a SIM, location or internet permission.">
+<meta property="og:title" content="Pixel Helper Recorder · Pixel 助手采集版">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://linw-dev.github.io/pixel-helper/recorder.html">
+<meta property="og:description" content="Record Wi-Fi, mobile and VPN changes on Android 13+ without root or internet permission. 在手机上记录、回放和对比网络切换。">
+<meta property="og:image" content="https://linw-dev.github.io/pixel-helper/network-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Five-minute simulation with 35 seconds without a visible default network between mobile and Wi-Fi.">
 <title>Pixel Helper Recorder · Android 13+</title>
 <link rel="icon" href="replay-192.png">
 <style>
@@ -185,8 +193,7 @@ const repo="https://github.com/linw-dev/pixel-helper";
 const byId=id=>document.getElementById(id);
 const steps=Array.from(document.querySelectorAll(".steps button"));
 const picture=document.querySelector(".phone");
-const language=new URLSearchParams(location.search).get("lang");
-let zh=language ? language==="zh" : navigator.language.startsWith("zh");
+let zh=(new URLSearchParams(location.search).get("lang")||navigator.language).startsWith("zh");
 let current=1;
 function show(index) {
   current=index;
@@ -206,6 +213,7 @@ function translate() {
     item.textContent=zh?item.dataset.zh:item.dataset.en;
   }
   byId("language").textContent=zh?"English":"中文";
+  for(const link of document.querySelectorAll('.actions a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
   byId("results").hash=zh?"":"recorder-430";
@@ -215,7 +223,15 @@ steps.forEach((step,index)=>step.onclick=()=>{
   show(index);
   if(matchMedia("(max-width:660px)").matches) picture.scrollIntoView({block:"center"});
 });
-byId("language").onclick=()=>{zh=!zh;translate()};
+byId("language").onclick=()=>{
+  zh=!zh;
+  if(location.protocol!=="file:") {
+    const url=new URL(location.href);
+    url.searchParams.set("lang",zh?"zh":"en");
+    history.replaceState(null,"",url);
+  }
+  translate();
+};
 translate();
 </script>
 </body>

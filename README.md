@@ -2,7 +2,7 @@
 
 [中文说明](README.zh-CN.md) · [Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
 
-**When Wi-Fi drops, what takes over?** Record the default network Android shows this app, replay the switch to mobile data and see how long Wi-Fi took to pass Android’s internet check when you came back.
+Record the default network Android shows this app, replay the switch to mobile data and see how long Wi-Fi took to pass Android’s internet check when you came back.
 
 **[Download Pixel Helper Recorder 4.3.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0)
 
@@ -12,6 +12,8 @@
 <a href="https://linw-dev.github.io/pixel-helper/recorder.html"><img src="docs/recorder-qr.png" width="164" alt="Open the Pixel Helper Recorder installation guide"></a>
 
 </details>
+
+[![Replay a five-minute simulation with Wi-Fi, mobile and 35 seconds without a visible default network](docs/network-preview.png)](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes)
 
 | Edition | What you can do |
 | --- | --- |

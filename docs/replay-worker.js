@@ -10,6 +10,8 @@ self.addEventListener("install", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   url.hash = "";
+  // Both languages use the same HTML, including when the viewer reopens offline.
+  if (url.search === "?lang=zh" || url.search === "?lang=en") url.search = "";
   if (event.request.method !== "GET" || !assets.includes(url.href)) return;
   const online = fetch(event.request);
   // A failed cache update must not replace a working online page with an old copy.

@@ -7,6 +7,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#073f43">
 <meta name="description" content="Compare Pixel Helper recordings locally. Explore Wi-Fi Calling, Android validation, missing readings and network changes with interactive examples.">
+<meta property="og:title" content="Pixel Helper Replay · Pixel 助手离线回放">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://linw-dev.github.io/pixel-helper/replay.html">
+<meta property="og:description" content="Explore network changes with five simulations or compare your own recordings locally. 用交互示例区分网络中断和漏采。">
+<meta property="og:image" content="https://linw-dev.github.io/pixel-helper/network-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Five-minute simulation with 35 seconds without a visible default network between mobile and Wi-Fi.">
 <title>Pixel 助手 · 采集回放</title>
 <style>
 :root {
@@ -412,7 +420,7 @@ if (location.protocol === "file:") {
   });
   window.addEventListener("appinstalled", () => { $("install").hidden = true; });
 }
-let chinese = navigator.language.startsWith("zh");
+let chinese = (new URLSearchParams(location.search).get("lang") || navigator.language).startsWith("zh");
 const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
 const networkSample = $("network-sample").textContent.trim();
@@ -1176,7 +1184,15 @@ $("plot").onpointerdown = e => {
   inspect(e);
 };
 $("plot").onpointermove = e => { if ($("plot").hasPointerCapture(e.pointerId)) inspect(e); };
-$("language").onclick = () => { chinese = !chinese; render(); };
+$("language").onclick = () => {
+  chinese = !chinese;
+  if (location.protocol !== "file:") {
+    const url = new URL(location.href);
+    url.searchParams.set("lang",say("zh","en"));
+    history.replaceState(null,"",url);
+  }
+  render();
+};
 $("open").onclick = () => $("file").click();
 $("compare").onclick = () => {
   if (!baseline) return $("compare-file").click();

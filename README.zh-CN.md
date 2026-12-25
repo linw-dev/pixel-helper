@@ -1,8 +1,8 @@
 # Pixel 助手 · Pixel Helper
 
-[English](README.md) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · [在线体验](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [界面预览](#界面预览) · [设备与权限](#设备与权限) · [从源码构建](#从源码构建)
+[English](README.md) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · [在线体验](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes) · [界面预览](#界面预览) · [设备与权限](#设备与权限) · [从源码构建](#从源码构建)
 
-**Wi-Fi 断开后，手机连上了什么？** Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以看到何时切到移动网络、何时连回 Wi-Fi，以及又过了多久才通过系统联网验证。
+Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以看到何时切到移动网络、何时连回 Wi-Fi，以及又过了多久才通过系统联网验证。
 
 **[下载 Pixel 助手采集版 4.3.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0)
 
@@ -12,6 +12,8 @@
 <a href="https://linw-dev.github.io/pixel-helper/recorder.html"><img src="docs/recorder-qr.png" width="164" alt="打开 Pixel 助手采集版安装指南"></a>
 
 </details>
+
+[![回放五分钟模拟记录，查看 Wi-Fi、移动网络和 35 秒未见默认网络的时段](docs/network-preview.png)](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes)
 
 | 版本 | 可以做什么 |
 | --- | --- |
@@ -30,13 +32,13 @@
 
 ### 在浏览器中试用模拟记录
 
-[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes)连续 7 次未见默认网络，约 35 秒。试着去掉这 7 次读数，验证率从 88.3% 变为 100%。这是因为 40 秒空档被排除，只剩下 4 分 20 秒已知时长。本例根据[模拟器实测](docs/validation.md)的切换顺序按 5 秒刻度生成。
+[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes)连续 7 次未见默认网络，约 35 秒。试着去掉这 7 次读数，验证率从 88.3% 变为 100%。这是因为 40 秒空档被排除，只剩下 4 分 20 秒已知时长。本例根据[模拟器实测](docs/validation.md)的切换顺序按 5 秒刻度生成。
 
 展开时间轴下方的「采样详情」，可分别查看首次读数前的等待、相邻读数间的空档，以及读到了数据却无法确定状态的时长。对比两份 CSV 时会并排列出两次统计。CSV 不含计划时长，请在安卓应用中核对全程计划读数。
 
-[打开网络回放示例](https://linw-dev.github.io/pixel-helper/replay.html#network)。**08:00:45** 手机切到 Wi-Fi，Android 提示需要登录。一分钟后才通过联网验证。上排显示默认网络类型，下排显示系统验证状态。网页示例均为模拟数据。
+[打开网络回放示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network)。**08:00:45** 手机切到 Wi-Fi，Android 提示需要登录。一分钟后才通过联网验证。上排显示默认网络类型，下排显示系统验证状态。网页示例均为模拟数据。
 
-[100% 一定比 95% 稳吗？](https://linw-dev.github.io/pixel-helper/replay.html#compare) 第二段记录的 9 分钟已知时段全部通过验证。试着改变缺测的那一分钟，全程占比最低可能只有 90%，比基准还低 5 个百分点。这个开关仅用于示例。
+[100% 一定比 95% 稳吗？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#compare) 第二段记录的 9 分钟已知时段全部通过验证。试着改变缺测的那一分钟，全程占比最低可能只有 90%，比基准还低 5 个百分点。这个开关仅用于示例。
 
 展开图表下方的「切入 Wi-Fi 后的系统验证」，找到等待最久且已通过验证的一次，点选切入和通过验证的两个时刻。只统计从移动网络或无默认网络切入 Wi-Fi 的情况。通过验证前遇到缺测、切离 Wi-Fi 或结束采集，该次切换记为未确认。
 
@@ -44,16 +46,16 @@
 
 ## Wi-Fi 通话为何晚了 15 秒
 
-[打开交互回放](https://linw-dev.github.io/pixel-helper/replay.html)，从 **08:05:00** 看起。手机已经连回 Wi-Fi，IMS 仍通过 LTE 注册。点「下一处」，15 秒后 IMS 切回 WLAN，语音也变为可用。这段模拟记录里，全程 WLAN 语音可用率为 **63.9%**，单看默认网络为 Wi-Fi 的时段则是 **95.8%**。两项都扣除了 1 分钟的采集空档。
+[打开交互回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh)，从 **08:05:00** 看起。手机已经连回 Wi-Fi，IMS 仍通过 LTE 注册。点「下一处」，15 秒后 IMS 切回 WLAN，语音也变为可用。这段模拟记录里，全程 WLAN 语音可用率为 **63.9%**，单看默认网络为 Wi-Fi 的时段则是 **95.8%**。两项都扣除了 1 分钟的采集空档。
 
 - **在手机上看**　在采集版点「体验采集回放 → 通话示例」。点「切入 Wi-Fi 后的语音能力」可直接跳到切入与首次观察到可用的两个时刻。间隔来自采样，实际恢复时间可能更早。示例不写入历史记录。采集真实 IMS 状态需使用完整版并取得直接 Root。
-- **回看自己的记录**　打开一条记录，在「导出采集结果」中选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html)，点「打开本机 CSV」。网页从 4.1 及以后版本导出的文件名读取间隔。旧文件或改名后无法识别的文件会提示选择 5、15、30 或 60 秒，选错可点「更改间隔」。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
+- **回看自己的记录**　打开一条记录，在「导出采集结果」中选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh)，点「打开本机 CSV」。网页从 4.1 及以后版本导出的文件名读取间隔。旧文件或改名后无法识别的文件会提示选择 5、15、30 或 60 秒，选错可点「更改间隔」。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
 - **对比两次采集**　先打开第一份 CSV，再点「对比另一份 CSV」，选择同为网络采集或同为 IMS 采集的记录。第一份只在页面内保留汇总，时间轴回放第二份。对照两次已知时长、间隔和相差的百分点，采集条件不同也会影响结果。
-- **离线使用**　首次联网打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html#network)，看到页脚「回放页和示例已可离线使用」后，断网也能重开。支持的浏览器会显示「安装回放页」，也可以点「下载离线回放页」保留单个 HTML 文件。两种方式都包含五个示例，不保存你导入的 CSV。浏览器只能回放，采集需要安卓应用。
+- **离线使用**　首次联网打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network)，看到页脚「回放页和示例已可离线使用」后，断网也能重开。支持的浏览器会显示「安装回放页」，也可以点「下载离线回放页」保留单个 HTML 文件。两种方式都包含五个示例，不保存你导入的 CSV。浏览器只能回放，采集需要安卓应用。
 
 ### 为什么两种网络都变好，整体反而下降
 
-[试着改变 Wi-Fi 使用时长](https://linw-dev.github.io/pixel-helper/replay.html#mix)。示例中 Wi-Fi 验证率从 87.5% 升到 100%，移动网络从 25% 升到 50%。但手机使用移动网络的时间从 2 分钟增加到 8 分钟，整体反而从 **75% 降到 60%**。
+[试着改变 Wi-Fi 使用时长](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#mix)。示例中 Wi-Fi 验证率从 87.5% 升到 100%，移动网络从 25% 升到 50%。但手机使用移动网络的时间从 2 分钟增加到 8 分钟，整体反而从 **75% 降到 60%**。
 
 展开「按默认网络看系统验证率」，蓝条会按第一次的使用时长估算第二次的结果。Wi-Fi 8 分钟按 100% 算，加上移动网络 2 分钟的 50%，合计 **10 分钟里有 9 分钟通过验证，即 90%**。对比两份网络采集 CSV 时，如果两次已知时段都只有 Wi-Fi 和移动网络，网页也会显示这项估算。原始占比保留，缺测时间不参与估算。
 
