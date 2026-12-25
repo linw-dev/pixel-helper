@@ -34,7 +34,7 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 
 ### 在浏览器中试用模拟记录
 
-[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes) 这段五分钟模拟记录里，有 35 秒未见默认网络。切换顺序取自[模拟器实测](docs/validation.md#android-16--5-分钟内的-5-次网络切换)，时间取整到 5 秒。试试三种采样方式，看看两次 100% 各自漏掉了什么。
+[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes) 这段五分钟模拟记录里，有 35 秒未见默认网络。切换顺序取自[模拟器实测](docs/validation.md#android-16--5-分钟内的-5-次网络切换)，时间取整到 5 秒。试试三种采样方式，或[看 24 秒短片](https://linw-dev.github.io/pixel-helper/media/sampling-zh.mp4)，了解两次 100% 各自漏掉了什么。
 
 | 采样方式 | 读数 | 系统验证率 | 观察结果 |
 | --- | ---: | ---: | --- |

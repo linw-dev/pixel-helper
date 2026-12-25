@@ -179,6 +179,7 @@ footer span{margin-right:auto}
     <section class="evidence">
       <h2 data-zh="在你的设备上表现如何？">How did it run on your device?</h2>
       <p data-zh="用默认设置录 5 分钟，从起点到截止点通常可得到 61 次读数。只需正常使用手机，无需断网、改基带或拨打电话。">With the default settings, five minutes normally give 61 readings including the first and last. Use your phone normally. No need to disconnect, change modem settings or place a call.</p>
+      <a id="sampling-video" href="media/sampling-en.mp4" data-zh="为什么 100% 也会漏掉 35 秒？看演示（24 秒，约 1 MB）">What can a 100% rate miss? Watch the demo (24 s, 1 MB)</a>
       <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上 CSV、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep CSV files, logs, addresses and personal identifiers out of public issues.</p>
       <div class="links">
         <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml" data-zh="反馈设备兼容性 →">Share device results →</a>
@@ -221,6 +222,7 @@ function translate() {
     item.textContent=zh?item.dataset.zh:item.dataset.en;
   }
   byId("language").textContent=zh?"English":"中文";
+  byId("sampling-video").href=zh?"media/sampling-zh.mp4":"media/sampling-en.mp4";
   for(const link of document.querySelectorAll('.actions a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");

@@ -34,7 +34,7 @@ The recorder reads Android’s network state without sending probes or saving Wi
 
 ### Explore simulated recordings in a browser
 
-[No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) In this five-minute simulation, no default network is visible for 35 seconds. The timing follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals. Try three ways of sampling the same events.
+[No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes) In this five-minute simulation, no default network is visible for 35 seconds. The timing follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals. Try three ways of sampling the same events or [watch the 24-second video](https://linw-dev.github.io/pixel-helper/media/sampling-en.mp4).
 
 | Setting | Readings | Android validated | What happened |
 | --- | ---: | ---: | --- |
