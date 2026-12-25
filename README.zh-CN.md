@@ -4,7 +4,7 @@
 
 **Wi-Fi 断开后，手机连上了什么？** Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以看到何时切到移动网络、何时连回 Wi-Fi，以及又过了多久才通过系统联网验证。
 
-**4.3.0 源码预览 · Android 13 及以上**　[本地构建采集版](#从源码构建) · [最新稳定版与离线回放页](https://github.com/linw-dev/pixel-helper/releases/latest)
+**[下载 Pixel 助手采集版 4.3.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0)
 
 <details>
 <summary>正在电脑上查看？展开二维码，在手机上打开安装指南。</summary>
@@ -15,7 +15,7 @@
 
 | 版本 | 可以做什么 |
 | --- | --- |
-| [网络采集版](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · 中英文 | 记录、对比和导出网络变化。无需 Root 或 SIM，不申请联网、定位或电话权限。 |
+| [网络采集版](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · 中英文 APK | 记录、对比和导出网络变化。无需 Root 或 SIM，不申请联网、定位或电话权限。 |
 | [完整版](#从源码构建) · 本地构建 | 除了网络采集，还能分别查看每张 SIM 的 Wi-Fi 通话开关、IMS 注册路径和 WLAN 语音能力。使用高级工具前请核对[设备与权限](#设备与权限)。 |
 
 两版可以同时安装，各自保存记录。已有完整版的用户请保留原应用和恢复记录。Pixel 助手是独立的非官方开源项目。
@@ -80,7 +80,7 @@
 
 ## 安装与升级
 
-4.3.0 版本号为 40300。采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版沿用 Kotlin 2.x 至 4.2 的包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
+4.3.0 版本号为 40300。公开采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版沿用 Kotlin 2.x 至 4.2 的包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
 
 覆盖升级需要沿用对应版本的原签名，请在通话和采集结束后更新。自行构建的 APK 默认使用新签名，不能直接覆盖不同签名的旧安装。卸载或清除数据会丢失原值备份和操作记录。以下说明适用于完整版。
 
@@ -164,7 +164,7 @@ cd pixel-helper
 | `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.3.0.apk` | `.signing/recorder-local.p12` |
 | `./build.sh` | `build/pixel-helper-4.3.0.apk` | 默认 `.signing/local-debug.p12` |
 
-两条命令首次签名时会生成本地密钥并验证签名。自建采集版的包名多了 `.local` 后缀，可与完整版同时安装，各自保存记录。完整版可用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。请保留密钥供后续升级使用，勿公开。详见[两版构建的区别](CONTRIBUTING.md#中文)。
+两条命令首次签名时会生成本地密钥并验证签名。自建采集版的包名多了 `.local` 后缀，可与公开采集版、完整版同时安装，各自保存记录。完整版可用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。请保留密钥供后续升级使用，勿公开。详见[两版构建的区别](CONTRIBUTING.md#中文)。
 
 共用测试包含网络和 IMS 样例，需先运行 `./compile.sh` 或构建完整版。定向检查另需 [Android 兼容的 org.json JAR](https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar)。如未放在 [test.sh](test.sh) 默认的 Maven 缓存目录，将 `JSON_JAR` 指向下载的文件。
 

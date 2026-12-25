@@ -2,11 +2,17 @@
 
 [English results](#recorder-430) · [回放这 5 分钟](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [安装与使用](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh)
 
-2026 年 12 月 25 日 UTC，版本号 40300。以下模拟器使用本地签名的独立采集版，包名带 `.local` 后缀。采集从应用界面启动，未授予通知权限。采集版[权限清单](../recorder/AndroidManifest.xml)没有联网、定位或电话权限。
+2026 年 12 月 25 日 UTC，版本号 40300。采集从应用界面启动，未授予通知权限。采集版[权限清单](../recorder/AndroidManifest.xml)没有联网、定位或电话权限。
+
+## Pixel 9 Pro · Android 17 真机短测
+
+将正式签名的独立采集版与完整版 4.0 并排安装。默认每 5 秒记录一次，服务在 5 分钟到时自行停止。采样详情显示 **61 / 61 次读数**，末次在第 300.010 秒，相邻读数最长间隔 5.005 秒，无超过 12.5 秒的采样空档。卸载采集版后，原有的 4.0 仍在。
+
+这次只核对采样节奏与安装隔离。没有手动切换网络、读取 SIM 或导出原始记录。两次采样之间仍可能发生短暂中断。下方网络切换与回放数据全部来自模拟器。
 
 ## Android 16 · 5 分钟内的 5 次网络切换
 
-在 AOSP ARM64 模拟器里选用默认的 5 秒间隔和 5 分钟上限。只在模拟器内开关 Wi-Fi 和移动数据。应用看到的默认网络依次为 Wi-Fi、移动网络、无默认网络、Wi-Fi、移动网络、Wi-Fi。前台服务到时自行停止。
+模拟器使用本地签名的开发版，包名带 `.local` 后缀。在 AOSP ARM64 模拟器里选用默认的 5 秒间隔和 5 分钟上限。只在模拟器内开关 Wi-Fi 和移动数据。应用看到的默认网络依次为 Wi-Fi、移动网络、无默认网络、Wi-Fi、移动网络、Wi-Fi。前台服务到时自行停止。
 
 | 观察项 | 结果 |
 | --- | --- |
@@ -28,7 +34,9 @@
 
 ## Recorder 4.3.0
 
-On December 25, 2026 (UTC), an Android 16 AOSP emulator ran the local Recorder build with notifications off. Wi-Fi and mobile data were switched on the emulator only. The foreground service stopped at the five-minute limit. All 61 planned readings were saved. The last arrived at 300.007 seconds and the longest interval was 5.089 seconds. No interval exceeded the 12.5-second gap threshold.
+**Pixel 9 Pro, Android 17.** The signed release APK ran alongside the full app 4.0 and stopped automatically at five minutes. It recorded **61 of 61 readings**, with the last at 300.010 seconds, a longest interval of 5.005 seconds and no gaps over 12.5 seconds. Removing Recorder left the full app installed. This single run checked timing and installation only. We did not switch networks, read SIM data or export the recording. Interruptions between readings can go undetected.
+
+**Android 16 emulator.** On December 25, 2026 (UTC), an Android 16 AOSP emulator ran the local Recorder build with notifications off. Wi-Fi and mobile data were switched on the emulator only. The foreground service stopped at the five-minute limit. All 61 planned readings were saved. The last arrived at 300.007 seconds and the longest interval was 5.089 seconds. No interval exceeded the 12.5-second gap threshold.
 
 From 75.060 to 110.013 seconds the app saw no default network. The app and offline viewer both showed **35 seconds without a visible network** and **88.3% validated**. The viewer read the exported CSV without network requests. [Try omitting seven readings](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) in a simulation of the same transitions. The 40-second gap leaves 4 minutes and 20 seconds of known time. All of that time was validated.
 

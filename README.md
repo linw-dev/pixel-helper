@@ -4,7 +4,7 @@
 
 **When Wi-Fi drops, what takes over?** Record the default network Android shows this app, replay the switch to mobile data and see how long Wi-Fi took to pass Android’s internet check when you came back.
 
-**4.3.0 source preview · Android 13+** · [Build Recorder](#build) · [Stable release and offline viewer](https://github.com/linw-dev/pixel-helper/releases/latest)
+**[Download Pixel Helper Recorder 4.3.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0)
 
 <details>
 <summary>On a computer? Scan to open the installation guide on your phone.</summary>
@@ -15,7 +15,7 @@
 
 | Edition | What you can do |
 | --- | --- |
-| [Recorder](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
+| [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
 | [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
 Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
@@ -105,7 +105,7 @@ The build runs offline once the tools are installed. Pick the edition you need.
 | `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.3.0.apk` | `.signing/recorder-local.p12` |
 | `./build.sh` | `build/pixel-helper-4.3.0.apk` | `.signing/local-debug.p12` by default |
 
-Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
+Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the release recorder and the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 
 ### Focused tests
 

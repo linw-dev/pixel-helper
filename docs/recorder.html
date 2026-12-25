@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#073f43">
-<meta name="description" content="Build Pixel Helper Recorder for Android 13+. Record and compare Android network changes locally without root, a SIM, location or internet permission.">
+<meta name="description" content="Download Pixel Helper Recorder for Android 13+. Record and compare Android network changes locally without root, a SIM, location or internet permission.">
 <title>Pixel Helper Recorder · Android 13+</title>
 <link rel="icon" href="replay-192.png">
 <style>
@@ -96,24 +96,24 @@ footer span{margin-right:auto}
 <body>
 <header>
   <a class="brand" href="https://github.com/linw-dev/pixel-helper"><img src="replay-192.png" width="37" height="37" alt=""><span data-zh="Pixel 助手">Pixel Helper</span></a>
-  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/latest" data-zh="稳定版">Stable release</a><button id="language">中文</button></nav>
+  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
 </header>
 <main>
   <section class="hero">
     <div>
-      <p class="eyebrow" data-zh="采集版 4.3.0 预览 · Android 13+">Recorder 4.3.0 preview · Android 13+</p>
+      <p class="eyebrow" data-zh="网络采集版 4.3.0　·　Android 13 及以上">Recorder 4.3.0　·　Android 13+</p>
       <h1 data-zh="Wi-Fi 断开后，&#10;手机连上了什么？">When Wi-Fi drops, what takes over?</h1>
       <p class="lead" data-zh="记录本应用看到的默认网络，回看 Wi-Fi、移动网络和 VPN 的切换，找出 Android 等了多久才通过联网验证。无需 Root、SIM 或定位。">Record the default network Android shows this app. Replay changes between Wi-Fi, mobile and VPN, and see how long validation took. No root, SIM or location needed.</p>
       <div class="install">
         <div>
           <div class="actions">
-            <a class="download" href="https://github.com/linw-dev/pixel-helper#build">
-              <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>
-              <span data-zh="从源码构建采集版">Build the recorder</span>
+            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk">
+              <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              <span data-zh="下载采集版 APK">Download recorder APK</span>
             </a>
             <a href="replay.html#five-minutes" data-zh="回放图中这 5 分钟 →">Replay these five minutes →</a>
           </div>
-          <p class="small" data-zh="现提供源码预览。采集版不申请联网权限。">Source preview. The recorder has no internet permission.</p>
+          <p class="small" data-zh="下载来自 GitHub。采集版无联网权限。">Hosted on GitHub Releases. The recorder has no internet permission.</p>
         </div>
         <div class="qr">
           <img src="recorder-qr.png" width="125" height="125" alt="">
@@ -148,14 +148,14 @@ footer span{margin-right:auto}
         <p data-zh="可以。采集版单独安装，记录独立保存。请保留原应用及恢复记录。以后从同一发布渠道升级。">Yes. The recorder installs alongside the full app and keeps separate history. Keep the original app and its recovery records. Update from the same release channel.</p>
       </details>
       <details>
-        <summary data-zh="如何安装预览版？">How do I install the preview?</summary>
-        <p data-zh="在电脑上按说明运行 ./build.sh recorder，安装本地签名的 APK。包名以 .local 结尾。请保留本地密钥供后续更新使用。">Follow the build instructions on your computer and run ./build.sh recorder. Install the locally signed APK. The package ends in .local. Keep the local key for updates.</p>
+        <summary data-zh="Android 提示无法安装怎么办？">What if Android blocks installation?</summary>
+        <p data-zh="请确认系统为 Android 13 或以上，且文件来自本项目 GitHub Releases。只为可信的下载来源临时允许安装，用完后关闭。保留系统安全检查，遵守设备管理限制。也可从源码构建。">Check for Android 13 or later and confirm the APK came from this project’s GitHub Releases. Only allow installation from a source you trust, then turn that permission off. Keep system protections enabled and follow device management rules.</p>
         <a id="build" href="https://github.com/linw-dev/pixel-helper#build" data-zh="从源码构建 →">Build from source →</a>
       </details>
       <details>
         <summary data-zh="哪些数据留在手机上？">What stays on the phone?</summary>
         <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。通知可选。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type and validation. No Wi-Fi names, IP addresses or SIM identifiers are saved. Notifications are optional. Your chosen export destination may sync files to the cloud.</p>
-        <a href="https://github.com/linw-dev/pixel-helper/blob/main/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
+        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.3.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
       </details>
       <details>
         <summary data-zh="可以记录真实的 Wi-Fi 通话状态吗？">Can I record Wi-Fi Calling?</summary>
@@ -207,7 +207,6 @@ function translate() {
   }
   byId("language").textContent=zh?"English":"中文";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
-  document.querySelector(".download").href=byId("build").href;
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
   byId("results").hash=zh?"":"recorder-430";
   show(current);
