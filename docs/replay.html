@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#073f43">
-<meta name="description" content="Compare Pixel Helper recordings locally. Explore Wi-Fi Calling, Android validation, missing readings and network changes with interactive examples.">
+<meta name="description" content="Compare Pixel Helper recordings locally. Explore Wi-Fi Calling, Android validation, gaps and LTE or 5G signal changes by channel.">
 <meta property="og:title" content="Pixel Helper Replay · Pixel 助手离线回放">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://linw-dev.github.io/pixel-helper/replay.html">
-<meta property="og:description" content="Explore network changes with five simulations or compare your own recordings locally. 用交互示例区分网络中断和漏采。">
+<meta property="og:description" content="Explore network and signal changes with six simulations or compare your own recordings locally. 用交互示例区分网络中断、漏采和频点变化。">
 <meta property="og:image" content="https://linw-dev.github.io/pixel-helper/network-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -117,7 +117,7 @@ figure { --rail:48px }
 #scrub { display:block; accent-color:var(--teal); cursor:pointer; width:calc(100% - var(--rail) + 14px); margin:0 -7px 0 calc(var(--rail) - 7px); height:31px }
 .legend { flex-wrap:wrap; gap:6px 15px; margin:12px 0; font-size:13px }
 #zoom { margin-left:auto; min-height:32px; text-decoration:underline; text-underline-offset:4px }
-#kind { background:var(--bg); color:var(--teal); border:1px solid var(--line); padding:7px 8px; border-radius:10px; font:inherit; font-size:13px }
+select { background:var(--bg); color:var(--teal); border:1px solid var(--line); padding:7px 8px; border-radius:10px; font:inherit; font-size:13px }
 .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--color) }
 #levels { margin-top:8px; display:flex; gap:18px; font-size:13px; font-weight:600; flex-wrap:wrap }
 #levels span:first-child { color:var(--lte) }
@@ -140,7 +140,7 @@ figure { --rail:48px }
 #events button[aria-current] time { color:inherit }
 #events p { padding:10px }
 .link { color:var(--teal); font-weight:600 }
-#reset,#alternate,#compare-demo,#mix-demo,#walk-demo { display:block; margin-top:14px; font-size:14px }
+#reset,#alternate,#compare-demo,#mix-demo,#walk-demo,#signal-demo { display:block; margin-top:14px; font-size:14px }
 footer { gap:16px; padding:20px 0 0; align-items:baseline; flex-wrap:wrap }
 footer div { flex:1 1 330px }
 footer p { max-width:735px }
@@ -150,7 +150,26 @@ dialog::backdrop { background:#041f2480 }
 dialog p { color:var(--muted); margin:12px 0 20px }
 dialog .actions { margin-bottom:18px }
 #cancel { width:100%; min-height:40px }
-#error { color:var(--off); margin-bottom:18px }
+[role="alert"] { color:var(--off); margin-bottom:18px }
+#study { width:660px; max-width:calc(100% - 24px); max-height:92svh; padding:var(--pad) }
+#study header { position:sticky; top:calc(-1 * var(--pad)); z-index:1; background:var(--surface); gap:12px;
+  min-height:0; margin-top:calc(-1 * var(--pad)); padding:var(--pad) 0 14px }
+#study h2 { margin-right:auto }
+#study-open { margin-top:14px }
+#study header button { color:var(--teal); font-size:14px; font-weight:620; white-space:nowrap }
+#study select { padding:10px; font-size:15px; max-width:100% }
+#study-note { color:var(--muted); margin:15px 0 }
+#study-count { color:var(--muted); font-size:13px }
+#study-results article { margin-top:12px; padding:13px 16px; background:var(--bg); border-radius:15px }
+#study-results h3 { font-size:16px }
+#study-results strong { color:var(--teal) }
+.measurement { --series:var(--teal); margin-top:9px; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:14px }
+.measurement.baseline { --series:var(--nr) }
+.measurement b { color:var(--series) }
+.measurement small { margin-left:auto }
+.extent { flex:1 0 calc(100% - 10px); position:relative; margin:4px 5px; height:4px; background:var(--line); border-radius:3px }
+.extent span,.extent i { position:absolute; background:var(--series); border-radius:3px; height:100% }
+.extent i { width:12px; height:12px; top:-4px; transform:translateX(-50%); border-radius:50%; box-shadow:0 0 0 2px var(--bg) }
 [hidden] { display:none!important }
 @media(max-width:820px) {
   .panels { grid-template-columns:1fr }
@@ -216,10 +235,11 @@ dialog .actions { margin-bottom:18px }
   </div>
   <p id="error" role="alert" hidden></p>
   <fieldset id="walk-options" hidden>
-    <legend data-en="What if seven readings were missing?">假如漏掉了 7 次读数呢？</legend>
+    <legend data-en="What can a different sampling interval miss?">换个采样方式，会漏掉什么？</legend>
     <div class="modes">
-      <label><input type="radio" name="walk" value="all" checked><span data-en="All 61 readings">完整 61 次</span></label>
-      <label><input type="radio" name="walk" value="skip"><span data-en="Skip seven">模拟漏采 7 次</span></label>
+      <label><input type="radio" name="walk" value="all" checked><span data-en="Every 5 s">每 5 秒</span></label>
+      <label><input type="radio" name="walk" value="skip"><span data-en="Skip seven">漏采 7 次</span></label>
+      <label><input type="radio" name="walk" value="minute"><span data-en="Every 60 s">每 60 秒</span></label>
     </div>
     <output id="walk-result"></output>
   </fieldset>
@@ -304,6 +324,7 @@ dialog .actions { margin-bottom:18px }
       <a class="link" id="walk-demo" href="#five-minutes"></a>
       <a class="link" id="compare-demo" href="#compare"></a>
       <a class="link" id="mix-demo" href="#mix"></a>
+      <a class="link" id="signal-demo" href="#channels" data-en="Compare LTE and 5G signals →">对比 LTE 和 5G 信号 →</a>
       <button class="link" id="reset" data-en="Close file and return to the example" hidden>关闭文件并返回示例</button>
     </section>
   </div>
@@ -311,7 +332,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的 CSV。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.3 · Report on GitHub ↗">回放页 4.3 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.4 · Report on GitHub ↗">回放页 4.4 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="options" aria-labelledby="interval-title">
@@ -320,6 +341,31 @@ dialog .actions { margin-bottom:18px }
   <div class="actions"><button>5 s</button><button>15 s</button><button>30 s</button><button>60 s</button></div>
   <button class="link" id="cancel" data-en="Cancel">取消</button>
 </dialog>
+<dialog id="study" aria-labelledby="study-title">
+  <header>
+    <h2 id="study-title" data-en="Serving cell signals">主服务信号对比</h2>
+    <button id="study-language"></button>
+    <button id="study-back" data-en="Close ×">关闭 ×</button>
+  </header>
+  <p id="study-note"></p>
+  <p id="study-error" role="alert" hidden></p>
+  <div class="panel-head">
+    <select id="study-channel"></select>
+    <span id="study-count"></span>
+  </div>
+  <div id="study-results" aria-live="polite"></div>
+  <p class="note" data-en="Lines span the observed minimum to maximum. Dots show means. Changes compare current minus baseline. Blank readings are excluded. The same channel can serve different cells. These numbers do not measure speed.">横线表示最小值到最大值，圆点表示均值。变化为本次均值减去基准均值，缺失值不参与计算。同一频点可能对应不同小区，信号指标不能直接说明网速。</p>
+  <button id="study-open" class="open" data-en="Open signal CSV">打开信号 CSV</button>
+  <input type="file" id="study-file" accept=".csv,text/csv" hidden>
+</dialog>
+<!-- Synthetic observations from SignalComparisonTest.channelFilterAndCsv. -->
+<script id="signal-sample" type="text/plain">
+series,technology,elapsed_ms,channel,rsrp_dbm,rsrq_db,sinr_db
+baseline,LTE,1020,1300,-99,-13,
+baseline,LTE,2000,6300,-90,-12,8
+current,LTE,1500,1300,-95,,12
+current,NR,2000,640000,-81,-10,17
+</script>
 <!-- Unmodified CSV from watchExample().csv(). Two radio rows can share a single timestamp. -->
 <script id="sample" type="text/plain">
 elapsed_ms,ims,iwlan,cross_sim,registration,network,carriers,rat,band,channel,cell_alias,rsrp,rsrq,sinr
@@ -424,6 +470,7 @@ let chinese = (new URLSearchParams(location.search).get("lang") || navigator.lan
 const say = (zh, en) => chinese ? zh : en;
 const sample = $("sample").textContent.trim();
 const networkSample = $("network-sample").textContent.trim();
+const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 let summary, baseline;
 const fiveMinutes = 300000;
@@ -466,6 +513,123 @@ function element(tag, text) {
   if (text !== undefined) el.textContent = text;
   return el;
 }
+
+// SignalComparison exports both runs in one file. A row is a fresh measurement,
+// not an interval. LTE and NR can have independent clocks within the same run.
+function readSignals(text) {
+  const lines = text.trim().split(/\r?\n/);
+  // At most 60 fresh polls per run, each with one LTE and one NR measurement.
+  if (lines.shift() !== signalSample.split("\n",1)[0] || !lines.length || lines.length > 2*2*60) throw Error();
+  return lines.map(line => {
+    const [series,rat,ms,channel,...values] = line.split(",");
+    if (!["baseline","current"].includes(series) || !keys.includes(rat) || !/^\d+$/.test(ms) ||
+        !/^\d*$/.test(channel) || values.length !== 3 ||
+        values.some(v => v && (!/^-?\d+$/.test(v) || !Number.isSafeInteger(Number(v))))) throw Error();
+    return {series,rat,channel,values:values.map(v => v === "" ? null : Number(v))};
+  });
+}
+
+function showSignalStats(rows,series) {
+  const results = $("study-results");
+  results.replaceChildren();
+  const sets = series.map(name => rows.filter(r => r.series === name));
+  const labels = series.map(name => name === "current" ? say("本次","Current") : say("基准","Baseline"));
+  $("study-count").textContent = sets.map((group,i) => labels[i]+" "+group.length).join(" · ");
+  ["RSRP","RSRQ","SINR"].forEach((metric,index) => {
+    const unit = index ? " dB" : " dBm";
+    const stats = sets.map(group => {
+      const values = group.map(row => row.values[index]).filter(v => v != null);
+      if (!values.length) return null;
+      const sum = values.reduce((total,v) => total+v,0);
+      return {low:Math.min(...values),high:Math.max(...values),mean:sum/values.length,count:values.length};
+    });
+    const available = stats.filter(Boolean);
+    if (!available.length) return;
+    const card = element("article"), heading = element("div");
+    heading.className = "panel-head";
+    heading.append(element("h3",metric));
+    if (stats[0] && stats[1]) {
+      const delta = stats[0].mean-stats[1].mean;
+      const change = Math.abs(delta) < 0.05 ? "0.0" : (delta > 0 ? "+" : "")+delta.toFixed(1);
+      heading.append(element("strong",change+" dB"));
+    }
+    card.append(heading);
+    // The same scale for both rows of a metric, matching the Android range cards.
+    const low = Math.min(...available.map(s => s.low)), high = Math.max(...available.map(s => s.high));
+    const span = Math.max(6,high-low);
+    const position = value => (50+100*(value-(low+high)/2)/span)+"%";
+    stats.forEach((s,i) => {
+      const row = element("div");
+      row.className = "measurement "+series[i];
+      row.append(element("b",labels[i]));
+      card.append(row);
+      if (!s) {
+        row.append(element("span",say("无有效值","No values")));
+        return;
+      }
+      const rangeLabel = s.low === s.high ? "" : s.low+" ~ "+s.high+" · ";
+      row.append(element("span",s.mean.toFixed(1)+unit),element("small",rangeLabel+"n = "+s.count));
+      const bar = element("div"), range = element("span"), dot = element("i");
+      bar.className = "extent";
+      range.style.left = position(s.low);
+      range.style.width = 100*(s.high-s.low)/span+"%";
+      dot.style.left = position(s.mean);
+      bar.append(range,dot);
+      row.append(bar);
+    });
+    results.append(card);
+  });
+  if (!results.children.length) results.append(element("p",say("这些观测未上报信号指标。","No signal metrics were reported for these observations.")));
+}
+
+function openStudy(rows,example = false) {
+  const picker = $("study-channel"), dialog = $("study");
+  const series = ["current","baseline"].filter(name => rows.some(r => r.series === name));
+  const choices = [];
+  for (const rat of keys) {
+    const channels = new Set(rows.filter(row => row.rat === rat).map(row => row.channel));
+    if (channels.size > 1 || channels.has("")) choices.push({rat});
+    for (const channel of channels) if (channel) choices.push({rat,channel});
+  }
+  function describe(index) {
+    $("study-language").textContent = $("language").textContent;
+    picker.setAttribute("aria-label",say("制式和频点","Technology and channel"));
+    picker.replaceChildren(...choices.map(({rat,channel}) =>
+      element("option",rat+" · "+(channel || say("全部频点","All channels")))));
+    picker.selectedIndex = index;
+    picker.onchange();
+  }
+  picker.onchange = () => {
+    const {rat,channel} = choices[picker.selectedIndex];
+    const selected = rows.filter(r => r.rat === rat && (!channel || channel === r.channel));
+    const hasBoth = series.every(name => selected.some(row => row.series === name));
+    const note = $("study-note");
+    if (series.length === 2 && !hasBoth) {
+      note.textContent = say("只有一次采集包含所选数据，无法计算变化。", "Only one run has readings for this selection. No comparison is possible.");
+    } else if (!example) {
+      note.textContent = say("只在当前页读取。统计范围以导出时的筛选为准，CSV 已省略 PCI 编号。", "This file stays in the tab. Export filters apply. The CSV omits PCI numbers.");
+    } else {
+      note.textContent = channel
+        ? say("模拟示例。只看 LTE 1300，RSRP 从 −99 到 −95 dBm。两次各有一条测量，无法判断变化原因。", "Simulation. On LTE 1300, RSRP rose from −99 to −95 dBm. One reading in each run cannot explain why.")
+        : say("模拟示例。LTE 的 RSRP 均值下降了 0.5 dB。基准有两个频点，本次只有一个。选择两次共有的 LTE 1300，看看结果。", "Simulation. Mean LTE RSRP fell by 0.5 dB. The baseline covered two channels and the second run only one. Select LTE 1300 to compare their shared channel.");
+    }
+    showSignalStats(selected,series);
+  };
+  $("study-language").onclick = () => { changeLanguage(); describe(picker.selectedIndex); };
+  $("study-error").hidden = true;
+  describe(0);
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+$("study-back").onclick = () => $("study").close();
+$("study-open").onclick = () => $("study-file").click();
+$("study").onclose = () => {
+  $("study-channel").onchange = $("study-language").onclick = null;
+  $("study-channel").replaceChildren();
+  $("study-results").replaceChildren();
+  $("study-count").textContent = "";
+  if (location.hash === "#channels") history.replaceState(null,"","#network");
+};
 
 // Both formats are unquoted. LTE and NR rows at the same time share one call state.
 function readSession(text) {
@@ -1076,13 +1240,16 @@ function render() {
   $("walk-options").hidden = !walk;
   if (walk) {
     $("heading").textContent = say("未见网络，还是漏采？","No network or no readings?");
-    $("story").textContent = say("按模拟器实测的切换顺序，模拟每 5 秒采集一次。第 1 分 15 秒起，连续 7 次读数都没有看到默认网络。",
-      "This example follows a five-minute emulator run, rounded to five-second intervals. Starting at 08:01:15, seven readings showed no default network.");
-    $("walk-result").textContent = $("walk-options").querySelector(":checked").value === "all"
-      ? say("35 秒未见默认网络，整段都有读数。系统验证率按全部 5 分钟计算。",
-        "No default network was visible for 35 seconds. Readings cover all five minutes, so the full session counts.")
-      : say("08:01:10 到 08:01:50 之间相隔 40 秒。剩下的 4 分 20 秒均已验证，100% 只代表这部分已知时间。",
-        "The readings at 08:01:10 and 08:01:50 are now 40 seconds apart. The 100% rate covers only the remaining 4 minutes and 20 seconds.");
+    $("story").textContent = say("这段五分钟模拟回放取自模拟器的网络切换顺序。08:01:15 至 08:01:50，有 35 秒未见默认网络。",
+      "This five-minute simulation follows an emulator run. No default network was visible for 35 seconds, from 08:01:15 to 08:01:50.");
+    const mode = $("walk-options").querySelector(":checked").value;
+    $("walk-result").textContent = mode === "minute"
+      ? say("6 次读数都按时到达。08:01 和 08:02 都通过了验证，中间的 35 秒一次也没采到。即使空档为零，100% 也可能漏掉短暂中断。",
+        "All six readings arrived on time. Android reported validation at 08:01 and 08:02. The 35 seconds fell between them, so the rate is 100% with no sampling gaps.")
+      : mode === "skip" ? say("每 5 秒采一次，漏掉 7 次后，08:01:10 到 08:01:50 之间相隔 40 秒。100% 只代表剩下的 4 分 20 秒。",
+        "At five-second intervals, skipping seven readings leaves a 40-second gap from 08:01:10 to 08:01:50. The 100% rate covers only the remaining 4 minutes and 20 seconds.")
+      : say("61 次读数中，连续 7 次未见默认网络。系统验证通过了 4 分 25 秒，占 5 分钟的 88.3%。",
+        "Of 61 readings, seven in a row showed no default network. Android validation covered 4 minutes and 25 seconds out of five minutes, or 88.3%.");
   } else if (mix) {
     $("heading").textContent = say("两种网络都变好了，整体验证率还会下降吗？","Both networks improved. Can the total fall?");
     $("story").textContent = say("第一段模拟记录里，手机使用 Wi-Fi 8 分钟、移动网络 2 分钟，整体验证率为 75%。第二段两种网络的验证率都更高。试试只改变使用时长。",
@@ -1136,6 +1303,7 @@ function render() {
   $("mix-demo").hidden = !demo;
   $("mix-demo").href = mix ? "#network" : "#mix";
   $("mix-demo").textContent = mix ? say("体验网络验证 →","Try network validation →") : say("试试改变 Wi-Fi 时长 →","Try different times on Wi-Fi →");
+  $("signal-demo").hidden = !demo;
   $("scrub").disabled = !duration;
   $("scrub").setAttribute("aria-label",say("选择采集时刻","Select a time"));
   summarize();
@@ -1184,7 +1352,7 @@ $("plot").onpointerdown = e => {
   inspect(e);
 };
 $("plot").onpointermove = e => { if ($("plot").hasPointerCapture(e.pointerId)) inspect(e); };
-$("language").onclick = () => {
+function changeLanguage() {
   chinese = !chinese;
   if (location.protocol !== "file:") {
     const url = new URL(location.href);
@@ -1192,7 +1360,8 @@ $("language").onclick = () => {
     history.replaceState(null,"",url);
   }
   render();
-};
+}
+$("language").onclick = changeLanguage;
 $("open").onclick = () => $("file").click();
 $("compare").onclick = () => {
   if (!baseline) return $("compare-file").click();
@@ -1225,23 +1394,36 @@ document.querySelectorAll("#options .actions button").forEach(button => {
   };
 });
 
-$("file").onchange = $("compare-file").onchange = async event => {
+$("file").onchange = $("compare-file").onchange = $("study-file").onchange = async event => {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
   input.value = "";
-  const error = $("error");
+  const comparing = input === $("compare-file"), inStudy = input === $("study-file");
+  const error = inStudy ? $("study-error") : $("error");
   error.hidden = true;
   let points;
   try {
     if (file.size > 4 * 1024 * 1024) throw Error();
-    points = readSession(await file.text());
+    const text = await file.text();
+    if (inStudy || text.trimStart().startsWith("series,technology,")) {
+      if (comparing) {
+        error.textContent = say("主服务对比 CSV 已包含可用的基准，请用「打开本机 CSV」单独查看。","Signal exports include any baseline. Use Open local CSV to view one separately.");
+        error.hidden = false;
+        return;
+      }
+      openStudy(readSignals(text));
+      return;
+    }
+    points = readSession(text);
   } catch {
-    error.textContent = say("请选择 Pixel 助手「长期采集」直接导出的 CSV 文件，最大 4 MiB。","Choose an unmodified session CSV exported by Pixel Helper (up to 4 MiB).");
+    error.textContent = inStudy
+      ? say("请选择完整版「主服务对比」中导出的信号 CSV。","Choose a signal comparison CSV from the full app.")
+      : say("请选择 Pixel 助手导出的采集或主服务对比 CSV 文件，最大 4 MiB。","Choose a session or signal comparison CSV exported by Pixel Helper (up to 4 MiB).");
     error.hidden = false;
+    if (inStudy) $("study").scrollTop = 0;
     return;
   }
-  const comparing = input === $("compare-file");
   if (comparing && !!points[0].validation !== networkOnly) {
     error.textContent = networkOnly ? say("基准是网络采集，请选择另一份网络采集 CSV。","Choose another network-only CSV to compare with this session.")
       : say("基准是 IMS 采集，请选择另一份 IMS 采集 CSV。","Choose another IMS session CSV to compare with this session.");
@@ -1267,18 +1449,18 @@ function networkWalk(sampleAt, seconds = 600, step = 15) {
   return readSession(rows.join("\n"));
 }
 // Recreate only the rounded transitions from the emulator example in validation.md.
-function recorderExample(skip) {
-  return networkWalk(t => {
-    if (t >= 75 && t < 110) return skip ? null : "无默认网络,OFFLINE";
+function recorderExample(mode) {
+  interval = mode === "minute" ? 60 : 5;
+  readings = networkWalk(t => {
+    if (t >= 75 && t < 110) return mode === "skip" ? null : "无默认网络,OFFLINE";
     if ((t >= 40 && t < 75) || (t >= 180 && t < 230)) return "移动网络,VALID";
     return "Wi-Fi,VALID";
-  },300,5);
+  },300,interval);
+  cursor = mode === "minute" ? 60000 : mode === "skip" ? 90000 : 75000;
 }
 $("walk-options").onchange = e => {
   if (!demo) return;
-  const skip = e.target.value === "skip";
-  readings = recorderExample(skip);
-  cursor = skip ? 90000 : 75000;
+  recorderExample(e.target.value);
   $("kind").value = "";
   render();
 };
@@ -1314,14 +1496,12 @@ function reset() {
   zoomed = false;
   $("kind").value = "";
   interval = 15;
-  const network = location.hash === "#network";
+  const network = location.hash === "#network" || location.hash === "#channels";
   $("by-network").open = location.hash === "#mix";
   cursor = network ? 45000 : 300000;
   if (location.hash === "#five-minutes") {
-    interval = 5;
     $("walk-options").querySelector('[value="all"]').checked = true;
-    readings = recorderExample(false);
-    cursor = 75000;
+    recorderExample("all");
   } else if (location.hash === "#mix") {
     $("mix-options").querySelector('[value="2"]').checked = true;
     baseline = sessionTotals(mixExample("base"));
@@ -1334,9 +1514,11 @@ function reset() {
   } else readings = readSession(network ? networkSample : sample);
   $("error").hidden = true;
   render();
+  if (location.hash === "#channels") openStudy(readSignals(signalSample),true);
 }
 $("reset").onclick = reset;
 window.onhashchange = () => {
+  if ($("study").open) $("study").close();
   if (!demo) return;
   reset();
   window.scrollTo(0,0);

@@ -170,11 +170,36 @@ private fun WatchLog.networkRates() = networks.mapValues { (_, network) ->
     metric.rate(network.duration)
 }.filterValues { it.known > 0 }
 
+private fun MainActivity.compareMix(body: LinearLayout, before: ValidationMix, current: ValidationMix) {
+    heading(body, getString(R.string.watch_mix_title))
+    paragraph(body, getString(R.string.watch_mix_times, watchText.time(before.wifi.known), watchText.time(before.mobile.known)))
+    value(body, getString(R.string.watch_baseline), before.observed)
+    value(body, getString(R.string.watch_current), current.observed)
+    value(body, getString(R.string.watch_mix_estimate), current.atTimesOf(before), SKY)
+    paragraph(body, getString(R.string.watch_mix_note))
+}
+
+private fun MainActivity.demoMix() {
+    val body = column()
+    val before = validationExample()
+    paragraph(body, getString(R.string.watch_mix_demo_note))
+    val options = column()
+    body.addView(options)
+    val minutes = listOf(2, 5, 8)
+    fun choose(index: Int) {
+        options.removeAllViews()
+        options.addView(segments(minutes.map { getString(R.string.watch_mix_minutes, it) }, index, ::choose), fill(6, 12))
+        compareMix(options, before, validationExample(minutes[index]))
+    }
+    choose(0)
+    showPanel(getString(R.string.watch_mix_demo), body)
+}
+
 private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
     runRead(getString(R.string.watch_comparing), {
         val saved = WatchArchive(this).read(before)
-        saved.rates() to saved.networkRates()
-    }, { (baseline, previousNetworks) ->
+        Triple(saved.rates(), saved.networkRates(), saved.validationMix())
+    }, { (baseline, previousNetworks, previousMix) ->
         val body = column()
         fun describe(config: WatchConfig) = getString(R.string.watch_session_info,
             displayTime(config.at, true), watchText.label(config), config.interval)
@@ -182,6 +207,7 @@ private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
         if (watch.snapshot) paragraph(body, getString(R.string.watch_snapshot_note), WARN)
         paragraph(body, getString(R.string.watch_comparison_note))
         val currentNetworks = current.networkRates()
+        val currentMix = current.validationMix()
         val routes = previousNetworks.keys + currentNetworks.keys
         val rows = column()
         fun compare(label: String, old: WatchRate, now: WatchRate, overall: Boolean) {
@@ -216,6 +242,10 @@ private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
                 val absent = WatchRate(0, 0, 0)
                 for (route in routes) compare(watchText.route(route), previousNetworks[route] ?: absent,
                     currentNetworks[route] ?: absent, overall = false)
+                if (previousMix != null && currentMix != null) {
+                    separator(rows)
+                    compareMix(rows, previousMix, currentMix)
+                }
             } else current.rates().forEachIndexed { index, (label, rate) ->
                 compare(label, baseline[index].second, rate, overall = true)
             }
@@ -253,6 +283,7 @@ private fun MainActivity.summaries(log: WatchLog) {
         }, fill(bottom = 10))
         heading(head, if (config.networkOnly) getString(R.string.watch_demo_network_title) else getString(R.string.watch_demo_voice_title))
         paragraph(head, getString(R.string.watch_demo_note), GREEN)
+        if (config.networkOnly) clickableRow(head, getString(R.string.watch_mix_demo), getString(R.string.watch_compare_title)) { demoMix() }
     } else heading(head, "${watchText.label(config)}  ·  ${displayTime(config.at, true)}")
     paragraph(head, getString(R.string.watch_session_size, watchText.time(log.duration), log.points.size, config.interval))
     if (watch.snapshot) paragraph(head, if (WatchService.current == config)
@@ -488,6 +519,12 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
         watch.cursorMs = if (gap != null) ms else point.elapsed.toInt()
         eventTime = if (gap != null) gap.first + (gap.last - gap.first) / 2 else point.elapsed
         strip.cursorMs = watch.cursorMs
+        if (ms < point.elapsed) {
+            time.text = getString(R.string.watch_before_first)
+            detail.text = getString(R.string.watch_first_delay, point.elapsed)
+            seek.stateDescription = "${time.text} · ${detail.text}"
+            return
+        }
         if (gap != null) {
             val from = displayTime(log.config.at + gap.first)
             val to = displayTime(log.config.at + gap.last)

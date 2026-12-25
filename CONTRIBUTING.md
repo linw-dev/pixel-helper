@@ -17,6 +17,7 @@ The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). Aft
 | Area | Source | Focused check |
 | --- | --- | --- |
 | Default networks and session replay | `NetworkObserver.kt`, `WatchService.kt`, `WatchLog.kt`, `WatchPage.kt`, `WatchExample.kt` | `./test.sh WatchLog` |
+| Short LTE and NR signal exports | `SignalComparison.kt`, `SignalResults.kt` | `./test.sh SignalComparison` for Android changes. For the viewer, [select LTE 1300](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#channels). |
 | IMS registration and SIM comparisons | `WatchBridge.kt`, `WfcDiagnosis.kt`, `ConnectionPoint.kt` | `./test.sh WfcDiagnosis ConnectionPoint` |
 | Redaction and diagnostic summaries | `CallLogParser.kt`, `DiagnosticSession.kt` | `./test.sh CallLogParser WfcDiagnosis` |
 | Offline viewer | [docs/replay.html](docs/replay.html) | Open the affected example locally and inspect the relevant change. |
@@ -24,6 +25,8 @@ The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). Aft
 For a small replay case, see [the four synthetic readings](tests/WatchLogTest.java). With a 5-second interval, readings at 0, 5, 15 and 65 seconds account for 15 seconds of known state. The final 50 seconds are a gap. In the voice example, simultaneous LTE and NR rows represent one instant. Count its duration once.
 
 The [missing-minute example](https://linw-dev.github.io/pixel-helper/replay.html#compare) gives a quick check for changes to comparison math. Nine validated minutes out of nine known minutes can mean 90% to 100% over ten minutes. Android and the viewer should agree. When translating the recorder, change the two `watch.xml` resource files and display labels in `WatchText.kt` or `WatchLog.kt`. Keep stored values and CSV fields stable so older recordings still open.
+
+Short signal exports use a different calculation. The [four synthetic rows](tests/SignalComparisonTest.java) in `channelFilterAndCsv` put baseline and current measurements in one CSV. Count each nonblank value once per metric, grouped by technology. Across LTE the mean RSRP changes by −0.5 dB. On channel 1300 it changes by +4 dB. Neither RSRQ nor SINR has both values on that channel.
 
 When reporting a problem or opening a pull request, explain what you expected, what happened and what you checked. Distinguish simulated results from device observations. Use invented values in examples. Keep logs, identifiers, exported recordings, backups and signing keys private. There is no need to place a call or change modem settings to contribute.
 
@@ -33,7 +36,9 @@ When reporting a problem or opening a pull request, explain what you expected, w
 
 无需 Root 也能改进回放、诊断与文档。下载源码后可离线打开 [docs/replay.html](docs/replay.html)，也能在线体验[网络验证](https://linw-dev.github.io/pixel-helper/replay.html#network)和[通话注册](https://linw-dev.github.io/pixel-helper/replay.html)。在应用首页点「网络采集 → 体验采集回放」可查看这两段示例。
 
-上表依次列出网络与采集、IMS 与双卡对照、日志脱敏及网页回放的主要文件和定向检查。可从 [WatchLogTest.java](tests/WatchLogTest.java) 的四次模拟读数入手。间隔设为 5 秒时，第 0、5、15、65 秒的读数中，最后 50 秒属于空档，只有前 15 秒参与统计。CSV 里同一时刻的 LTE 和 NR 各占一行，时长只计一次。
+上表列出网络与采集、主服务信号、IMS 与双卡对照、日志脱敏及网页回放的主要文件和定向检查。可从 [WatchLogTest.java](tests/WatchLogTest.java) 的四次模拟读数入手。间隔设为 5 秒时，第 0、5、15、65 秒的读数中，最后 50 秒属于空档，只有前 15 秒参与统计。CSV 里同一时刻的 LTE 和 NR 各占一行，时长只计一次。
+
+短时[主服务信号对比](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#channels)的 CSV 在同一份文件中保存基准和本次观测，各指标按制式分开，按有效值计数求均值。示例来自 [SignalComparisonTest.java](tests/SignalComparisonTest.java) 的 `channelFilterAndCsv`。切到 LTE 1300 后，RSRP 变化从 −0.5 dB 变为 +4 dB，RSRQ 和 SINR 各有一侧缺失，均不计算差值。
 
 改动对比算法时，可对照[缺测一分钟示例](https://linw-dev.github.io/pixel-helper/replay.html#compare)。已知 9 分钟全部通过验证，10 分钟的全程占比可能在 90% 到 100% 之间。安卓端和网页应给出相同结果。翻译采集功能时，修改两份 `watch.xml` 及 `WatchText.kt`、`WatchLog.kt` 中的显示文案。保持存储值和 CSV 字段不变，以便读取旧记录。
 

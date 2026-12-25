@@ -15,7 +15,7 @@ body:
       description: |
         Recorder or full app, version, model and Android version. In the full app, mention the access method used.
         请注明采集版或完整版、应用版本、机型及 Android 版本。完整版请补充授权方式。
-      placeholder: Pixel Helper Recorder 4.3.0 · Pixel 9 Pro · Android 17
+      placeholder: Pixel Helper Recorder 4.4.0 · Pixel 9 Pro · Android 17
     validations:
       required: true
   - type: textarea

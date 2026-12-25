@@ -1,3 +1,69 @@
+# Pixel 助手 4.4.0 · 保留历史升级与网络对比
+
+[English results](#recorder-440) · [试用对比示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#mix) · [中英文安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#mix) · [4.3 真机短测](#pixel-9-pro--android-17-真机短测)
+
+2026 年 12 月 25 日 UTC，在 Android 16 AOSP 模拟器上使用正式签名的采集版。先用 GitHub 4.3.0（40300）采集 5 分钟，再直接覆盖安装 4.4.0（40400）。从历史记录打开旧记录，确认 61 次读数仍在。用新版再录 5 分钟，选择旧记录作为基准。
+
+| 应用显示 | 4.3 基准 | 4.4 本次 |
+| --- | ---: | ---: |
+| 读数 / 计划 | 61 / 61 | 61 / 61 |
+| Wi-Fi 已知时长 | 4 分钟 | 1 分钟 |
+| 移动网络已知时长 | 1 分钟 | 4 分钟 |
+| 整体验证率 | 100.0% | 100.0% |
+
+两次均在模拟器内从 Wi-Fi 切到移动网络，服务到时自行停止。各网络的已知时段均通过验证。按基准时长重新估算后也是 100.0%。两次采样之间仍可能有短暂中断。第二次首读在第 0.004 秒，末次在第 300.004 秒，最长间隔 5.042 秒，采样空档 0 次。拖到时间轴起点会看到「等待首次读数」。修正英文回放按钮后，用最终安装包覆盖安装并重新打开了基准记录。
+
+## Android 13 模拟器熄屏 8 小时
+
+在独立的 Android 13 AOSP ARM64 模拟器上，用 4.3.0 开发版（包名带 `.local`）启动 8 小时网络采集，每 60 秒一次。未授予通知权限。开始后返回桌面并熄屏。第 4、6 小时检查时，系统仍显示熄屏，前台服务在运行。到时后先确认服务已停止，再唤醒模拟器。应用显示已达到时长上限，保存 481 次读数。
+
+用同一临时签名覆盖安装 4.4.0 开发版，从「历史记录」打开这次采集。[采样详情截图](screens/recorder-history-8h-en-4.4.png)中的版本号是读取记录的版本。
+
+| 指标 | 结果 |
+| --- | ---: |
+| 实际 / 计划读数（含起点和截止点） | 481 / 481 |
+| 首次 / 末次读数距开始 | 0.005 / 28,800.070 秒 |
+| 最长相邻间隔 | 60.207 秒 |
+| 超过 150 秒的空档 | 0 次 |
+
+模拟器熄屏不能代表真机深度休眠。没有测量耗电。按时读数也可能错过两次采样之间的网络变化。
+
+## 交互示例
+
+**两种网络各自改善，整体为何下降？** 下面是[模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#mix)，与上面的升级实测分开。基准中 Wi-Fi 用 8 分钟，验证率 87.5%，移动网络用 2 分钟，验证率 25%。第二次两项分别为 100% 和 50%。改变第二次的 Wi-Fi 时长，安卓端与离线网页得到相同结果。
+
+| 第二次的 Wi-Fi / 移动网络时长 | 基准 | 第二次 | 按基准时长估算 |
+| --- | ---: | ---: | ---: |
+| 2 / 8 分钟 | 75% | 60% | 90% |
+| 5 / 5 分钟 | 75% | 75% | 90% |
+| 8 / 2 分钟 | 75% | 90% | 90% |
+
+只有两次已知时段均由 Wi-Fi 和移动网络组成，且两类网络都有数据时才显示估算。存在无默认网络的已知时段时，安卓定向检查和网页导入均保留该状态，跳过估算。网页另用一份虚构 CSV 区分了 2 秒首次等待、5 秒状态未知与 13.5 秒采样空档。
+
+[同一段 5 分钟模拟回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes)在离线 Chrome 中切换三种采样方式。每 5 秒一次时有 61 次读数，整体验证率 88.3%。移除连续 7 次读数后有一次 40 秒空档，已知时长 4 分 20 秒，验证率 100%。改为每 60 秒一次，6 次读数之间无空档，验证率仍为 100%。35 秒未见默认网络的时段落在两次读数之间。
+
+[主服务对比](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#channels)使用[已有的四条模拟观测](../tests/SignalComparisonTest.java)，经完整版 Kotlin 代码生成 CSV 后在离线 Chrome 中打开。LTE 整体 RSRP 均值变化为 −0.5 dB，选择两次共有的 1300 频点后为 +4.0 dB。该频点的 RSRQ 和 SINR 各有一侧缺测，均不显示差值。LTE 6300 只出现在基准，NR 640000 只出现在本次。导入时未看到网络请求，关闭后原网络回放仍在。未采集真实小区数据。
+
+[查看安卓示例截图](screens/recorder-mix-zh-4.4.png) · [查看采集版权限](../recorder/AndroidManifest.xml)
+
+## Recorder 4.4.0
+
+**In-place upgrade on an Android 16 AOSP emulator.** The release-signed 4.4.0 build opened all 61 readings from a five-minute session saved by 4.3.0. A second five-minute recording also finished automatically with 61 readings. Its first and last readings arrived at 0.004 and 300.004 seconds, the longest interval was 5.042 seconds and no gaps were reported. The first four milliseconds appear as a wait for the first reading. After an English button label changed, the final APK installed over the candidate and reopened the baseline.
+
+The baseline had four minutes on Wi-Fi and one on mobile. The second session reversed those times. Both networks were validated throughout known time in both recordings. The observed and adjusted rates were all 100%. These emulator results do not establish physical-device sleep reliability, carrier behavior or conditions between readings.
+
+**Eight hours with the screen off on an Android 13 emulator.** We started a local 4.3.0 development build with a 60-second interval, returned to the home screen and turned the screen off. Notifications were disabled. At four and six hours the screen was still asleep and the service was running. The service had stopped before we woke the emulator. The app reported reaching its time limit.
+
+After a same-key upgrade, the local 4.4.0 build [reopened all 481 planned readings](screens/recorder-history-8h-en-4.4.png). The first and last arrived at 0.005 and 28,800.070 seconds. The longest interval was 60.207 seconds. None exceeded the 150-second gap threshold. The version in the screenshot identifies the reader. We did not measure battery use or test deep sleep on a physical phone.
+
+**[Separate simulation](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#mix).** In the [Android demo](screens/recorder-mix-en-4.4.png) and offline viewer, the baseline was 75%. With two, five and eight minutes on Wi-Fi, the second rate was 60%, 75% and 90% respectively. Applying its rates to the baseline split always yielded 90%. A recording with time offline kept that category and showed no two-network estimate. The viewer also distinguished a two-second initial wait, five seconds of unknown state and a 13.5-second sampling gap in a synthetic CSV.
+
+In the [five-minute simulation](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes), Chrome offline showed 88.3% with 61 readings. After skipping seven readings, it showed 100% over 4 minutes and 20 seconds, excluding a 40-second gap. Sampling every minute gave six readings and 100% over five minutes with zero gaps. All 35 seconds without a visible network fell between readings.
+
+**[Serving cell signals](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#channels).** The full app’s Kotlin exporter produced one CSV from the four synthetic measurements in [SignalComparisonTest](../tests/SignalComparisonTest.java). In offline Chrome, the change in mean LTE RSRP was −0.5 dB across channels and +4.0 dB on channel 1300. RSRQ and SINR each lacked a matching value on 1300. Neither showed a delta. LTE 6300 and NR 640000 each appeared in only one run. We observed no network requests during import. Closing the comparison restored the open network replay. No live radio data was used.
+
+---
+
 # Pixel 助手 4.3.0 · 网络采集版验证
 
 [English results](#recorder-430) · [回放这 5 分钟](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [安装与使用](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh)

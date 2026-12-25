@@ -4,7 +4,7 @@
 
 Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以看到何时切到移动网络、何时连回 Wi-Fi，以及又过了多久才通过系统联网验证。
 
-**[下载 Pixel 助手采集版 4.3.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.3.0/pixel-helper-recorder-4.3.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.3.0)
+**[下载 Pixel 助手采集版 4.4.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.4.0/pixel-helper-recorder-4.4.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.4.0)
 
 <details>
 <summary>正在电脑上查看？展开二维码，在手机上打开安装指南。</summary>
@@ -20,6 +20,8 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 | [网络采集版](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · 中英文 APK | 记录、对比和导出网络变化。无需 Root 或 SIM，不申请联网、定位或电话权限。 |
 | [完整版](#从源码构建) · 本地构建 | 除了网络采集，还能分别查看每张 SIM 的 Wi-Fi 通话开关、IMS 注册路径和 WLAN 语音能力。使用高级工具前请核对[设备与权限](#设备与权限)。 |
 
+**从 GitHub 采集版 4.3 升级？** 结束当前采集后，直接覆盖安装即可保留历史。[查看升级实测](docs/validation.md)。
+
 两版可以同时安装，各自保存记录。已有完整版的用户请保留原应用和恢复记录。Pixel 助手是独立的非官方开源项目。
 
 ## 无需 Root 也能记录网络
@@ -32,7 +34,13 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 
 ### 在浏览器中试用模拟记录
 
-[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes)连续 7 次未见默认网络，约 35 秒。试着去掉这 7 次读数，验证率从 88.3% 变为 100%。这是因为 40 秒空档被排除，只剩下 4 分 20 秒已知时长。本例根据[模拟器实测](docs/validation.md)的切换顺序按 5 秒刻度生成。
+[未见网络，还是漏采？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#five-minutes) 这段五分钟模拟记录里，有 35 秒未见默认网络。切换顺序取自[模拟器实测](docs/validation.md#android-16--5-分钟内的-5-次网络切换)，时间取整到 5 秒。试试三种采样方式，看看两次 100% 各自漏掉了什么。
+
+| 采样方式 | 读数 | 系统验证率 | 观察结果 |
+| --- | ---: | ---: | --- |
+| 每 5 秒 | 61 次 | 88.3% | 连续 7 次未见默认网络。 |
+| 漏采 7 次 | 54 次 | 100% | 扣除 40 秒空档后，只剩 4 分 20 秒已知时长。 |
+| 每 60 秒 | 6 次 | 100% | 6 次都按时采到。35 秒中断恰好落在两次读数之间。 |
 
 展开时间轴下方的「采样详情」，可分别查看首次读数前的等待、相邻读数间的空档，以及读到了数据却无法确定状态的时长。对比两份 CSV 时会并排列出两次统计。CSV 不含计划时长，请在安卓应用中核对全程计划读数。
 
@@ -51,7 +59,7 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 - **在手机上看**　在采集版点「体验采集回放 → 通话示例」。点「切入 Wi-Fi 后的语音能力」可直接跳到切入与首次观察到可用的两个时刻。间隔来自采样，实际恢复时间可能更早。示例不写入历史记录。采集真实 IMS 状态需使用完整版并取得直接 Root。
 - **回看自己的记录**　打开一条记录，在「导出采集结果」中选择逐次 CSV。打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh)，点「打开本机 CSV」。网页从 4.1 及以后版本导出的文件名读取间隔。旧文件或改名后无法识别的文件会提示选择 5、15、30 或 60 秒，选错可点「更改间隔」。文件仅在当前标签页解析，不会上传。下载源码后也可离线打开 [docs/replay.html](docs/replay.html)。
 - **对比两次采集**　先打开第一份 CSV，再点「对比另一份 CSV」，选择同为网络采集或同为 IMS 采集的记录。第一份只在页面内保留汇总，时间轴回放第二份。对照两次已知时长、间隔和相差的百分点，采集条件不同也会影响结果。
-- **离线使用**　首次联网打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network)，看到页脚「回放页和示例已可离线使用」后，断网也能重开。支持的浏览器会显示「安装回放页」，也可以点「下载离线回放页」保留单个 HTML 文件。两种方式都包含五个示例，不保存你导入的 CSV。浏览器只能回放，采集需要安卓应用。
+- **离线使用**　首次联网打开[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#network)，看到页脚「回放页和示例已可离线使用」后，断网也能重开。支持的浏览器会显示「安装回放页」，也可以点「下载离线回放页」保留单个 HTML 文件。两种方式都包含六个示例，不保存你导入的 CSV。浏览器只能回放，采集需要安卓应用。
 
 ### 为什么两种网络都变好，整体反而下降
 
@@ -59,9 +67,17 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 
 展开「按默认网络看系统验证率」，蓝条会按第一次的使用时长估算第二次的结果。Wi-Fi 8 分钟按 100% 算，加上移动网络 2 分钟的 50%，合计 **10 分钟里有 9 分钟通过验证，即 90%**。对比两份网络采集 CSV 时，如果两次已知时段都只有 Wi-Fi 和移动网络，网页也会显示这项估算。原始占比保留，缺测时间不参与估算。
 
+在安卓采集版中点「体验采集回放 → 网络示例 → 为什么整体验证率反而下降？」，也能改变第二次使用 Wi-Fi 的时长。对比自己的记录时，打开第二条，点「与历史记录对比」，选好基准后切换到「按网络对照」。显示估算的条件和网页一致。
+
+### 只看相同频点，信号变了吗
+
+[打开 LTE 和 5G 模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#channels)。两次采集的 LTE 信号强度（RSRP）均值相差 −0.5 dB。选中唯一共有的「LTE · 1300」，读数从 −99 升至 −95 dBm，变化为 **+4 dB**。两次各只有一条匹配的测量，同一频点也可能对应不同小区。
+
+在完整版「主服务对比 → 预览 CSV」中保存文件，回放页点「打开本机 CSV」。同一份文件包含导出范围内的本次和基准数据，网页按有效观测次数计算均值，缺失项不按零算。独立采集版不读取小区信号。
+
 ## 界面预览
 
-[设置五分钟采集](docs/screens/recorder-start-zh-4.3.png) · [回看网络变化](docs/screens/recorder-result-zh-4.3.png) · [查看采样空档](docs/screens/recorder-timing-zh-4.3.png)
+[设置五分钟采集](docs/screens/recorder-start-zh-4.3.png) · [回看网络变化](docs/screens/recorder-result-zh-4.3.png) · [查看采样空档](docs/screens/recorder-timing-zh-4.3.png) · [按相同时长对照](docs/screens/recorder-mix-zh-4.4.png)
 
 | 8 小时采集 | 定位 5 秒中断 | 两次采集对比 | 按默认网络对照 |
 | :---: | :---: | :---: | :---: |
@@ -86,7 +102,7 @@ Pixel 助手记录 Android 向本应用显示的默认网络。回放时可以�
 
 ## 安装与升级
 
-4.3.0 版本号为 40300。公开采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版沿用 Kotlin 2.x 至 4.2 的包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
+4.4.0 版本号为 40400。公开采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版继续使用原包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
 
 覆盖升级需要沿用对应版本的原签名，请在通话和采集结束后更新。自行构建的 APK 默认使用新签名，不能直接覆盖不同签名的旧安装。卸载或清除数据会丢失原值备份和操作记录。以下说明适用于完整版。
 
@@ -167,8 +183,8 @@ cd pixel-helper
 
 | 命令 | 产物 | 本地签名密钥 |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.3.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.3.0.apk` | 默认 `.signing/local-debug.p12` |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.4.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.4.0.apk` | 默认 `.signing/local-debug.p12` |
 
 两条命令首次签名时会生成本地密钥并验证签名。自建采集版的包名多了 `.local` 后缀，可与公开采集版、完整版同时安装，各自保存记录。完整版可用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。请保留密钥供后续升级使用，勿公开。详见[两版构建的区别](CONTRIBUTING.md#中文)。
 

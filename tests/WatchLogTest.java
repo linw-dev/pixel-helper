@@ -51,6 +51,7 @@ public final class WatchLogTest {
         inconsistentBand();
         defaultNetworks();
         networkOnly();
+        validationMix();
         wifiVoiceReturns();
         missingTimeComparison();
         System.out.println("WatchLog: time weighting, gaps, cross SIM, handovers, map isolation and privacy passed");
@@ -109,6 +110,24 @@ public final class WatchLogTest {
         if (!log.csv().equals(english.csv()) || !english.report().contains("Sign-in needed → Validated") ||
             !english.feedbackStats().contains("40.0%") || english.feedbackStats().contains("VPN"))
             throw new AssertionError("Translate display and report labels, keep stable CSV values and aggregate-only feedback");
+    }
+
+    private static void validationMix() throws Exception {
+        WatchConfig config = new WatchConfig(0, WatchConfig.NETWORK_ONLY, 5, 5, false, false);
+        WatchLog before = new WatchLog(config), current = new WatchLog(config);
+        // Equal totals, different time on Wi-Fi. Only the first two of four intervals validate.
+        for (int i=0; i<=4; i++) {
+            JSONObject sample = new JSONObject().put("ms", i * 5000).put("validation", i < 2 ? "VALID" : "WAITING");
+            before.add(new WatchPoint(sample.put("network", i < 3 ? "Wi-Fi" : "移动网络")));
+            current.add(new WatchPoint(sample.put("network", i < 1 ? "Wi-Fi" : "移动网络")));
+        }
+        // Use the baseline's 15 s and 5 s at the current rates of 100% and one third.
+        if (!"50.0%".equals(current.validationMix().getObserved()) ||
+            !"83.3%".equals(current.validationMix().atTimesOf(before.validationMix())))
+            throw new AssertionError("Keep the observed rate separate from the estimate at baseline times");
+        for (int ms : new int[]{25000,30000})
+            current.add(new WatchPoint(new JSONObject().put("ms",ms).put("network","无默认网络").put("validation","OFFLINE")));
+        if (current.validationMix()!=null) throw new AssertionError("Never exclude a third network state to estimate a rate");
     }
 
     private static void defaultNetworks() throws Exception {

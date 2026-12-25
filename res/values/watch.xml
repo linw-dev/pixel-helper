@@ -86,6 +86,13 @@
     <string name="watch_compare_title">Session comparison</string>
     <string name="watch_overall">Overall</string>
     <string name="watch_validation_compare">Android validation by default network. Time on each network affects the overall rate. A dash means no known time.</string>
+    <string name="watch_mix_title">What if both used the baseline split?</string>
+    <string name="watch_mix_times">Apply the current validation rates to the baseline times of %1$s on Wi-Fi and %2$s on mobile.</string>
+    <string name="watch_mix_estimate">At baseline split</string>
+    <string name="watch_mix_note">This estimate uses only known time. It cannot explain why either network’s validation rate changed.</string>
+    <string name="watch_mix_demo">Why did the overall rate fall?</string>
+    <string name="watch_mix_demo_note" formatted="false">Two simulated ten-minute recordings. Wi-Fi validation rises from 87.5% to 100% and mobile from 25% to 50%. Choose the Wi-Fi time in the second recording.</string>
+    <string name="watch_mix_minutes">%1$d min</string>
     <string name="watch_voice_compare">Wi-Fi voice availability by default network. This can differ from the IMS path. A dash means no known time.</string>
     <string name="watch_loading">Reading samples and events…</string>
     <string name="watch_demo_voice">Voice demo</string>
@@ -183,7 +190,7 @@
     <string name="watch_unknown_time">%1$s unknown</string>
     <string name="watch_gaps">Gaps total %1$s and count as unknown.</string>
     <string name="watch_count">%1$d</string>
-    <string name="watch_replay_count">Open replay · %1$d events</string>
+    <string name="watch_replay_count">Replay events (%1$d)</string>
     <string name="watch_loaded_count">Only the %1$d loaded readings are included.</string>
     <string name="watch_stats_header">Pixel Helper %1$s · Session statistics</string>
     <string name="watch_transitions">Observed switches · %1$d. Only switches from mobile or no default network count. A VPN may already have used Wi-Fi.</string>
@@ -193,6 +200,8 @@
     <string name="watch_paths">IMS paths · %1$s</string>
     <string name="watch_window">Zoom · %1$s — %2$s</string>
     <string name="watch_gap_time">%1$s · Sampling gap</string>
+    <string name="watch_before_first">Waiting for the first reading</string>
+    <string name="watch_first_delay">The first reading arrived %1$d ms after the start. This wait is excluded from rates.</string>
     <string name="watch_gap_state">%1$s · %2$s to %3$s</string>
     <string name="watch_gap_detail">%1$s → %2$s · %3$s\nNo continuous readings. This interval is excluded.</string>
     <string name="watch_nearby">Nearby events · %1$d–%2$d / %3$d</string>

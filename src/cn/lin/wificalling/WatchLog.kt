@@ -178,11 +178,26 @@ internal class WifiTransitions(private val networkOnly: Boolean, private val wor
 
 internal fun percentage(n: Long, total: Long): String {
     if (total == 0L) return "—"
-    val value = n * 100.0 / total
+    return percentLabel(n * 100.0 / total)
+}
+
+private fun percentLabel(value: Double): String {
     // A single missed 5 s interval in 8 h should still be visible at one decimal place.
-    if (n > 0 && value < 0.05) return "<0.1%"
-    if (n < total && value >= 99.95) return ">99.9%"
+    if (value > 0 && value < 0.05) return "<0.1%"
+    if (value < 100 && value >= 99.95) return ">99.9%"
     return String.format(Locale.ROOT, "%.1f%%", value)
+}
+
+/** A hypothetical time split never replaces the observed validation rate. */
+internal class ValidationMix(val wifi: WatchRate, val mobile: WatchRate) {
+    private val known = wifi.known + mobile.known
+    val observed = percentage(wifi.positive + mobile.positive, known)
+
+    fun atTimesOf(baseline: ValidationMix): String {
+        val onWifi = wifi.positive.toDouble() * baseline.wifi.known / wifi.known
+        val onMobile = mobile.positive.toDouble() * baseline.mobile.known / mobile.known
+        return percentLabel(100 * (onWifi + onMobile) / baseline.known)
+    }
 }
 
 internal fun span(ms: Long): String = when {
@@ -326,6 +341,15 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
     // Return only totals so comparing a long session doesn't retain the other timeline.
     fun rates() = metrics.map { (title, data) -> title to data.rate(duration) }
 
+    fun validationMix(): ValidationMix? {
+        if (!config.networkOnly) return null
+        val wifi = networks["Wi-Fi"]?.validated ?: return null
+        val mobile = networks["移动网络"]?.validated ?: return null
+        // Include all known time or skip the estimate, even if a third route was brief.
+        if (wifi.known == 0L || mobile.known == 0L || wifi.known + mobile.known != validated.known) return null
+        return ValidationMix(wifi.rate(wifi.known), mobile.rate(mobile.known))
+    }
+
     private fun longest(data: WatchDuration) = when (data) {
         connected -> words("最长未见默认网络", "Longest period without a default network")
         validated -> words("最长未通过验证", "Longest unvalidated period")
@@ -358,6 +382,7 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
         }
         appendLine()
         if (points.isEmpty()) return@buildString
+        appendLine(words("首次读数距开始 ", "First reading at +") + seconds(points.first().elapsed))
         appendLine(words("末次读数距开始 ", "Last reading at +") + seconds(duration))
         if (points.size < 2) return@buildString
         appendLine(words("相邻读数最长间隔 ", "Longest interval ") + seconds(longestInterval))

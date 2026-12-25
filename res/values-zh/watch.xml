@@ -86,6 +86,13 @@
     <string name="watch_compare_title">两次采集对比</string>
     <string name="watch_overall">整体</string>
     <string name="watch_validation_compare">按默认网络对照系统验证率。各网络使用时长会影响整体结果。「—」表示无已知时长。</string>
+    <string name="watch_mix_title">如果两次都按基准时长使用网络</string>
+    <string name="watch_mix_times">用本次各网络的验证率，按基准的 Wi-Fi %1$s、移动网络 %2$s 重新估算。</string>
+    <string name="watch_mix_estimate">按基准时长估算</string>
+    <string name="watch_mix_note">只使用已知时段，无法据此判断各网络验证率变化的原因。</string>
+    <string name="watch_mix_demo">为什么整体验证率反而下降？</string>
+    <string name="watch_mix_demo_note" formatted="false">两段 10 分钟的模拟记录。Wi-Fi 验证率从 87.5% 升到 100%，移动网络从 25% 升到 50%。试着改变第二段里 Wi-Fi 的使用时长。</string>
+    <string name="watch_mix_minutes">%1$d 分钟</string>
     <string name="watch_voice_compare">按默认网络对照 WLAN 语音可用率。默认网络和 IMS 注册路径可能不同。「—」表示无已知时长。</string>
     <string name="watch_loading">整理采集结果与切换记录…</string>
     <string name="watch_demo_voice">通话示例</string>
@@ -193,6 +200,8 @@
     <string name="watch_paths">IMS 注册路径 · %1$s</string>
     <string name="watch_window">局部时间轴  ·  %1$s — %2$s</string>
     <string name="watch_gap_time">%1$s · 采集空档</string>
+    <string name="watch_before_first">等待首次读数</string>
+    <string name="watch_first_delay">开始后第 %1$d 毫秒收到首次读数。这段等待时间未计入占比。</string>
     <string name="watch_gap_state">%1$s · %2$s 至 %3$s</string>
     <string name="watch_gap_detail">%1$s → %2$s · %3$s\n这段时间没有连续读数，未计入统计。</string>
     <string name="watch_nearby">附近事件 · %1$d–%2$d / %3$d</string>

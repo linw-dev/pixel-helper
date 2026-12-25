@@ -10,6 +10,15 @@ private fun exampleStart() = Calendar.getInstance().apply {
     set(2026, Calendar.JANUARY, 1, 8, 0)
 }.timeInMillis
 
+/** Known times in the viewer's ten-minute Wi-Fi and mobile comparison. */
+internal fun validationExample(wifiMinutes: Int? = null): ValidationMix {
+    fun rate(up: Long, time: Long) = WatchRate(up, time, time)
+    if (wifiMinutes == null) return ValidationMix(rate(420_000, 480_000), rate(30_000, 120_000))
+    val wifi = wifiMinutes * 60_000L
+    val mobile = 600_000L - wifi
+    return ValidationMix(rate(wifi, wifi), rate(mobile / 2, mobile))
+}
+
 /** Same five-minute sign-in sequence as the offline viewer. No service or archive is involved. */
 internal fun networkExample(words: WatchText): WatchLog {
     val log = WatchLog(WatchConfig(exampleStart(), WatchConfig.NETWORK_ONLY, 15, 5, radio = false, grid = false), words)
