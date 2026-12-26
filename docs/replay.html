@@ -86,6 +86,11 @@ tbody tr { border-top:1px solid var(--line) }
 .range span + span { background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--gap) 2px 5px) }
 #comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
 #compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
+#periods summary { text-wrap:balance }
+#periods button { color:var(--teal); font-weight:650; min-height:40px; margin-top:5px }
+.patterns { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; align-items:center; font-size:14px; margin-top:14px }
+.patterns svg { width:100%; height:16px; background:var(--good); border-radius:4px }
+.patterns small { grid-column:2 }
 fieldset { padding:0; margin:0 0 17px; border:0; min-width:0 }
 fieldset legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px }
 .modes { display:inline-flex; padding:4px; border-radius:16px; border:1px solid var(--line); background:var(--surface); gap:3px }
@@ -164,6 +169,7 @@ select { background:var(--bg); color:var(--teal); border:1px solid var(--line); 
 .panel summary { cursor:pointer; color:var(--teal); font-weight:650 }
 .panel details p { margin-top:8px }
 #longest select { margin-top:12px; max-width:100%; min-height:42px; font-size:14px }
+#longest a { display:inline-block; margin:12px 14px 0 0 }
 .period { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
 .period:hover { background:var(--bg) }
 .period strong { grid-column:2; grid-row:1 / 3; color:var(--teal) }
@@ -307,6 +313,19 @@ dialog .actions { margin-bottom:18px }
     </div>
     <output id="outcome"></output>
   </fieldset>
+  <fieldset id="pattern-options" hidden>
+    <legend data-en="How are the 60 unvalidated seconds spread out in the second recording?">第二次采集的 60 秒未验证时间分成几段？</legend>
+    <div class="modes">
+      <label><input type="radio" name="periods" value="1"><span data-en="1 × 60 s">1 × 60 秒</span></label>
+      <label><input type="radio" name="periods" value="3"><span data-en="3 × 20 s">3 × 20 秒</span></label>
+      <label><input type="radio" name="periods" value="6" checked><span data-en="6 × 10 s">6 × 10 秒</span></label>
+    </div>
+    <div class="patterns">
+      <span data-en="Baseline">基准</span><svg id="pattern-base" viewBox="0 0 600 1" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <span data-en="Current">本次</span><svg id="pattern-current" viewBox="0 0 600 1" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <small data-en="08:00–08:10 · Orange shows time without Android validation.">08:00–08:10 · 橙色代表未通过系统验证的时段</small>
+    </div>
+  </fieldset>
   <fieldset id="mix-options" hidden>
     <legend data-en="Wi-Fi time in the second ten-minute recording">第二段 10 分钟的记录中，使用 Wi-Fi 多久？</legend>
     <div class="modes">
@@ -323,6 +342,7 @@ dialog .actions { margin-bottom:18px }
     <button id="compare"></button>
     <input type="file" id="compare-file" accept=".csv,text/csv,.json,application/json" hidden>
   </div>
+  <details id="periods" hidden></details>
   <details id="by-network" hidden></details>
   <div class="panels">
     <section class="panel">
@@ -401,7 +421,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.2 · Report on GitHub ↗">回放页 4.6.2 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.7.0 · Report on GitHub ↗">回放页 4.7.0 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
@@ -904,7 +924,7 @@ function showBounds(titles) {
     : say("缺测对全程占比有多大影响？","How much could missing time change the rates?");
 }
 
-function intervalTotals(points, start, end, firstUnvalidated) {
+function intervalTotals(points, start, end, firstUnvalidated, runs) {
   const totals = [[0,0],[0,0]], routes = new Map(), unvalidated = new Map();
   const network = !!points[0].validation;
   // Even a single final reading can report a state without contributing time.
@@ -924,10 +944,18 @@ function intervalTotals(points, start, end, firstUnvalidated) {
     if (!continuous(next-prev.ms)) {
       gaps++;
       gapTime += dt;
+      runs?.[2].push({kind:2,start:prev.ms,end:next});
       continue;
     }
     const first = network ? prev.connected : prev.ims;
     const second = network ? prev.validated : prev.wifi;
+    // Only full sessions collect runs. Unknown states and gaps separate adjacent periods.
+    if (runs) [first,second].forEach((flag,kind) => {
+      if (flag !== false) return;
+      const last = runs[kind].at(-1);
+      if (last?.end === prev.ms) last.end = next;
+      else runs[kind].push({kind,start:prev.ms,end:next});
+    });
     add(totals[0],first,dt);
     add(totals[1],second,dt);
     if (cross) add(cross,prev.cross,dt);
@@ -945,10 +973,47 @@ function intervalTotals(points, start, end, firstUnvalidated) {
   return {totals,routes,unvalidated,cross,longest,gaps,gapTime};
 }
 
-function sessionTotals(points, firstUnvalidated) {
+function sessionTotals(points, firstUnvalidated, runs = [[],[],[]]) {
   const duration = points.at(-1).ms;
-  return {...intervalTotals(points,0,duration,firstUnvalidated),
-          interval,duration,count:points.length,first:points[0].ms};
+  const stats = intervalTotals(points,0,duration,firstUnvalidated,runs);
+  const longestPeriod = runs[1].reduce((ms,p) => Math.max(ms,p.end-p.start),0);
+  return {...stats,interval,duration,count:points.length,first:points[0].ms,
+          periods:runs[1].length,longestPeriod};
+}
+
+function comparePeriods(current) {
+  const panel = $("periods");
+  panel.replaceChildren();
+  panel.hidden = !baseline;
+  if (!baseline) return;
+  const title = networkOnly ? say("未通过系统验证","No Android validation") : say("WLAN 语音不可用","Wi-Fi voice unavailable");
+  const count = s => s.totals[1][1] ? s.periods : "—";
+  const time = ms => ms && ms < 1000 ? secondsLabel(ms) : lengthLabel(ms);
+  const longest = s => s.longestPeriod ? time(s.longestPeriod) : "—";
+  const label = say("段数","Periods"), peak = say("最长","Longest");
+  panel.append(element("summary",title+" · "+label+" "+count(baseline)+" → "+count(summary)+
+    " · "+peak+" "+longest(baseline)+" → "+longest(summary)));
+  const table = element("table");
+  table.setAttribute("aria-label",title);
+  const header = table.createTHead().insertRow();
+  for (const text of [say("采集","Session"),label,peak,say("合计","Total")]) header.append(element("th",text));
+  const body = table.createTBody();
+  for (const s of [baseline,summary]) {
+    const tr = body.insertRow(), [up,known] = s.totals[1];
+    const name = element("th",s === baseline ? say("基准","Baseline") : say("本次","Current"));
+    name.scope = "row";
+    tr.append(name,element("td",count(s)),element("td",longest(s)),element("td",known ? time(known-up) : "—"));
+  }
+  const note = element("p",say("按定时读数估算连续时段，空档和未知状态会分段。采样间隔与已知时长会影响段数，无法据此确定实际中断次数。",
+    "These are stretches observed in scheduled readings. Gaps and unknown states split them. Counts depend on the sampling interval and known time and cannot establish how many real interruptions occurred."));
+  note.className = "note";
+  panel.append(table,note);
+  if (current.length) {
+    const {start,end} = current.find(p => p.end-p.start === summary.longestPeriod);
+    const button = element("button",say("回看本次最长一段","Replay the longest current period")+" · "+clock(start)+" →");
+    button.onclick = () => goToTime(start,end);
+    panel.append(button);
+  }
 }
 
 function showUnvalidated(first) {
@@ -1249,6 +1314,11 @@ function showInterruptions(groups) {
     link.href = "#bursts";
     panel.append(link);
   }
+  if (demo && networkOnly && location.hash !== "#patterns") {
+    const link = element("a",say("同为 90%，比较未验证段数 →","Compare two recordings at 90% →"));
+    link.href = "#patterns";
+    panel.append(link);
+  }
 }
 
 function summarize() {
@@ -1257,18 +1327,9 @@ function summarize() {
   for (let i = 1; i < readings.length; i++) {
     const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
     if (!continuous(dt)) {
-      runs[2].push({kind:2,start:prev.ms,end:p.ms});
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
-    // Match WatchDuration. Only adjacent intervals with a known negative state form a run.
-    const flags = networkOnly ? [prev.connected,prev.validated] : [prev.ims,prev.wifi];
-    flags.forEach((flag,kind) => {
-      if (flag !== false) return;
-      const last = runs[kind].at(-1);
-      if (last?.end === prev.ms) last.end = p.ms;
-      else runs[kind].push({kind,start:prev.ms,end:p.ms});
-    });
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
     if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
@@ -1284,7 +1345,6 @@ function summarize() {
     }
     if (changes.length) moments.push({ms:p.ms, target:p.ms, kinds, text:changes.join(" · ")});
   }
-  showInterruptions(runs);
   const kinds = new Set(moments.flatMap(m => m.kinds));
   $("kind").hidden = kinds.size < 2;
   $("kind").setAttribute("aria-label",say("筛选事件","Filter events"));
@@ -1295,7 +1355,9 @@ function summarize() {
     : [say("IMS 注册","IMS registered"),say("WLAN 语音可用","Wi-Fi voice available"),say("仅看 Wi-Fi 时段","Voice while on Wi-Fi")];
   // Keep just these aggregate counters when replacing a recording for comparison.
   const firstUnvalidated = new Map();
-  summary = sessionTotals(readings,firstUnvalidated);
+  summary = sessionTotals(readings,firstUnvalidated,runs);
+  showInterruptions(runs);
+  comparePeriods(runs[1]);
   showBounds(titles);
   showUnvalidated(firstUnvalidated);
   showTiming();
@@ -1666,6 +1728,7 @@ function render(center = cursor) {
     ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
     : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling ready?");
   const experiment = demo && location.hash === "#compare";
+  const patterns = demo && location.hash === "#patterns";
   const mix = demo && location.hash === "#mix";
   const walk = demo && walkMode();
   $("use-elapsed").hidden = !startClock;
@@ -1673,6 +1736,7 @@ function render(center = cursor) {
     ? say("时钟按输入的开始时刻换算。","Clock times use the start time you entered. ")
     : say("时间从采集开始计算。","Times are relative to the start of your recording. ");
   $("experiment").hidden = !experiment;
+  $("pattern-options").hidden = !patterns;
   $("mix-options").hidden = !mix;
   $("walk-options").hidden = !walk;
   showUpdates();
@@ -1692,6 +1756,10 @@ function render(center = cursor) {
     $("heading").textContent = say("一次 45 秒，还是三次 20 秒？","One 45-second interruption or three lasting 20 seconds?");
     $("story").textContent = say("这段 30 分钟模拟记录中，最长一次未通过验证持续了 45 秒。点下方「回看最集中的 5 分钟」里的「未通过系统验证」，找出累计 60 秒的三次短暂中断。另有 90 秒采集空档。",
       "In this 30-minute simulation, the longest stretch without validation is 45 seconds. Choose No Android validation under Find the busiest five minutes to see three shorter stretches totaling 60 seconds. A separate 90-second gap has no readings.");
+  } else if (patterns) {
+    $("heading").textContent = say("同样是 90%，一次 60 秒还是六次 10 秒？","One minute or six 10-second stretches?");
+    $("story").textContent = say("两段模拟记录都长 10 分钟，每 5 秒采一次。基准连续 60 秒未通过系统验证。试试把第二次的 60 秒拆开，再回看其中一段。",
+      "Both examples sample every five seconds for ten minutes. The baseline has one minute without Android validation. Split that minute into shorter stretches in the second session, then replay one.");
   } else if (mix) {
     $("heading").textContent = say("两种网络都变好了，整体验证率还会下降吗？","Both networks improved. Can the total fall?");
     $("story").textContent = say("第一段模拟记录里，手机使用 Wi-Fi 8 分钟、移动网络 2 分钟，整体验证率为 75%。第二段两种网络的验证率都更高。试试只改变使用时长。",
@@ -1989,6 +2057,20 @@ function minuteExample(mode) {
     return "Wi-Fi,"+(down ? "WAITING" : "VALID");
   });
 }
+function patternExample(count,track) {
+  const cycle = 600/count, wait = 60/count;
+  const starts = Array.from({length:count},(_,i) => i*cycle+(cycle-wait)/2);
+  track.replaceChildren();
+  line(track,starts.map(t => "M"+t+" .5h"+wait).join(""),"var(--off)",1);
+  return networkWalk(t => starts.some(s => t >= s && t < s+wait) ? "Wi-Fi,WAITING" : "Wi-Fi,VALID",600,interval);
+}
+$("pattern-options").onchange = e => {
+  readings = patternExample(Number(e.target.value),$("pattern-current"));
+  cursor = readings.find(p => !p.validated).ms;
+  sought = null;
+  viewSpan = 0;
+  refreshExample();
+};
 function mixExample(minutes) {
   const base = minutes === "base";
   const wifiEnd = base ? 480 : minutes*60;
@@ -2020,6 +2102,7 @@ function reset() {
   const network = location.hash === "#network" || location.hash === "#channels";
   $("by-network").open = location.hash === "#mix";
   $("peaks").open = location.hash === "#bursts";
+  $("periods").open = location.hash === "#patterns";
   cursor = network ? 45000 : 300000;
   const mode = walkMode();
   if (mode) {
@@ -2035,6 +2118,12 @@ function reset() {
       return "Wi-Fi,VALID";
     },1800,interval);
     cursor = 120000;
+  } else if (location.hash === "#patterns") {
+    interval = 5;
+    $("pattern-options").querySelector('[value="6"]').checked = true;
+    baseline = sessionTotals(patternExample(1,$("pattern-base")));
+    readings = patternExample(6,$("pattern-current"));
+    cursor = readings.find(p => !p.validated).ms;
   } else if (location.hash === "#mix") {
     $("mix-options").querySelector('[value="2"]').checked = true;
     baseline = sessionTotals(mixExample("base"));

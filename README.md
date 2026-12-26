@@ -61,7 +61,9 @@ Expand **Sampling details** below the timeline to see where time went. The viewe
 
 [Where did the 75 unvalidated seconds go?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) Expand **Time without Android validation** under the timeline. In this simulation, Android required sign-in for **60 seconds** starting at **08:00:45**. At **08:03:15** the app lost sight of the default network for **15 seconds**. Select either time to jump there. The upper track shows the network and the lower track shows validation.
 
-Open two network CSVs to compare time in each state. Percentages use each recording’s known time. If the intervals differ, the longer one can miss brief changes.
+[One minute or six 10-second stretches?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#patterns) Both simulated recordings have 90% Android validation. Split the same minute into shorter stretches and select **Replay the longest current period** to inspect one on the timeline.
+
+For your files, open a network CSV or replay JSON, then choose **Compare another recording**. Expand **No Android validation** for the count, longest stretch and total time in each recording. Gaps and unknown states separate periods. Short changes can fall between readings, so these counts cannot establish the number of outages.
 
 [Does 100% beat 95%?](https://linw-dev.github.io/pixel-helper/replay.html#compare) In the second recording, Android validated all nine known minutes. Try changing the missing minute. The full rate could be as low as 90%, five percentage points below the baseline. The controls affect only this example.
 
@@ -73,7 +75,7 @@ In the Android timeline, tap a blue dot for a mark or a purple tick for an updat
 
 **On Android**, open a recording in **History → Replay → Find time**. Enter `08:03:22` or `080322`. When one type of interruption recurs, tap the period count in the results to see every occurrence. Gaps have their own list.
 
-Open [Viewer 4.6.2](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
+Open [Viewer 4.7.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
 
 [One 45-second interruption or three lasting 20 seconds?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#bursts) In this 30-minute example, open **Find the busiest five minutes → No Android validation**. Three short interruptions between 08:07:55 and 08:12:55 add up to 60 seconds. Android validation covers 80.0% of those five minutes and 93.9% of known time across the full session. A 90-second gap appears separately. Longer recordings with Android updates also show the five minutes with the most updates.
 
@@ -91,7 +93,7 @@ For repeated problems, expand **Interruptions and sampling gaps**. The longest p
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open CSV or JSON** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another recording**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
 - **Cross-SIM voice.** If an IMS CSV reports this field, the viewer shows the selected reading and availability over known time, even if the state never changed. A blank field stays unknown.
-- **Offline**, open the [hosted viewer](https://linw-dev.github.io/pixel-helper/replay.html#network) online once. When the footer says **Ready offline**, you can reopen it without a connection. Choose **Install viewer** if your browser offers it, or **Download offline viewer** to keep a single HTML file. Both include all six examples. Neither stores the files you open. The browser viewer cannot record your phone’s network.
+- **Offline**, open the [hosted viewer](https://linw-dev.github.io/pixel-helper/replay.html#network) online once. When the footer says **Ready offline**, you can reopen it without a connection. Choose **Install viewer** if your browser offers it, or **Download offline viewer** to keep a single HTML file. The interactive examples work offline. The viewer reads your files in memory in the current tab. The browser viewer cannot record your phone’s network.
 
 ### Why the overall rate can fall
 

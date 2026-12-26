@@ -22,7 +22,7 @@ body:
       description: |
         Include the edition, version, model and Android version. In Recorder, open About and feedback. For replay, include the footer version, browser and how you opened it (website, installed viewer or HTML). For builds, list the target, OS, JDK and SDK.
         采集版点「关于与反馈」，完整版点「设置 → 设备与权限 → 问题反馈」。网页回放请填写页脚版本、浏览器和打开方式（网页、已安装的回放页或 HTML）。构建问题请填写构建目标、系统、JDK 和 SDK 版本。
-      placeholder: Viewer 4.6.2 · Chrome · Installed viewer
+      placeholder: Viewer 4.7.0 · Chrome · Installed viewer
     validations:
       required: true
   - type: textarea
