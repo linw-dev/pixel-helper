@@ -49,7 +49,7 @@ This option starts off for each session and saves up to 1,000 updates. Scheduled
 
 ### Explore simulated recordings in a browser
 
-[No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes) In this five-minute simulation, no default network is visible for 35 seconds. The timing follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals. Try three ways of sampling the same events or [watch the 24-second video](https://linw-dev.github.io/pixel-helper/media/sampling-en.mp4).
+[No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes) In this five-minute simulation, no default network is visible for 35 seconds. The timing follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals. Select **Inspect just these 35 seconds**, then switch sampling modes to compare the same range. You can also [watch the 24-second video](https://linw-dev.github.io/pixel-helper/media/sampling-en.mp4).
 
 | Setting | Readings | Android validated | What happened |
 | --- | ---: | ---: | --- |
@@ -73,11 +73,13 @@ In the Android timeline, tap a blue dot for a mark or a purple tick for an updat
 
 **On Android**, open a recording in **History → Replay → Find time**. Enter `08:03:22` or `080322`. When one type of interruption recurs, tap the period count in the results to see every occurrence. Gaps have their own list.
 
-Open [Viewer 4.6.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Long sessions open in a five-minute window.
+Open [Viewer 4.6.2](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
 
-[One 45-second interruption or three lasting 20 seconds?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#bursts) In this 30-minute example, open **Find the busiest five minutes → No Android validation**. Three short interruptions between 08:07:55 and 08:12:55 add up to 60 seconds. A 90-second sampling gap appears separately. Longer recordings with Android updates also show the five minutes with the most updates.
+[One 45-second interruption or three lasting 20 seconds?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#bursts) In this 30-minute example, open **Find the busiest five minutes → No Android validation**. Three short interruptions between 08:07:55 and 08:12:55 add up to 60 seconds. Android validation covers 80.0% of those five minutes and 93.9% of known time across the full session. A 90-second gap appears separately. Longer recordings with Android updates also show the five minutes with the most updates.
 
-For your own CSV or replay JSON, choose **Go to time** next to the timeline. Use the start time from History on your phone. For example, if recording started at 23:59:50, looking up 00:00:02 finds the twelfth second. The filename contains the export time. If the device clock changed during recording, use elapsed time. Opening another file clears the clock setting.
+For your own CSV or replay JSON, choose **Go to time** next to the timeline. Use the start time from History on your phone. Add an optional **End** to focus on a range. For a session starting at 23:59:50, choosing 23:59:55 through 00:00:02 selects just seven seconds across midnight. Read the selected totals below the timeline. The top of the page still shows the full session. Choose **Full session** to zoom out.
+
+If the entire range falls between two regular readings, the viewer identifies the earlier reading used for the estimate. Only the overlap with a sampling gap counts as missing time. The filename contains the export time. If the device clock changed during recording, use elapsed time. Opening another file clears the clock setting.
 
 For repeated problems, expand **Interruptions and sampling gaps**. The longest period of each type appears first. Choose a type to see every occurrence in order, then select a row to jump to the start of an interruption or the middle of a gap. Categories can overlap. Choose **Download offline viewer** to save the updated HTML.
 

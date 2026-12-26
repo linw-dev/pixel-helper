@@ -95,6 +95,7 @@ fieldset legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px 
 .modes input:checked + span { background:var(--teal); color:var(--surface) }
 .modes input:focus-visible + span { outline:3px solid var(--nr) }
 fieldset output { display:block; margin-top:10px; color:var(--ink) }
+#walk-range { min-height:40px; font-size:14px; text-decoration:underline; text-underline-offset:4px }
 #walk-changes { margin-bottom:17px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
 #walk-changes h2 { font-size:16px }
 #update-rows { margin:10px 0 }
@@ -118,6 +119,7 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #locate { width:410px }
 #locate label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center; margin-top:12px }
 #locate input { background:var(--bg); color:inherit; border:1px solid var(--line); border-radius:10px; padding:9px; font:inherit; font-size:16px }
+#locate small { display:block; margin-top:8px }
 #locate .actions { margin-bottom:0 }
 #locate .actions button:last-child { background:var(--teal); color:var(--surface) }
 #adjacent { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
@@ -140,13 +142,17 @@ figure { --rail:48px }
 #high { margin-top:9px }
 #low { position:absolute; bottom:-8px; right:0; margin-bottom:0 }
 .track { height:20px; margin-bottom:6px; border-radius:4px; background:var(--gap) }
-#update-track { height:20px; background:linear-gradient(transparent 9px,var(--line) 9px 11px,transparent 11px) }
+#update-track { position:relative; z-index:1; height:20px; background:linear-gradient(transparent 9px,var(--line) 9px 11px,transparent 11px) }
 #signal { height:110px; margin-top:13px }
 #cursor { position:absolute; inset:0 auto 0 0; border-left:2px solid var(--ruler); transform:translateX(-1px); pointer-events:none }
 #cursor::before { position:absolute; content:""; width:8px; height:8px; background:var(--ruler); left:-5px; top:-4px; border-radius:50% }
 .axis { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-left:var(--rail) }
 #scrub { display:block; accent-color:var(--teal); cursor:pointer; width:calc(100% - var(--rail) + 14px); margin:0 -7px 0 calc(var(--rail) - 7px); height:31px }
 .legend { flex-wrap:wrap; gap:6px 15px; margin:12px 0; font-size:13px }
+#window-stats { margin-top:14px; padding:12px 14px; background:var(--bg); border-radius:12px; font-size:14px }
+#window-stats strong { color:var(--teal) }
+#window-stats p { display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:4px }
+#window-stats small { display:block; margin-top:4px }
 #zoom { margin-left:auto; min-height:32px; text-decoration:underline; text-underline-offset:4px }
 select { background:var(--bg); color:var(--teal); border:1px solid var(--line); padding:7px 8px; border-radius:10px; font:inherit; font-size:13px }
 .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--color) }
@@ -278,6 +284,7 @@ dialog .actions { margin-bottom:18px }
       <label><input type="radio" name="walk" value="minute"><span data-en="Every 60 s">每 60 秒</span></label>
     </div>
     <output id="walk-result"></output>
+    <button class="link" id="walk-range" data-en="Inspect just these 35 seconds ↓">只看这 35 秒 ↓</button>
   </fieldset>
   <section id="walk-changes" hidden>
     <div class="panel-head">
@@ -346,6 +353,7 @@ dialog .actions { margin-bottom:18px }
         <div class="axis" id="axis"></div>
         <div id="levels"></div>
         <figcaption>
+          <div id="window-stats" hidden aria-live="polite"></div>
           <div class="legend" id="routes" hidden></div>
           <div class="legend">
             <span style="--color:var(--good)" id="positive"></span>
@@ -393,15 +401,17 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.1 · Report on GitHub ↗">回放页 4.6.1 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.2 · Report on GitHub ↗">回放页 4.6.2 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
   <form method="dialog" autocomplete="off">
-    <h2 id="locate-title" data-en="Go to time">按时间定位</h2>
+    <h2 id="locate-title" data-en="Find a time or range">按时刻或时段定位</h2>
     <p id="locate-hint"></p>
     <label><span data-en="Recording started">采集开始</span><input type="time" step="1" id="recorded-at" required></label>
     <label><span data-en="Go to">要查的时刻</span><input type="time" step="1" id="find-at" required></label>
+    <label><span data-en="End (optional)">结束时刻（选填）</span><input type="time" step="1" id="find-end"></label>
+    <small data-en="Add an end time to see rates for just this range.">填写结束时刻，单独统计这一段。</small>
     <p id="locate-error" role="alert" hidden></p>
     <div class="actions">
       <button id="locate-cancel" type="button" data-en="Cancel">取消</button>
@@ -546,14 +556,15 @@ const sample = $("sample").textContent.trim();
 const networkSample = $("network-sample").textContent.trim();
 const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
-let summary, baseline;
+let summary, baseline, visibleTotals;
 let updates = [], updatePages = [], updatePage = 0;
 const fiveMinutes = 300000;
 const dayMs = 86400000;
 let startClock = 0, sought = null;
 const walks = {all:"#five-minutes",skip:"#skip-seven",minute:"#between"};
 const walkMode = () => Object.keys(walks).find(mode => walks[mode] === location.hash);
-let zoomed = false, from, to;
+let viewSpan = 0, from, to;
+const canZoom = () => duration >= fiveMinutes + interval * 1000;
 const keys = ["LTE", "NR"];
 const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","No default"],
   ["以太网","Ethernet"],["蓝牙网络","Bluetooth"],["其他网络","Other"],["其他","Other"]]);
@@ -893,7 +904,7 @@ function showBounds(titles) {
     : say("缺测对全程占比有多大影响？","How much could missing time change the rates?");
 }
 
-function sessionTotals(points, firstUnvalidated) {
+function intervalTotals(points, start, end, firstUnvalidated) {
   const totals = [[0,0],[0,0]], routes = new Map(), unvalidated = new Map();
   const network = !!points[0].validation;
   // Even a single final reading can report a state without contributing time.
@@ -905,9 +916,12 @@ function sessionTotals(points, firstUnvalidated) {
     if (flag) pair[0] += dt;
   }
   for (let i=1; i<points.length; i++) {
-    const prev = points[i-1], dt = points[i].ms-prev.ms;
-    longest = Math.max(longest,dt);
-    if (!continuous(dt)) {
+    const prev = points[i-1], next = points[i].ms;
+    const dt = Math.min(next,end)-Math.max(prev.ms,start);
+    if (dt <= 0) continue;
+    // Test the original interval. A small slice of a long gap is still a gap.
+    longest = Math.max(longest,next-prev.ms);
+    if (!continuous(next-prev.ms)) {
       gaps++;
       gapTime += dt;
       continue;
@@ -928,8 +942,13 @@ function sessionTotals(points, firstUnvalidated) {
     }
   }
   totals.push(routes.get("Wi-Fi") || [0,0]);
-  return {totals,routes,unvalidated,cross,interval,duration:points.at(-1).ms,count:points.length,
-          first:points[0].ms,longest,gaps,gapTime};
+  return {totals,routes,unvalidated,cross,longest,gaps,gapTime};
+}
+
+function sessionTotals(points, firstUnvalidated) {
+  const duration = points.at(-1).ms;
+  return {...intervalTotals(points,0,duration,firstUnvalidated),
+          interval,duration,count:points.length,first:points[0].ms};
 }
 
 function showUnvalidated(first) {
@@ -1129,7 +1148,7 @@ function showPeaks(groups,labels) {
   const panel = $("peaks");
   panel.hidden = true;
   panel.replaceChildren();
-  if (duration < fiveMinutes+interval*1000) return;
+  if (!canZoom()) return;
   panel.append(element("summary",say("回看最集中的 5 分钟","Find the busiest five minutes")));
   function row(label,value,start,end,target,update = false) {
     const left = Math.min(duration-fiveMinutes,Math.max(0,Math.floor((start+end-fiveMinutes)/2)));
@@ -1139,7 +1158,7 @@ function showPeaks(groups,labels) {
                   element("strong",value+" ›"));
     button.onclick = () => {
       sought = update ? target : null;
-      zoomed = true;
+      viewSpan = fiveMinutes;
       draw(left+fiveMinutes/2);
       jump({target});
     };
@@ -1212,7 +1231,7 @@ function showInterruptions(groups) {
                     element("strong",lengthLabel(end-start)+" ›"));
       button.onclick = () => {
         const middle = Math.floor((start+end)/2);
-        zoomed = !$("zoom").hidden && end-start <= fiveMinutes;
+        viewSpan = canZoom() && end-start <= fiveMinutes ? fiveMinutes : 0;
         draw(middle);
         jump({target:kind === 2 ? middle : start});
       };
@@ -1338,15 +1357,62 @@ function line(svg, d, color, width) {
   svg.append(path);
 }
 
+function showWindow(points) {
+  visibleTotals = viewSpan ? intervalTotals(points,from,to) : summary;
+  const {routes,totals,gapTime} = visibleTotals;
+  const time = ms => ms > 0 && ms < 1000 ? secondsLabel(ms) : lengthLabel(ms);
+  $("routes").hidden = !networkOnly || !routes.size;
+  $("routes").replaceChildren();
+  if (!viewSpan) $("routes").append(element("small",say("全程","Full session")));
+  if (networkOnly) for (const [route,[,ms]] of routes) {
+    const label = element("span",routeName(route)+" "+time(ms));
+    label.style.setProperty("--color",routeColor(route));
+    $("routes").append(label);
+  }
+  const panel = $("window-stats");
+  panel.hidden = !viewSpan;
+  panel.replaceChildren();
+  if (!viewSpan) return;
+  const [up,known] = totals[1];
+  const wait = Math.max(0,Math.min(to,readings[0].ms)-from);
+  const missing = to-from-known-gapTime-wait;
+  const metric = networkOnly ? say("系统验证率","Android validation") : say("WLAN 语音可用率","Wi-Fi voice availability");
+  const span = viewSpan === fiveMinutes ? say("这 5 分钟","These 5 min") : say("本段 ","Range ")+lengthLabel(viewSpan);
+  const full = say("全程","Full session")+" "+rate(...summary.totals[1]);
+  // A selection can lie entirely between two scheduled readings.
+  if (known && !points.some(p => p.ms >= from && p.ms < to)) {
+    const stamp = preciseTime(points[0].ms);
+    panel.append(element("strong",span+" · "+say("没有定时读数","No scheduled reading")),
+      element("p",say("按前一次读数（"+stamp+"）估算，"+metric+"为 "+rate(up,known)+"。",
+        metric+" is estimated at "+rate(up,known)+" from the previous reading at "+stamp+".")),
+      element("small",full));
+    return;
+  }
+  const row = element("p");
+  function part(label, ms) {
+    row.append(element("span",label+" "+time(ms)));
+  }
+  part($("positive").textContent,up);
+  part($("negative").textContent,known-up);
+  part(say("空档","Gaps"),gapTime);
+  if (missing) part(say("状态未知","Unknown state"),missing);
+  if (wait) part(say("等待首次读数","Before first reading"),wait);
+  panel.append(element("strong",span+" · "+metric+" "+rate(up,known)),row);
+  const basis = known ? say("已知时长 ","Known time ")+time(known) :
+    say("没有已知时长，无法计算占比","No known time for this rate");
+  panel.append(element("small",basis+" · "+full));
+}
+
 function draw(center = cursor) {
-  $("zoom").hidden = duration < fiveMinutes + interval * 1000;
-  $("zoom").textContent = zoomed ? say("查看全程","Full session") : say("放大 5 分钟","Zoom to 5 min");
-  from = zoomed ? Math.max(0,Math.min(duration-fiveMinutes,center-fiveMinutes/2)) : 0;
-  to = zoomed ? from+fiveMinutes : duration;
+  $("zoom").hidden = !viewSpan && !canZoom();
+  $("zoom").textContent = viewSpan ? say("查看全程","Full session") : say("放大 5 分钟","Zoom to 5 min");
+  from = viewSpan ? Math.max(0,Math.min(duration-viewSpan,center-viewSpan/2)) : 0;
+  to = viewSpan ? from+viewSpan : duration;
   $("scrub").min = from;
   $("scrub").max = to;
   // Keep the adjacent readings so the plot clips existing segments at both edges.
   const points = readings.slice(Math.max(0,atOrBefore(readings,"ms",from)),atOrBefore(readings,"ms",to)+2);
+  showWindow(points);
   const x = ms => Math.round(100000 * (ms-from) / Math.max(to-from,1)) / 100;
   const stateColor = state => state == null ? null : state ? "var(--good)" : "var(--off)";
   const upper = networkOnly ? p => p.connected == null ? null : routeColor(p.route) : p => stateColor(p.ims);
@@ -1402,7 +1468,7 @@ function draw(center = cursor) {
     }
   }
   $("axis").replaceChildren();
-  const ticks = duration >= 4000 ? 4 : 1;
+  const ticks = to-from >= 4000 ? 4 : 1;
   for (let j=0; j<=ticks; j++) $("axis").append(element("span",clock(from+(to-from)*j/ticks)));
 }
 
@@ -1506,15 +1572,15 @@ function eventList() {
 
 function select(ms) {
   cursor = Math.max(0,Math.min(ms,duration));
+  if (cursor < from || cursor > to) draw();
   if (cursor !== sought) sought = null;
   const index = atOrBefore(readings,"ms",cursor);
   const p = readings[index], following = readings[index+1];
   const gap = !p || (following && cursor > p.ms && !continuous(following.ms-p.ms));
   // A time the user looked up need not have a reading. Show both neighbours without guessing.
-  const between = sought !== null && cursor !== p?.ms;
+  const between = (sought !== null || (!gap && p.ms < from)) && cursor !== p?.ms;
   if (!gap && !between) cursor = p.ms;
   eventTime = gap && p ? p.ms+Math.floor((following.ms-p.ms)/2) : cursor;
-  if (ms < from || ms > to) draw();
   $("cursor").style.left = Math.max(0,cursor-from)*100/Math.max(to-from,1)+"%";
   $("scrub").value = cursor;
   $("stamp").textContent = sought === null ? clock(cursor) : preciseTime(cursor);
@@ -1538,7 +1604,8 @@ function select(ms) {
     detail(say("默认网络","Default network"),routeName(p.route));
     if (networkOnly) {
       detail(say("系统验证","Android status"),validationName(p.validation));
-      detail(say("该类型累计","Total on this route"),p.connected == null ? "—" : lengthLabel(summary.routes.get(p.route)?.[1] || 0));
+      detail(viewSpan ? say("本段累计","Time in range") : say("该类型累计","Total on this route"),
+        p.connected == null || !knownRoutes.has(p.route) ? "—" : lengthLabel(visibleTotals.routes.get(p.route)?.[1] || 0));
     } else {
       detail(say("IMS 注册","IMS path"),registration(p));
       detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
@@ -1691,13 +1758,6 @@ function render(center = cursor) {
       `Wi-Fi stays at 100% and mobile at 50%. With ${mobile} minutes on mobile, the overall rate is ${total}.`);
   }
   wifiWait();
-  $("routes").hidden = !networkOnly || !summary.routes.size;
-  $("routes").replaceChildren(element("small",say("全程","Full session")));
-  if (networkOnly) for (const [route,[,ms]] of summary.routes) {
-    const label = element("span",routeName(route)+" "+lengthLabel(ms));
-    label.style.setProperty("--color",routeColor(route));
-    $("routes").append(label);
-  }
   draw(center);
   select(cursor);
 }
@@ -1718,32 +1778,42 @@ $("find-time").onclick = () => {
   $("locate").showModal();
 };
 $("locate-cancel").onclick = () => $("locate").close();
+$("locate").oninput = () => { $("locate-error").hidden = true; };
 $("locate").onclose = () => $("locate").querySelector("form").reset();
 $("locate").querySelector("form").onsubmit = event => {
   event.preventDefault();
   const start = $("recorded-at").valueAsNumber;
   const target = ($("find-at").valueAsNumber-start+dayMs) % dayMs;
-  if (target > duration) {
+  const end = ($("find-end").valueAsNumber-start+dayMs) % dayMs;
+  if (target > duration || end > duration) {
     $("locate-error").textContent = say("超出记录范围，请选择 ","Outside this session. Choose a time in ")+clock(0,start)+" – "+clock(duration,start);
+    $("locate-error").hidden = false;
+    return;
+  }
+  if (end <= target) {
+    $("locate-error").textContent = say("结束时刻须晚于要查的时刻。","The end must be later in the recording.");
     $("locate-error").hidden = false;
     return;
   }
   $("locate").close();
   if (!demo) startClock = start;
+  // Keep both boundaries exact, even when no reading falls inside the range.
+  if (Number.isFinite(end)) return goToTime(target,end);
   // The clock field shows seconds. Prefer the actual reading within the displayed second.
   const point = readings[atOrBefore(readings,"ms",target+999)];
   goToTime(point?.ms >= target ? point.ms : target);
 };
-function goToTime(target) {
+function goToTime(target,end) {
   sought = cursor = target;
-  zoomed = !$("zoom").hidden;
-  render();
+  viewSpan = end !== undefined ? end-target : canZoom() ? fiveMinutes : 0;
+  render(end !== undefined ? (target+end)/2 : target);
   $("stamp").scrollIntoView({block:"center"});
 }
 $("between-jump").onclick = () => goToTime(75000);
+$("walk-range").onclick = () => goToTime(75000,110000);
 $("use-elapsed").onclick = () => { startClock = 0; render((from+to)/2); };
 $("kind").onchange = () => { filterEvents(); eventList(); };
-$("zoom").onclick = () => { zoomed = !zoomed; draw(); select(cursor); };
+$("zoom").onclick = () => { viewSpan = viewSpan ? 0 : fiveMinutes; draw(); select(cursor); };
 $("previous").onclick = () => jump(events[atOrBefore(events,"target",eventTime-1)]);
 $("next").onclick = () => jump(events[atOrBefore(events,"target",eventTime)+1]);
 $("scrub").oninput = e => select(Number(e.target.value));
@@ -1792,7 +1862,7 @@ $("open").onclick = () => $("file").click();
 $("compare").onclick = () => {
   if (!baseline) return $("compare-file").click();
   baseline = null;
-  render();
+  render((from+to)/2);
 };
 $("edit-interval").onclick = () => $("options").showModal();
 $("cancel").onclick = () => $("options").close();
@@ -1800,7 +1870,7 @@ $("cancel").onclick = () => $("options").close();
 function loadRecording(recording, seconds) {
   if (demo) $("by-network").open = false;
   demo = false;
-  zoomed = false;
+  viewSpan = 0;
   $("kind").value = "";
   interval = seconds;
   if (recording) {
@@ -1900,12 +1970,17 @@ function recorderExample(mode) {
   }
   cursor = mode === "minute" ? 60000 : mode === "skip" ? 90000 : 75000;
 }
+// Let readers compare the same time range under different sampling conditions.
+function refreshExample() {
+  $("kind").value = "";
+  if (viewSpan) sought = cursor = from;
+  render((from+to)/2);
+}
 $("walk-options").onchange = e => {
   if (!demo) return;
   if (location.protocol !== "file:") history.replaceState(null,"",walks[e.target.value]);
   recorderExample(e.target.value);
-  $("kind").value = "";
-  render();
+  refreshExample();
 };
 function minuteExample(mode) {
   return networkWalk(t => {
@@ -1929,8 +2004,7 @@ $("experiment").onchange = $("mix-options").onchange = e => {
   const mix = e.target.name === "minutes";
   readings = mix ? mixExample(Number(e.target.value)) : minuteExample(e.target.value);
   cursor = mix ? Number(e.target.value)*60000 : 300000;
-  $("kind").value = "";
-  render();
+  refreshExample();
 };
 
 function reset() {
@@ -1940,7 +2014,7 @@ function reset() {
   startClock = 0;
   sought = null;
   baseline = null;
-  zoomed = false;
+  viewSpan = 0;
   $("kind").value = "";
   interval = 15;
   const network = location.hash === "#network" || location.hash === "#channels";
