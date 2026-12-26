@@ -1,3 +1,63 @@
+# Pixel 助手 4.6.0 · 对照卡顿标记和系统补记
+
+[English results](#recorder-460) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#marks) · [看 21 秒操作实录](https://linw-dev.github.io/pixel-helper/media/marks-zh.mp4)
+
+2026 年 12 月 26 日 UTC，Android 16 AOSP ARM64 模拟器。覆盖升级和以下 5 分钟测试使用正式签名的采集版 4.6.0（40600）。只在模拟器里切换 Wi-Fi。实测无法代表实体手机、运营商或具体网站的可用性。
+
+## 两次定时读数都已验证，为什么中间还能看到变化？
+
+允许通知，打开「补记网络变化」，每 60 秒采一次。模拟器的移动数据已关闭。开始后第 7.063 秒在应用里点第一次标记。第 2 分钟过后关闭 Wi-Fi，展开采集通知点第二次标记，再打开 Wi-Fi。
+
+| 距开始 | 来源 | 看到什么 |
+| ---: | --- | --- |
+| 120.075 秒 | 定时读数 | Wi-Fi 已验证 |
+| 132.472 秒 | 系统补记 | 未见默认网络 |
+| 138.306 秒 | 通知中的手动标记 | 只记录点击时刻 |
+| 157.349 秒 | 系统补记 | Wi-Fi 尚未验证 |
+| 158.667 秒 | 系统补记 | Wi-Fi 已验证 |
+| 180.012 秒 | 定时读数 | Wi-Fi 已验证 |
+
+[我的标记](screens/recorder-marks-zh-4.6.png)列出前后两条定时读数，以及区间内离标记最近的前后各一条补记。[时间轴](screens/recorder-changes-zh-4.6.png)可打开完整的补记列表。补记表示应用收到 Android 通知的时刻。它们可能延迟或遗漏，无法用来确定实际断网时长或卡顿原因。
+
+到时自动结束。结束后终止应用的后台进程，再点完成通知，新进程打开了对应记录。**定时读数 6 / 6，系统验证率 100.0%，采样空档 0 次，标记 2 次，补记 3 条。** 首末读数在第 0.012 和 300.092 秒，按导出的毫秒时间计算，最长间隔 60.079 秒。
+
+## 从 4.5.0 升级，回看前一晚的 8 小时
+
+4.5.0 熄屏采集 8 小时并自动结束后，直接覆盖安装 4.6.0。[采样详情](screens/recorder-upgrade-en-4.6.png)显示采集版本 4.5.0、查看版本 4.6.0。旧记录保留 **481 / 481 次定时读数、1 条补记、0 次空档**。最长间隔仍为 60.182 秒。
+
+在「回看最集中的 5 分钟」选择「网络变化补记」，[时间轴放大到 03:52:02–03:57:02](screens/recorder-long-en-4.6.png)。切换页签再返回，区间保持不变。点紫色短线，定位到 +04:01:10.454 收到的「未见默认网络」。这个时刻比下一次定时读数早约 50 秒。
+
+**离线回放**　用 4.6.0 分别导出上面两次采集的回放 JSON。在离线 Chrome 中用回放页 4.6.1 打开，分别读出 6 次定时读数和 3 条补记、481 次定时读数和 1 条补记，未发出外部请求。旧记录按相对时间定位到 +04:01:10.454。两份文件都只含格式、间隔、定时读数和补记。文件内容没有开始日期、时钟时间或手动标记。文件名仍含导出时间，请勿公开上传。
+
+**另外两项检查**　在关闭补记的 `.local` 开发版中，两次标记后立即停止，保留 2 次标记和 1 次定时读数。应用提示没有后续读数。用内置[网络示例](screens/recorder-time-zh-4.6.png)输入 `080322`，可对照 08:03:15 和 08:03:30 两条读数。
+
+## Recorder 4.6.0
+
+[Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#marks) · [Watch the 21-second walkthrough](https://linw-dev.github.io/pixel-helper/media/marks-en.mp4)
+
+On 26 December 2026 UTC, we tested the release-signed APK (40600) on an Android 16 AOSP ARM64 emulator. Only the emulator’s Wi-Fi changed. Results do not establish performance on a phone, carrier or particular website.
+
+**Five minutes, two marks.** We allowed notifications, enabled the change log, disabled mobile data and used a 60-second interval. We tapped **Mark now** in the app at 7.063 seconds. We then switched Wi-Fi off, marked the moment from the expanded notification and switched Wi-Fi back on.
+
+| Elapsed | Source | Observation |
+| ---: | --- | --- |
+| 120.075 s | Scheduled | Wi-Fi validated |
+| 132.472 s | Android update | No default network visible |
+| 138.306 s | Mark from notification | Time of tap only |
+| 157.349 s | Android update | Wi-Fi without validation |
+| 158.667 s | Android update | Wi-Fi validated |
+| 180.012 s | Scheduled | Wi-Fi validated |
+
+[My marks](screens/recorder-marks-en-4.6.png) shows both adjacent readings and the closest update on each side within that interval. The [timeline](screens/recorder-changes-en-4.6.png) opens the full change log. The app timestamps updates on receipt. Updates may arrive late or be missed, so they cannot establish outage duration or the cause of a stall.
+
+Recording stopped at the time limit. We terminated the background app process and tapped the completion notification. A new process opened the correct recording with **6/6 scheduled readings, 100.0% Android validation, zero gaps, two marks and three updates**. First and last readings arrived at 0.012 and 300.092 seconds. The longest interval calculated from the exported timestamps was 60.079 seconds.
+
+**Upgrade from 4.5.0.** We installed 4.6.0 over 4.5.0 after an eight-hour screen-off recording. [Sampling details](screens/recorder-upgrade-en-4.6.png) identified both versions and retained 481 of 481 scheduled readings, one update, zero gaps and a longest interval of 60.182 seconds. Choosing **Find the busiest five minutes → Network change log** [zoomed to 03:52:02–03:57:02](screens/recorder-long-en-4.6.png). The range held after switching tabs. Tapping the purple tick opened the update at +04:01:10.454, about 50 seconds before the next scheduled reading.
+
+**Offline replay.** We exported both sessions as JSON using 4.6.0. Viewer 4.6.1 opened them in offline Chrome with no external requests. It showed six scheduled readings and three updates for the new session, and 481 readings and one update for the older one. That update was at +04:01:10.454. Both files contained only the format, interval, readings and updates. Neither included marks, dates or wall-clock times in the content. The filename still contains the export time. Keep the files private.
+
+**Separate checks.** In a `.local` build with the change log off, stopping immediately after marking twice saved both marks and just one scheduled reading. The app indicated there was no later reading. In the built-in [network example](screens/recorder-time-en-4.6.png), entering `080322` showed the readings at 08:03:15 and 08:03:30.
+
 # Pixel 助手 4.5.0 · 两次采样之间的网络变化
 
 [English results](#recorder-450) · [安装与使用](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · [一分钟模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)
@@ -28,7 +88,23 @@
 
 **另一次开发版测试**　在包名带 `.local` 的开发版里，第 60.032 秒是最后一次定时读数。第 68.541 秒收到「未见默认网络」后手动停止。末条补记保留在第二页，页面提示没有下次定时读数，统计仍止于第 60.032 秒。
 
-**数据隔离**　用含 180.005 秒采样空档的合成记录做[定向检查](../tests/WatchLogTest.java)。补记落在空档内和末次定时读数之后，均未延长已知时长，定时事件、CSV 和公开统计摘要与不含补记的记录相同。离线回放页只在[模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)展示模拟补记，打开本地 CSV 后会隐藏。
+**数据隔离**　用含 180.005 秒采样空档的合成记录做[定向检查](../tests/WatchLogTest.java)。补记落在空档内和末次定时读数之后，均未延长已知时长，定时事件、CSV 和公开统计摘要与不含补记的记录相同。当时的 4.5.0 离线回放页只在[模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)展示模拟补记，打开本地 CSV 后会隐藏。
+
+## 熄屏 8 小时，打开 Wi-Fi 开关后何时重新连上
+
+同一台模拟器使用正式签名的 4.5.0，每 60 秒一次，开启补记，移动数据关闭。首次读数后熄屏。在本机时间 03:54:31 关闭模拟器 Wi-Fi，约 18 秒后重新打开开关。采集到时自行停止，确认服务已结束时设备仍在熄屏。
+
+| 采样详情 | 结果 |
+| --- | --- |
+| 定时读数 | 481 / 481 |
+| 首次与末次读数 | +0.003 秒、+28,800.012 秒 |
+| 最长间隔、采样空档 | 60.182 秒、0 次 |
+| 系统验证通过 | 50.4%，约 4 小时 2 分钟 |
+| 未见默认网络 | 约 3 小时 58 分钟 |
+
+第 4 小时 1 分 0.117 秒，定时读数仍为 Wi-Fi 已验证。第 4 小时 1 分 10.454 秒收到唯一一条补记，未见默认网络。从第 4 小时 2 分 0.152 秒的定时读数起，直到结束都未见默认网络。
+
+模拟器系统记录显示，03:54:49 再次打开 Wi-Fi 后仍在断开状态。07:54:52 亮屏，约 4.6 秒后才收到连接事件。**开关打开和重新连上是两个不同的时刻。** 这是该次模拟器的表现，不能推断实体手机的熄屏重连、深度休眠或耗电情况。图表中的时长来自定时读数，无法确定实际断网的精确起止时间。
 
 ## Recorder 4.5.0
 
@@ -46,7 +122,15 @@ Updates are timestamped on receipt and may arrive late or be missed. Their times
 
 **Separate development build.** In a `.local` build, the last scheduled reading was at 60.032 seconds. We stopped after a notification at 68.541 seconds. The change log retained that update on the second page, indicated there was no later scheduled reading and left the rates ending at 60.032 seconds.
 
-**Data separation.** In a [synthetic check](../tests/WatchLogTest.java), updates during a 180.005-second gap and after the final reading left scheduled events, CSV and aggregate feedback unchanged. In the offline viewer, opening a local CSV hid the updates from the [one-minute simulation](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between).
+**Data separation.** In a [synthetic check](../tests/WatchLogTest.java), updates during a 180.005-second gap and after the final reading left scheduled events, CSV and aggregate feedback unchanged. In the 4.5.0 offline viewer, opening a local CSV hid the updates from the [one-minute simulation](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between).
+
+### Eight hours with the screen off
+
+The same signed build ran at 60-second intervals with the change log on and mobile data off. The screen went off after the first reading and was still off when we confirmed the service had stopped automatically. The recorder saved **481 of 481 readings with zero sampling gaps**. The first reading arrived at 0.003 seconds, the last at 28,800.012 seconds and the longest interval was 60.182 seconds.
+
+Wi-Fi was still validated at +04:01:00.117. The only update, at +04:01:10.454, reported no visible default network. Scheduled readings from +04:02:00.152 onward showed the same state. Validation covered 50.4% of the recording, about four hours and two minutes. No default network was visible for about three hours and 58 minutes.
+
+We switched the emulator’s Wi-Fi off at 03:54:31 local time and back on about 18 seconds later. Android’s Wi-Fi history showed it stayed disconnected after the switch went back on. A connection event arrived about 4.6 seconds after the screen woke at 07:54:52. These are emulator observations. They cannot establish a physical phone’s reconnection behavior, deep sleep, power use or exact outage times.
 
 ---
 

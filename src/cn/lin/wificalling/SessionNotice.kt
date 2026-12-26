@@ -11,11 +11,12 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 
 /** The foreground notification disappears on stop. Keep a separate result only for unattended stops. */
-internal fun Service.sessionResult(id: Int, channel: String, action: String, icon: Int, title: String, reason: String) {
+internal fun Service.sessionResult(id: Int, channel: String, action: String, icon: Int, title: String, reason: String,
+                                   session: Long? = null) {
     val manager = getSystemService(NotificationManager::class.java)
     if (!manager.areNotificationsEnabled()) return
-    val intent = PendingIntent.getActivity(this, id, Intent(this, MainActivity::class.java).setAction(action),
-        PendingIntent.FLAG_IMMUTABLE)
+    val open = Intent(this, MainActivity::class.java).setAction(action).setIdentifier(session?.toString())
+    val intent = PendingIntent.getActivity(this, id, open, PendingIntent.FLAG_IMMUTABLE)
     val notice = Notification.Builder(this, channel)
         .setContentTitle(title).setContentText(reason).setStyle(Notification.BigTextStyle().bigText(reason))
         .setContentIntent(intent).setSmallIcon(icon).setVisibility(Notification.VISIBILITY_PRIVATE)

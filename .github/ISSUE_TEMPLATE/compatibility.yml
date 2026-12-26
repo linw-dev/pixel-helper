@@ -15,7 +15,7 @@ body:
       description: |
         Recorder or full app, version, model and Android version. In the full app, mention the access method used.
         请注明采集版或完整版、应用版本、机型及 Android 版本。完整版请补充授权方式。
-      placeholder: Pixel Helper Recorder 4.5.0 · Pixel 9 Pro · Android 17
+      placeholder: Pixel Helper Recorder 4.6.0 · Pixel 9 Pro · Android 17
     validations:
       required: true
   - type: textarea
@@ -23,7 +23,7 @@ body:
     attributes:
       label: Feature and result · 功能与实测结果
       description: |
-        What worked or was missing? Tell us if change logging was on and if you stopped early. Review Sampling details before sharing it. Keep full TXT reports and CSVs private.
-        请说明实测功能、结果及异常。涉及采集时，请注明是否开启补记、是否提前停止。可核对后粘贴「查看采样详情」中的预览。请勿附上完整 TXT 或 CSV。
+        What worked or was missing? Tell us if change logging was on and if you stopped early. Review Sampling details before sharing it. Keep full TXT reports, CSVs and replay JSON files private.
+        请说明实测功能、结果及异常。涉及采集时，请注明是否开启补记、是否提前停止。可核对后粘贴「查看采样详情」中的预览。请勿附上完整 TXT、CSV 或回放 JSON。
     validations:
       required: true

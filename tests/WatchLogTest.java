@@ -52,6 +52,9 @@ public final class WatchLogTest {
         defaultNetworks();
         networkOnly();
         changesBetweenReadings();
+        localMarks();
+        fiveMinuteWindows();
+        findTime();
         validationMix();
         wifiVoiceReturns();
         missingTimeComparison();
@@ -146,6 +149,57 @@ public final class WatchLogTest {
         if (log.getEndsEarly()) throw new AssertionError("The scheduled endpoint was reached");
     }
 
+    private static void localMarks() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(0, -1, 60, 5, false, false, true), WatchText.EN);
+        JSONObject row = new JSONObject("{network:'Wi-Fi',validation:'VALID'}");
+        for (int ms : new int[]{0,60000,240000}) log.readRecord(row.put("ms",ms));
+        log.readRecord(new JSONObject("{observed_ms:15000,network:'无默认网络',validation:'OFFLINE'}"));
+        log.readRecord(new JSONObject("{observed_ms:50000,network:'Wi-Fi',validation:'VALID'}"));
+        String report = log.report(), stats = log.feedbackStats(), csv = log.csv(), timing = log.samplingSummary();
+        String replay = log.networkReplay();
+        JSONObject file = new JSONObject(replay);
+        if (file.has("at") || file.getInt("interval_s")!=60 || file.getJSONArray("readings").length()!=3 ||
+            file.getJSONArray("updates").getJSONObject(0).getLong("observed_ms")!=15000)
+            throw new AssertionError("Portable replay separates scheduled readings and callback times without a clock");
+        for (int ms : new int[]{18000,60000,75000,249000}) log.readRecord(new JSONObject().put("marked_ms",ms));
+        WatchMoment inside = WatchChangesKt.moment(log,log.getMarks().get(0));
+        if (inside.getBefore().getElapsed()!=0 || inside.getAfter().getElapsed()!=60000 ||
+            inside.getPreviousUpdate().getState()!=Connection.OFFLINE || inside.getNextUpdate().getState()!=Connection.VALID)
+            throw new AssertionError("Bracket the tap with nearby scheduled readings and Android updates");
+        WatchMoment exact = WatchChangesKt.moment(log,60000), gap = WatchChangesKt.moment(log,75000);
+        if (exact.getBefore()!=exact.getAfter() || exact.getGap() || !gap.getGap() || gap.getPreviousUpdate()!=null ||
+            WatchChangesKt.moment(log,249000).getAfter()!=null)
+            throw new AssertionError("A mark cannot bridge a gap, borrow earlier updates or invent a later reading");
+        if (log.getMarks().size()!=4 || log.getDuration()!=240000 || !replay.equals(log.networkReplay()) || !report.equals(log.report()) ||
+            !stats.equals(log.feedbackStats()) || !csv.equals(log.csv()) || !timing.equals(log.samplingSummary()))
+            throw new AssertionError("Marks are local and separate from all report and feedback data");
+    }
+
+    private static void fiveMinuteWindows() throws Exception {
+        // Three 20 s interruptions across a five-minute boundary outweigh a single 45 s one.
+        WatchPeak peak = WatchChangesKt.peakTime(java.util.Arrays.asList(new WatchPeriod(120000,165000),
+            new WatchPeriod(560000,580000), new WatchPeriod(605000,625000), new WatchPeriod(670000,690000)));
+        if (peak.getDuration()!=60000 || peak.getCenter()-150000>560000 || peak.getCenter()+150000<690000 ||
+            WatchChangesKt.peakTime(java.util.Arrays.asList(new WatchPeriod(0,60000),new WatchPeriod(120000,390000))).getDuration()!=270000)
+            throw new AssertionError("Count only time inside the rolling five-minute window");
+        WatchLog log = new WatchLog(new WatchConfig(0, -1, 60, 30, false, false));
+        log.add(new WatchPoint(new JSONObject().put("ms",900000)));
+        java.util.List<Long> times = java.util.Arrays.asList(0L,400000L,555000L,700000L,901000L,902000L,903000L);
+        if (!WatchChangesKt.busiestTimes(log,times).equals(java.util.Arrays.asList(400000L,555000L,700000L)))
+            throw new AssertionError("Both edges of the replay are visible. Later entries stay off the timeline");
+    }
+
+    private static void findTime() throws Exception {
+        // The clock starts at 23:59:50.750. The next scheduled reading shows as 00:00:05.
+        WatchLog log = new WatchLog(new WatchConfig(86390750L, -1, 15, 5, false, false));
+        log.add(new WatchPoint(new JSONObject().put("ms",30)));
+        log.add(new WatchPoint(new JSONObject().put("ms",15015)));
+        java.time.ZoneId zone = java.time.ZoneOffset.UTC;
+        if (WatchChangesKt.findTime(log,"00:00:02",zone)!=11250L || WatchChangesKt.findTime(log,"０００００５",zone)!=15015L ||
+            WatchChangesKt.findTime(log,"23:59:49",zone)!=null || WatchChangesKt.findTime(log,"24:00:00",zone)!=null)
+            throw new AssertionError("Match the displayed second across midnight and reject out-of-range times");
+    }
+
     private static void validationMix() throws Exception {
         WatchConfig config = new WatchConfig(0, WatchConfig.NETWORK_ONLY, 5, 5, false, false);
         WatchLog before = new WatchLog(config), current = new WatchLog(config);
@@ -229,6 +283,11 @@ public final class WatchLogTest {
         if (log.getIms().getKnown()!=27500 || log.getIms().getLongestStart()!=41000 ||
             log.getIms().getLongestUnavailable()!=12500 || log.getWifi().getKnown()!=0)
             throw new AssertionError("Do not join unavailable periods across missing evidence");
+        java.util.List<WatchPeriod> interruptions = log.getIms().getInterruptions();
+        if (interruptions.size()!=3 || interruptions.get(0).getDuration()!=10000 ||
+            interruptions.get(1).getStart()!=16000 || interruptions.get(1).getEnd()!=21000 ||
+            log.getGaps().size()!=1 || log.getGaps().get(0).getDuration()!=20000)
+            throw new AssertionError("Show every separate interruption and list the sampling gap independently");
         if (log.locate(0).getGap().getLast()!=1000 || log.locate(1000).getGap()!=null)
             throw new AssertionError("Time waiting for the first reading is unknown");
         if (log.report().contains("多载波")) throw new AssertionError("Radio recording was off");

@@ -135,7 +135,7 @@ class MainActivity : PixelActivity() {
     internal lateinit var network: NetworkObserver
         private set
     internal val health by lazy { HealthState() }
-    internal val watchPages by lazy { WatchPages(watchText) }
+    internal val watchPages by lazy { WatchPages(this) }
     internal var bindWatch: (() -> Unit)? = null
     internal lateinit var traffic: TrafficData
     internal val visibleApps get() = if (::traffic.isInitialized) traffic.groups else emptyList()
@@ -186,6 +186,7 @@ class MainActivity : PixelActivity() {
                 return
             }
             open(it)
+            openWatchResult(intent)
             if (intent.action == WifiIpv6Tile.REQUEST_SWITCH) offerWifiSwitch()
             if (intent.action == NetworkWidget.PROXY) showNetProxyCheck()
         }
@@ -222,6 +223,7 @@ class MainActivity : PixelActivity() {
         deferAccess = !tab.showsCalls && !tab.needsSim && tab != Screen.HISTORY && tab != Screen.SETTINGS
         if (!deferAccess) restoreAccess()
         render()
+        if (state == null) openWatchResult(intent)
         if (state == null && intent.action == WifiIpv6Tile.REQUEST_SWITCH) offerWifiSwitch()
         if (state == null && intent.action == NetworkWidget.PROXY) showNetProxyCheck()
         if (tab == Screen.PRESETS) readPresetLibrary()

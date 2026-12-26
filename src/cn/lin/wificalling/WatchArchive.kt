@@ -21,20 +21,43 @@ internal class WatchArchive(context: Context) {
     fun append(config: WatchConfig, point: JSONObject) =
         file(config.at).appendText(point.toString() + "\n")
 
-    fun sessions(): List<WatchConfig> = files().mapNotNull { entry ->
-        runCatching { entry.bufferedReader().use { WatchConfig.parse(JSONObject(it.readLine())) } }.getOrNull()
+    data class Summary(val config: WatchConfig, val marks: Int, val size: Long)
+    private val summaries = mutableMapOf<File, Summary>()
+
+    // Archives are append-only. Reuse unchanged summaries for History and Compare in this activity.
+    fun sessions(): List<Summary> {
+        val entries = files()
+        summaries.keys.retainAll(entries)
+        return entries.mapNotNull { entry ->
+            val size = entry.length()
+            summaries[entry]?.takeIf { it.size == size } ?: runCatching {
+                entry.bufferedReader().use { reader ->
+                    val config = WatchConfig.parse(JSONObject(reader.readLine()))
+                    // Only parse candidate marks. An interrupted line is ignored as in read().
+                    val marks = reader.lineSequence().count { line ->
+                        line.contains("\"marked_ms\"") && runCatching { JSONObject(line).getLong("marked_ms") }.isSuccess
+                    }
+                    Summary(config, marks, size).also { summaries[entry] = it }
+                }
+            }.getOrNull()
+        }
     }
 
-    fun read(config: WatchConfig) = WatchLog(config, words).also { history ->
-        file(config.at).useLines { lines ->
-            for (line in lines.drop(1)) {
+    fun read(at: Long): WatchLog? {
+        val entry = file(at)
+        if (!entry.isFile) return null
+        return entry.bufferedReader().use { reader ->
+            val history = WatchLog(WatchConfig.parse(JSONObject(reader.readLine())), words)
+            for (line in reader.lineSequence()) {
                 runCatching { history.readRecord(JSONObject(line)) }
             }
+            history
         }
     }
 
     fun delete(config: WatchConfig) {
         check(WatchService.current?.at != config.at) { "请先结束采集。" }
         check(file(config.at).delete()) { "删除失败，请重新打开记录。" }
+        summaries.remove(file(config.at))
     }
 }

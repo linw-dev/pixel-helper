@@ -27,7 +27,7 @@ class MainActivity : PixelActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val reports = ReportExport(this, worker)
     internal val taskHandler = Handler(Looper.getMainLooper())
-    internal val watchPages by lazy { WatchPages(watchText, showNetworkDemo = true) }
+    internal val watchPages by lazy { WatchPages(this, showNetworkDemo = true) }
     internal var bindWatch: (() -> Unit)? = null
     internal var tab = Screen.WATCH
         private set
@@ -63,11 +63,15 @@ class MainActivity : PixelActivity() {
         setContentView(outer)
         if (state?.getBoolean("example") == true && intent.action != WatchService.OPEN) open(Screen.EXAMPLE)
         else render()
+        if (state == null) openWatchResult(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == WatchService.OPEN) open(Screen.WATCH)
+        if (intent.action == WatchService.OPEN) {
+            open(Screen.WATCH)
+            openWatchResult(intent)
+        }
     }
 
     internal fun open(next: Screen) {

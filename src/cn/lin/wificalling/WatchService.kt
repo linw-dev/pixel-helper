@@ -42,14 +42,22 @@ class WatchService : Service() {
     private var count = 0
     private var latest: WatchPoint? = null
     private var lastUpdate = -1L
+    private var markCount = 0
+    private var lastMark = 0L
+    private var pendingWrites = 0
+    private var writeFailed = false
     @Volatile private var stopped = false
     private val poll = Runnable { capture() }
 
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null || intent.action == STOP) {
-            finish(R.string.watch_ended)
+        if (intent == null || intent.action == STOP || intent.action == MARK) {
+            // A delayed notification action must never start or control a different recording.
+            if (running !== this) stopSelf(startId)
+            else if (intent == null || intent.identifier == config.at.toString()) {
+                if (intent?.action == MARK) markNow() else finish(R.string.watch_ended)
+            }
             return START_NOT_STICKY
         }
         if (running != null) return START_NOT_STICKY
@@ -79,13 +87,32 @@ class WatchService : Service() {
     private fun notice(): Notification {
         val open = PendingIntent.getActivity(this, ID, Intent(this, MainActivity::class.java).setAction(OPEN),
             PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, ID, Intent(this, WatchService::class.java).setAction(STOP),
-            PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
-            .setContentTitle("${watchText.label(config)} · ${getString(R.string.watch_title)}").setContentText(summary(this))
+        fun action(name: String, title: Int): Notification.Action {
+            val intent = Intent(this, WatchService::class.java).setAction(name).setIdentifier(config.at.toString())
+            val pending = PendingIntent.getService(this, ID, intent, PendingIntent.FLAG_IMMUTABLE)
+            return Notification.Action.Builder(null, getString(title), pending).build()
+        }
+        val title = if (markCount == 0) getString(R.string.watch_title) else getString(R.string.watch_mark_saved, markCount)
+        val notice = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_pulse)
+            .setContentTitle("${watchText.label(config)} · $title").setContentText(summary(this))
+            .setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - started))
+            .setShowWhen(true).setUsesChronometer(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, getString(R.string.watch_stop), stop).build())
-            .setOnlyAlertOnce(true).setOngoing(true).build()
+            .setOnlyAlertOnce(true).setOngoing(true)
+            .addAction(action(STOP, R.string.watch_stop))
+        if (latest != null) notice.addAction(action(MARK, R.string.watch_mark))
+        return notice.build()
+    }
+
+    private fun markNow() {
+        val elapsed = SystemClock.elapsedRealtime() - started
+        if (stopped || latest == null || elapsed >= config.minutes * 60_000L) return
+        saveExtra(JSONObject().put("marked_ms", elapsed)) {
+            lastMark = elapsed
+            markCount++
+            getSystemService(NotificationManager::class.java).notify(ID, notice())
+            updates?.invoke()
+        }
     }
 
     private fun recordNetwork(json: JSONObject) {
@@ -145,7 +172,7 @@ class WatchService : Service() {
                 val elapsed = SystemClock.elapsedRealtime() - started
                 if (stopped || elapsed >= config.minutes * 60_000L) return
                 val update = changes.receive(elapsed, route, state) ?: return
-                saveChange(update.json())
+                saveExtra(update.json())
                 if (changes.full) stopListening()
             }
         }
@@ -153,14 +180,20 @@ class WatchService : Service() {
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(listener, main)
             changeListener = listener
         } catch (_: RuntimeException) {
-            saveChange(JSONObject().put("changesUnavailable", true))
+            saveExtra(JSONObject().put("changesUnavailable", true))
         }
     }
 
-    private fun saveChange(row: JSONObject) {
+    private fun saveExtra(row: JSONObject, saved: (() -> Unit)? = null) {
+        pendingWrites++
         io.execute {
-            runCatching { archive.append(config, row) }.onFailure {
-                main.post { finish(R.string.watch_interrupted, notify = true) }
+            val result = runCatching { archive.append(config, row) }
+            main.post {
+                pendingWrites--
+                if (result.isFailure) {
+                    writeFailed = true
+                    finish(R.string.watch_interrupted, notify = true)
+                } else if (!stopped) saved?.invoke()
             }
         }
     }
@@ -229,21 +262,26 @@ class WatchService : Service() {
     private fun finish(reason: Int, notify: Boolean = false) {
         if (stopped) return
         stopped = true
+        input.stop()
         latest = null
         message = reason
         fun complete() {
-            if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), getString(reason))
+            if (writeFailed) message = R.string.watch_interrupted
+            if (notify || writeFailed) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse,
+                getString(R.string.watch_finished), getString(message), recorded?.at)
             stopSelf()
         }
-        // Drain changes accepted before Stop before exposing the result for reading or deletion.
-        if (current?.changes == true) io.execute { main.post { complete() } } else complete()
+        // A mark or callback accepted just before Stop must be readable with the result.
+        if (pendingWrites > 0) io.execute { main.post { complete() } } else complete()
     }
 
     override fun onDestroy() {
-        if (!stopped) message = R.string.watch_system_stop
+        if (!stopped) {
+            message = R.string.watch_system_stop
+            input.stop()
+        }
         stopped = true
         stopListening()
-        input.stop()
         main.removeCallbacksAndMessages(null)
         io.execute { input.close() }
         io.shutdown()
@@ -258,10 +296,12 @@ class WatchService : Service() {
     companion object {
         const val OPEN = "cn.lin.wificalling.OPEN_WATCH"
         private const val STOP = "cn.lin.wificalling.STOP_WATCH"
+        private const val MARK = "cn.lin.wificalling.MARK_WATCH"
         private const val CHANNEL = "registration-observation"
         private const val ID = 40002
         private const val RESULT_ID = 40102
         private var running: WatchService? = null
+        internal val timerBase get() = checkNotNull(running).started
         internal var current: WatchConfig? = null
             private set
         internal var recorded: WatchConfig? = null
@@ -277,6 +317,12 @@ class WatchService : Service() {
         }
 
         internal var updates: (() -> Unit)? = null
+        internal fun markSummary(context: Context): String? {
+            val service = running ?: return null
+            if (service.markCount == 0) return null
+            return context.getString(R.string.watch_marked, service.markCount, elapsedStamp(service.lastMark))
+        }
+        fun mark() { running?.markNow() }
         fun stop() { running?.finish(R.string.watch_ended) }
     }
 }

@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -86,6 +87,44 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         return true
     }
     override fun performClick(): Boolean { super.performClick(); return true }
+}
+
+/** Each track opens a detail page. Its points never move the scheduled-reading cursor. */
+internal class MomentStrip(private val ui: MainActivity, private val window: IntRange,
+                           times: List<Long>, private val marks: Boolean,
+                           open: (Int) -> Unit) : View(ui) {
+    private val points = times.withIndex().filter { it.value.toInt() in window }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var selected = points.firstOrNull()?.index
+    val count get() = points.size
+
+    init {
+        contentDescription = ui.getString(if (marks) R.string.watch_mark_track else R.string.watch_update_track, count)
+        isFocusable = true
+        setOnClickListener { selected?.let(open) }
+    }
+
+    private fun x(ms: Long) = (ms - window.first) * width.toFloat() / max(1, window.last - window.first)
+
+    override fun onDraw(canvas: Canvas) {
+        val y = height / 2f
+        paint.color = ui.BORDER
+        paint.strokeWidth = ui.dp(1).toFloat()
+        canvas.drawLine(0f, y, width.toFloat(), y, paint)
+        paint.color = if (marks) ui.SKY else ui.IRIS
+        paint.strokeWidth = ui.dp(3).toFloat()
+        for (point in points) {
+            val x = x(point.value)
+            if (marks) canvas.drawCircle(x, y, ui.dp(5).toFloat(), paint)
+            else canvas.drawLine(x, y - ui.dp(8), x, y + ui.dp(8), paint)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP)
+            selected = points.minBy { abs(x(it.value) - event.x) }.index
+        return super.onTouchEvent(event)
+    }
 }
 
 /** Local metre grid only. Never loads remote tiles or receives geographic coordinates. */

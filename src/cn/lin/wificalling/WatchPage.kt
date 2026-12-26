@@ -1,6 +1,11 @@
 package cn.lin.wificalling
 
 import android.app.AlertDialog
+import android.text.InputType
+import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.widget.Chronometer
+import android.widget.EditText
 import android.content.Intent
 import android.widget.SeekBar
 import android.widget.LinearLayout
@@ -8,9 +13,9 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val REPLAY_WINDOW = 300_000
-
-internal class WatchPages(words: WatchText, var showNetworkDemo: Boolean = false) {
+internal class WatchPages(activity: MainActivity, var showNetworkDemo: Boolean = false) {
+    val archive by lazy { WatchArchive(activity) }
+    private val words = activity.watchText
     private val recordings = WatchViewState()
     private val voice by lazy { WatchViewState(watchExample(words)).apply { cursorMs = 300_000 } }
     private val network by lazy { WatchViewState(networkExample(words)).apply { cursorMs = 45_000 } }
@@ -27,7 +32,7 @@ private val MainActivity.watch get() = watchPages.state(tab == Screen.EXAMPLE)
 internal class WatchViewState(var log: WatchLog? = null) {
     var snapshot = false
     var cursorMs = log?.duration?.toInt() ?: 0
-    var zoomed = false
+    var zoom: IntRange? = null
     var eventKind: WatchChange? = null
     var part = 0
     var gridRat = "LTE"
@@ -47,16 +52,36 @@ internal fun MainActivity.renderRecorder(sim: WatchSim? = null, connect: Runnabl
     val active = WatchService.current
     val saved = WatchService.recorded
     val info = paragraph(panel, WatchService.summary(this), if (active != null) GREEN else INK)
+    fun markStatus() = WatchService.markSummary(this) ?: getString(R.string.watch_mark_help)
+    val marks = active?.let {
+        // The system clock can advance between readings without another network query.
+        val clock = object : Chronometer(this) {
+            override fun onVisibilityAggregated(isVisible: Boolean) {
+                super.onVisibilityAggregated(isVisible)
+                if (isVisible) start() else stop()
+            }
+        }
+        clock.base = WatchService.timerBase
+        clock.format = getString(R.string.watch_elapsed)
+        clock.setTextColor(INK)
+        clock.textSize = 18f
+        panel.addView(clock, fill(4))
+        paragraph(panel, getString(R.string.watch_plan, watchText.label(it), it.interval, it.minutes))
+        addFull(panel, button(getString(R.string.watch_mark), true) { WatchService.mark() }.apply { isEnabled = saved == active })
+        paragraph(panel, markStatus())
+    }
     bindWatch = {
         if (active != WatchService.current || saved != WatchService.recorded) render()
-        else info.setIfChanged(WatchService.summary(this))
+        else {
+            info.setIfChanged(WatchService.summary(this))
+            marks?.setIfChanged(markStatus())
+        }
     }
     if (active != null) {
-        paragraph(panel, getString(R.string.watch_plan, watchText.label(active), active.interval, active.minutes))
         val actions = row()
         val progress = if (watch.log?.config == active) getString(R.string.watch_refresh_progress) else getString(R.string.watch_view_progress)
-        actions.addView(button(progress, false) { loadWatch(active) }.apply { isEnabled = saved == active }, flex())
-        actions.addView(button(getString(R.string.watch_stop), true) { WatchService.stop() }, flex(start = 8))
+        actions.addView(button(progress, false) { loadWatch(active.at) }.apply { isEnabled = saved == active }, flex())
+        actions.addView(button(getString(R.string.watch_stop), false) { WatchService.stop() }, flex(start = 8))
         panel.addView(actions, fill(6))
     } else {
         if (sim != null) {
@@ -69,7 +94,7 @@ internal fun MainActivity.renderRecorder(sim: WatchSim? = null, connect: Runnabl
     }
     if (active == null && saved != null) {
         val action = if (watch.log?.config == saved) R.string.watch_refresh_result else R.string.watch_view_result
-        clickableRow(panel, getString(action), "${watchText.label(saved)} · ${displayTime(saved.at)}") { loadWatch(saved) }
+        clickableRow(panel, getString(action), "${watchText.label(saved)} · ${displayTime(saved.at)}") { loadWatch(saved.at) }
     }
     page.addView(panel)
     val log = watch.log
@@ -146,15 +171,15 @@ private fun MainActivity.startWatch(sim: WatchSim?) {
 }
 
 private fun MainActivity.watchSessions(current: WatchLog? = null) {
-    runRead(getString(R.string.watch_reading), { WatchArchive(this).sessions() }, { sessions ->
+    runRead(getString(R.string.watch_reading), { watchPages.archive.sessions() }, { sessions ->
         val body = column()
-        val choices = if (current == null) sessions else sessions.filter {
-            it.networkOnly == current.config.networkOnly && it != current.config && it != WatchService.current
+        val choices = if (current == null) sessions else sessions.filter { (session, _) ->
+            session.networkOnly == current.config.networkOnly && session != current.config && session != WatchService.current
         }
         if (choices.isEmpty()) paragraph(body, if (current == null) getString(R.string.watch_empty) else getString(R.string.watch_no_match))
         else if (current != null) paragraph(body, getString(R.string.watch_baseline_note,
             displayTime(current.config.at, true), watchText.label(current.config)))
-        for (session in choices) {
+        for ((session, marks) in choices) {
             val name = "${displayTime(session.at, true)} · ${watchText.label(session)}"
             val type = when {
                 session.networkOnly -> R.string.watch_kind_network
@@ -162,9 +187,13 @@ private fun MainActivity.watchSessions(current: WatchLog? = null) {
                 session.radio -> R.string.watch_kind_signal
                 else -> R.string.watch_kind_voice
             }
-            val detail = if (current == null) getString(type) else getString(R.string.watch_interval_info, session.interval)
+            val detail = buildString {
+                if (current == null) append(getString(type) + " · " + getString(R.string.watch_interval_option, session.interval))
+                else append(getString(R.string.watch_interval_info, session.interval))
+                if (marks > 0) append("\n" + getString(R.string.watch_marks) + " · " + getString(R.string.watch_count, marks))
+            }
             clickableRow(body, name, detail) {
-                if (current == null) loadWatch(session) else compareWatch(current, session)
+                if (current == null) loadWatch(session.at) else compareWatch(current, session)
             }
         }
         showPanel(if (current == null) getString(R.string.watch_recent) else getString(R.string.watch_choose_baseline), body)
@@ -203,7 +232,7 @@ private fun MainActivity.demoMix() {
 
 private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
     runRead(getString(R.string.watch_comparing), {
-        val saved = WatchArchive(this).read(before)
+        val saved = checkNotNull(watchPages.archive.read(before.at)) { getString(R.string.watch_missing_session) }
         Triple(saved.rates(), saved.networkRates(), saved.validationMix())
     }, { (baseline, previousNetworks, previousMix) ->
         val body = column()
@@ -259,18 +288,29 @@ private fun MainActivity.compareWatch(current: WatchLog, before: WatchConfig) {
         }
         display(false)
         body.addView(rows)
-        addButton(body, getString(R.string.watch_open_baseline), false) { loadWatch(before) }
+        addButton(body, getString(R.string.watch_open_baseline), false) { loadWatch(before.at) }
         showPanel(getString(R.string.watch_compare_title), body)
     })
 }
 
-private fun MainActivity.loadWatch(session: WatchConfig) {
-    val snapshot = WatchService.current == session
-    runRead(getString(R.string.watch_loading), { WatchArchive(this).read(session) }, { log ->
+// The process that posted a completion notification may no longer exist.
+internal fun MainActivity.openWatchResult(intent: Intent) {
+    if (intent.action != WatchService.OPEN || tab != Screen.WATCH || WatchService.current != null) return
+    val at = intent.identifier?.toLongOrNull() ?: return
+    loadWatch(at)
+}
+
+private fun MainActivity.loadWatch(at: Long) {
+    val snapshot = WatchService.current?.at == at
+    runRead(getString(R.string.watch_loading), { watchPages.archive.read(at) }, { log ->
+        if (log == null) {
+            showError(getString(R.string.watch_missing_session))
+            return@runRead
+        }
         watch.log = log
         watch.snapshot = snapshot
         watch.cursorMs = log.duration.toInt()
-        watch.zoomed = false
+        watch.zoom = null
         watch.eventKind = null
         watch.part = 0
         watch.gridRat = if (log.points.any { p -> p.cells.any { it.rat == "LTE" } }) "LTE" else "NR"
@@ -278,10 +318,27 @@ private fun MainActivity.loadWatch(session: WatchConfig) {
     })
 }
 
+private fun WatchLog.zoomWindow(center: Long): IntRange {
+    val start = (center - REPLAY_WINDOW / 2).coerceIn(0, duration - REPLAY_WINDOW).toInt()
+    return start..start + REPLAY_WINDOW
+}
+
 private fun MainActivity.summaries(log: WatchLog) {
     val example = tab == Screen.EXAMPLE
     val head = if (example) card(0) else card()
+    val section = card()
     val config = log.config
+    fun openReplay(ms: Long, zoom: Boolean) {
+        val y = if (detailPanel != null) section.top else minOf(scroll.scrollY, section.top)
+        detailPanel?.dismiss()
+        watch.cursorMs = ms.toInt()
+        watch.zoom = if (zoom && log.canZoom) log.zoomWindow(ms) else null
+        watch.eventKind = null
+        watch.part = 1
+        render()
+        scroll.scrollTo(0, y)
+    }
+    fun inspectReading(ms: Long) = openReplay(ms, true)
     if (example) {
         head.addView(segments(listOf(getString(R.string.watch_demo_voice), getString(R.string.watch_demo_network)), if (config.networkOnly) 1 else 0) {
             watchPages.showNetworkDemo = it == 1
@@ -302,6 +359,10 @@ private fun MainActivity.summaries(log: WatchLog) {
         getString(R.string.watch_preview_open)
         else getString(R.string.watch_preview_ended), WARN)
     else if (!example && log.endsEarly) paragraph(head, getString(R.string.watch_ends_early, config.minutes), WARN)
+    if (log.marks.isNotEmpty()) clickableRow(head, getString(if (example) R.string.watch_demo_marks else R.string.watch_marks),
+        getString(R.string.watch_count, log.marks.size)) {
+        showMarks(log, ::inspectReading)
+    }
     if (config.changes) clickableRow(head, getString(R.string.watch_change_log), watchText.updateSummary(log)) {
         showWatchChanges(log)
     }
@@ -316,23 +377,12 @@ private fun MainActivity.summaries(log: WatchLog) {
         render()
     }, fill(8))
     page.addView(head)
-    val section = card()
     if (log.points.isEmpty()) paragraph(section, getString(R.string.watch_no_samples))
     else when (watch.part) {
         0 -> {
-            fun openReplay(ms: Long) {
-                detailPanel?.dismiss()
-                val y = minOf(scroll.scrollY, section.top)
-                watch.cursorMs = ms.toInt()
-                watch.eventKind = null
-                watch.part = 1
-                render()
-                scroll.scrollTo(0, y)
-            }
             fun showInterruption(data: WatchDuration) {
                 // Zoom around the first reading only when the whole interruption will still fit.
-                watch.zoomed = data.longestUnavailable <= REPLAY_WINDOW / 2
-                openReplay(data.longestStart)
+                openReplay(data.longestStart, data.longestUnavailable <= REPLAY_WINDOW / 2)
             }
             val title = if (config.networkOnly) getString(R.string.watch_validation_title) else getString(R.string.watch_voice_title)
             if (log.networks.isEmpty()) heading(section, title)
@@ -348,34 +398,48 @@ private fun MainActivity.summaries(log: WatchLog) {
             paragraph(section, if (config.networkOnly)
                 getString(R.string.watch_validation_note)
                 else getString(R.string.watch_voice_note))
-            if (log.unknownGap > 0) paragraph(section, getString(R.string.watch_gaps, watchText.time(log.unknownGap)), WARN)
+            if (log.canZoom) watchPeaks(section, log, ::inspectReading)
+            if (log.gaps.isNotEmpty()) {
+                val gaps = getString(R.string.watch_gap_count, log.gapCount)
+                clickableRow(section, gaps, watchText.time(log.unknownGap)) {
+                    showPeriods(config, gaps, log.gaps, true, ::openReplay)
+                }
+            }
             val ranges = log.rates().mapNotNull { (label, rate) -> rate.rangeLabel?.let { label to it } }
             if (ranges.isNotEmpty()) {
                 heading(section, getString(R.string.watch_missing_title))
                 paragraph(section, getString(R.string.watch_missing_note))
                 for ((label, range) in ranges) value(section, label, range)
             }
-            fun longest(label: String, data: WatchDuration) {
+            fun interruptions(label: Int, kind: String, data: WatchDuration) {
                 if (data.longestUnavailable == 0L) return
-                val at = displayTime(config.at + data.longestStart)
-                clickableRow(section, label, "$at · ${watchText.time(data.longestUnavailable)}") {
-                    showInterruption(data)
+                val duration = watchText.time(data.longestUnavailable)
+                if (data.interruptions.size == 1) {
+                    val at = displayTime(config.at + data.longestStart)
+                    clickableRow(section, getString(label), "$at · $duration") { showInterruption(data) }
+                } else {
+                    val title = getString(R.string.watch_periods, kind, data.interruptions.size)
+                    clickableRow(section, title, getString(R.string.watch_longest_period, duration)) {
+                        showPeriods(config, title, data.interruptions, false, ::openReplay)
+                    }
                 }
             }
             if (config.networkOnly) {
-                longest(getString(R.string.watch_longest_offline), log.connected)
-                longest(getString(R.string.watch_longest_unvalidated), log.validated)
+                interruptions(R.string.watch_longest_offline, watchText.validation(Connection.OFFLINE), log.connected)
+                interruptions(R.string.watch_longest_unvalidated, getString(R.string.watch_no_validation), log.validated)
             } else {
-                longest(getString(R.string.watch_longest_ims), log.ims)
-                longest(getString(R.string.watch_longest_voice), log.wifi)
+                interruptions(R.string.watch_longest_ims, getString(R.string.watch_no_ims), log.ims)
+                interruptions(R.string.watch_longest_voice, getString(R.string.watch_no_voice), log.wifi)
             }
             if (log.returns.total > 0) clickableRow(section, log.returns.title, getString(R.string.watch_count, log.returns.total)) {
-                showWifiReturns(log, ::openReplay)
+                showWifiReturns(log) { openReplay(it, watch.zoom != null) }
             }
             paragraph(section, watchText.caption(log.latest!!), INK)
-            addButton(section, getString(R.string.watch_replay_count, log.events.size), false) { openReplay(watch.cursorMs.toLong()) }
+            addButton(section, getString(R.string.watch_replay_count, log.events.size), false) {
+                openReplay(watch.cursorMs.toLong(), watch.zoom != null)
+            }
         }
-        1 -> replay(section, log)
+        1 -> replay(section, log, ::inspectReading)
         2 -> radioSummary(section, log)
         3 -> heatMap(section, log)
     }
@@ -386,13 +450,16 @@ private fun MainActivity.summaries(log: WatchLog) {
     listRow(files, R.drawable.ic_clock, getString(R.string.watch_sampling), gaps) { showWatchInfo(log, watch.snapshot) }
     if (log.points.size > 1) listRow(files, R.drawable.ic_history, getString(R.string.watch_compare),
         getString(R.string.watch_choose)) { watchSessions(log) }
-    listRow(files, R.drawable.ic_save, getString(R.string.watch_export), getString(R.string.watch_file_types)) {
+    val withUpdates = config.networkOnly && log.updates.isNotEmpty()
+    val fileTypes = if (withUpdates) R.string.watch_replay_types else R.string.watch_file_types
+    listRow(files, R.drawable.ic_save, getString(R.string.watch_export), getString(fileTypes)) {
         val body = column()
         if (watch.snapshot) {
             paragraph(body, getString(R.string.watch_loaded_count, log.points.size), WARN)
-            addButton(body, getString(R.string.watch_reload), false) { detailPanel?.dismiss(); loadWatch(config) }
+            addButton(body, getString(R.string.watch_reload), false) { detailPanel?.dismiss(); loadWatch(config.at) }
         }
         paragraph(body, getString(R.string.watch_share_note))
+        if (log.marks.isNotEmpty()) paragraph(body, getString(R.string.watch_marks_private))
         addButton(body, getString(R.string.watch_preview_stats), true) {
             val stats = getString(R.string.watch_stats_header, appVersion) + "\n" + log.feedbackStats()
             reportPreview(stats, getString(R.string.watch_stats), "pixel-helper-watch-stats-")
@@ -401,19 +468,24 @@ private fun MainActivity.summaries(log: WatchLog) {
         paragraph(body, if (config.networkOnly)
             getString(R.string.watch_network_export)
             else getString(R.string.watch_ims_export), WARN)
-        if (config.changes) paragraph(body, getString(R.string.watch_changes_export), WARN)
+        if (withUpdates) paragraph(body, getString(R.string.watch_changes_export), WARN)
         addButton(body, getString(R.string.watch_preview_report), false) {
             runRead(getString(R.string.watch_preparing), { log.report() }, { report ->
                 reportPreview(report, getString(R.string.watch_report), "pixel-helper-watch-")
             })
         }
-        addButton(body, getString(R.string.watch_export_csv), false) {
-            runRead(getString(R.string.watch_prepare_csv), { log.csv() }, { csv ->
+        fun exportSamples(prefix: String, type: ReportType, prepare: () -> String) {
+            runRead(getString(R.string.watch_prepare_csv), prepare, { content ->
                 taskHandler.post {
-                    if (foreground && tab == Screen.WATCH)
-                        exportText(csv, "pixel-helper-watch-${config.interval}s-", ReportType.CSV)
+                    if (foreground && tab == Screen.WATCH) exportText(content, prefix, type)
                 }
             })
+        }
+        addButton(body, getString(R.string.watch_export_csv), false) {
+            exportSamples("pixel-helper-watch-${config.interval}s-", ReportType.CSV, log::csv)
+        }
+        if (withUpdates) addButton(body, getString(R.string.watch_export_replay), false) {
+            exportSamples("pixel-helper-network-", ReportType.JSON, log::networkReplay)
         }
         showPanel(getString(R.string.watch_results), body)
     }
@@ -422,7 +494,7 @@ private fun MainActivity.summaries(log: WatchLog) {
     if (WatchService.current?.at != config.at) clickableRow(files, getString(R.string.watch_delete_session), storage) {
         AlertDialog.Builder(this).setTitle(getString(R.string.watch_delete_confirm)).setNegativeButton(getString(R.string.watch_cancel), null)
             .setPositiveButton(getString(R.string.watch_delete)) { _, _ ->
-                runTask(getString(R.string.watch_deleting), { WatchArchive(this).delete(config) }, {
+                runTask(getString(R.string.watch_deleting), { watchPages.archive.delete(config) }, {
                     watch.log = null
                     if (WatchService.recorded == config) WatchService.recorded = null
                 })
@@ -431,7 +503,153 @@ private fun MainActivity.summaries(log: WatchLog) {
     page.addView(files)
 }
 
-private fun MainActivity.showWatchChanges(log: WatchLog, example: Boolean = false) {
+private fun MainActivity.watchPager(panel: LinearLayout, index: Int, size: Int, show: (Int) -> Unit) {
+    if (size <= 1) return
+    val nav = row()
+    nav.addView(button(getString(R.string.watch_prev_page), false) { show(index - 1) }.apply { isEnabled = index > 0 }, flex())
+    nav.addView(bold("${index + 1} / $size", 14).apply { gravity = android.view.Gravity.CENTER }, flex())
+    nav.addView(button(getString(R.string.watch_next_page), false) { show(index + 1) }.apply { isEnabled = index < size - 1 }, flex())
+    panel.addView(nav, fill(6))
+}
+
+private fun MainActivity.watchPeaks(section: LinearLayout, log: WatchLog, replay: (Long) -> Unit) {
+    data class Choice(val label: String, val total: String, val center: Long)
+    val choices = mutableListOf<Choice>()
+    fun periods(label: String, periods: List<WatchPeriod>) {
+        val peak = peakTime(periods) ?: return
+        choices.add(Choice(label, watchText.time(peak.duration), peak.center))
+    }
+    fun instants(label: Int, times: List<Long>) {
+        val group = log.busiestTimes(times)
+        if (group.isNotEmpty()) choices.add(Choice(getString(label), getString(R.string.watch_count, group.size),
+            (group.first() + group.last()) / 2))
+    }
+    if (log.config.networkOnly) {
+        periods(watchText.validation(Connection.OFFLINE), log.connected.interruptions)
+        periods(getString(R.string.watch_no_validation), log.validated.interruptions)
+    } else {
+        periods(getString(R.string.watch_no_ims), log.ims.interruptions)
+        periods(getString(R.string.watch_no_voice), log.wifi.interruptions)
+    }
+    periods(watchText(WatchChange.GAP.title, WatchChange.GAP.english), log.gaps)
+    instants(R.string.watch_change_log, log.updates.map { it.elapsed })
+    instants(R.string.watch_marks, log.marks)
+    if (choices.isEmpty()) return
+    val title = getString(R.string.watch_peaks)
+    clickableRow(section, title, getString(R.string.watch_view)) {
+        val body = column()
+        for ((label, total, center) in choices) {
+            val start = log.config.at + log.zoomWindow(center).first
+            val range = "${displayTime(start)} → ${displayTime(start + REPLAY_WINDOW)}"
+            clickableRow(body, "$label\n$range", total) { replay(center) }
+        }
+        paragraph(body, getString(R.string.watch_peaks_note))
+        showPanel(title, body)
+    }
+}
+
+private fun MainActivity.showPeriods(config: WatchConfig, title: String, periods: List<WatchPeriod>,
+                                     gaps: Boolean, replay: (Long, Boolean) -> Unit) {
+    val body = column()
+    val pages = periods.chunked(6)
+    val longest = periods.maxBy { it.duration }
+    fun show(index: Int) {
+        body.removeAllViews()
+        watchPager(body, index, pages.size, ::show)
+        for (period in pages[index]) {
+            val from = displayTime(config.at + period.start)
+            val to = displayTime(config.at + period.end)
+            val duration = watchText.time(period.duration)
+            val detail = if (period == longest && periods.size > 1) getString(R.string.watch_longest_period, duration) else duration
+            clickableRow(body, "$from → $to", detail) {
+                val zoom = period.duration <= if (gaps) REPLAY_WINDOW else REPLAY_WINDOW / 2
+                replay(if (gaps) period.start + period.duration / 2 else period.start, zoom)
+            }
+        }
+        if (gaps) paragraph(body, getString(R.string.watch_gaps, watchText.time(periods.sumOf { it.duration })), WARN)
+        else paragraph(body, getString(R.string.watch_period_note))
+    }
+    show(0)
+    showPanel(title, body)
+}
+
+private fun MainActivity.showMarks(log: WatchLog, replay: (Long) -> Unit, first: Int = log.marks.lastIndex) {
+    val body = column()
+    val example = tab == Screen.EXAMPLE
+    fun show(index: Int) {
+        body.removeAllViews()
+        watchPager(body, index, log.marks.size, ::show)
+        watchMoment(body, log, log.marks[index], true, replay)
+        paragraph(body, getString(if (example) R.string.watch_demo_note else R.string.watch_marks_private))
+    }
+    show(first)
+    showPanel(getString(if (example) R.string.watch_demo_marks else R.string.watch_marks), body)
+}
+
+private fun MainActivity.findWatchTime(log: WatchLog, replay: (Long) -> Unit) {
+    val body = column()
+    val title = getString(R.string.watch_find_time)
+    val start = log.config.at
+    paragraph(body, "${displayTime(start, true)} → ${displayTime(start + log.duration, true)}", INK)
+    paragraph(body, getString(R.string.watch_clock_help))
+    val form = row()
+    val result = column()
+    val input = EditText(this).apply {
+        inputStyle(this)
+        inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+        imeOptions = imeOptions or EditorInfo.IME_ACTION_SEARCH
+        isSingleLine = true
+        contentDescription = title
+        setText(displayTime(start + watch.cursorMs))
+        setSelectAllOnFocus(true)
+        onTextChanged { result.removeAllViews() }
+    }
+    val find = button(getString(R.string.watch_search), true) {
+        val at = log.findTime(input.text.toString())
+        result.removeAllViews()
+        if (at == null) paragraph(result, getString(R.string.watch_clock_invalid), WARN)
+        else {
+            input.windowInsetsController?.hide(WindowInsets.Type.ime())
+            watchMoment(result, log, at, false, replay)
+        }
+    }
+    input.setOnEditorActionListener { _, action, _ -> action == EditorInfo.IME_ACTION_SEARCH && find.performClick() }
+    form.addView(input, flex())
+    form.addView(find, flex(.58f, 8))
+    body.addView(form, fill(6, 6))
+    body.addView(result)
+    showPanel(title, body)
+}
+
+private fun MainActivity.watchMoment(body: LinearLayout, log: WatchLog, ms: Long, marked: Boolean, replay: (Long) -> Unit) {
+    val moment = log.moment(ms)
+    if (moment.gap) paragraph(body, getString(R.string.watch_mark_gap), WARN)
+    if (moment.before == null) paragraph(body, getString(R.string.watch_before_first))
+    fun scheduled(point: WatchPoint) {
+        val title = "${getString(R.string.watch_scheduled)} · ${elapsedStamp(point.elapsed)}\n${watchText.caption(point)}"
+        clickableRow(body, title, displayTime(log.config.at + point.elapsed)) { replay(point.elapsed) }
+    }
+    fun reported(update: WatchUpdate) {
+        paragraph(body, getString(R.string.watch_mark_update, elapsedStamp(update.elapsed)) +
+            "\n" + watchText.caption(update.route, update.state))
+    }
+    moment.before?.let(::scheduled)
+    moment.previousUpdate?.let(::reported)
+    val label = if (marked) R.string.watch_mark_time else R.string.watch_lookup_time
+    body.addView(bold(getString(label, displayTime(log.config.at + ms), elapsedStamp(ms)), 15, GREEN).apply {
+        background = surface(TINT, false, 12)
+        pad(this, 12, 12, 12, 12)
+    }, fill(6, 6))
+    moment.nextUpdate?.let(::reported)
+    if (moment.after == null) paragraph(body, getString(R.string.watch_no_next))
+    else if (moment.after != moment.before) scheduled(moment.after)
+    separator(body)
+    paragraph(body, getString(if (marked) R.string.watch_mark_note else R.string.watch_lookup_note))
+    if (moment.previousUpdate != null || moment.nextUpdate != null)
+        paragraph(body, getString(R.string.watch_mark_updates_note))
+}
+
+private fun MainActivity.showWatchChanges(log: WatchLog, example: Boolean = false, selected: WatchUpdate? = null) {
     val body = column()
     if (example) paragraph(body, getString(R.string.watch_demo_note), GREEN)
     paragraph(body, getString(R.string.watch_changes_note))
@@ -445,13 +663,7 @@ private fun MainActivity.showWatchChanges(log: WatchLog, example: Boolean = fals
     fun show(index: Int) {
         val window = pages[index]
         panel.removeAllViews()
-        if (pages.size > 1) {
-            val nav = row()
-            nav.addView(button(getString(R.string.watch_prev_page), false) { show(index - 1) }.apply { isEnabled = index > 0 }, flex())
-            nav.addView(bold("${index + 1} / ${pages.size}", 14).apply { gravity = android.view.Gravity.CENTER }, flex())
-            nav.addView(button(getString(R.string.watch_next_page), false) { show(index + 1) }.apply { isEnabled = index < pages.lastIndex }, flex())
-            panel.addView(nav, fill(6))
-        }
+        watchPager(panel, index, pages.size, ::show)
         fun scheduled(point: WatchPoint) {
             heading(panel, getString(R.string.watch_scheduled))
             value(panel, elapsedStamp(point.elapsed), watchText.caption(point))
@@ -467,13 +679,16 @@ private fun MainActivity.showWatchChanges(log: WatchLog, example: Boolean = fals
                 Connection.PENDING, Connection.BLOCKED -> MUTED
                 else -> WARN
             }
-            value(panel, elapsedStamp(update.elapsed), watchText.caption(update.route, update.state), color)
+            val time = elapsedStamp(update.elapsed)
+            value(panel, if (update === selected) "› $time" else time, watchText.caption(update.route, update.state), color)
         }
         separator(panel)
         if (window.after != null) scheduled(window.after)
         else paragraph(panel, getString(R.string.watch_no_next))
     }
-    if (pages.isNotEmpty()) show(pages.indexOfFirst { it.betweenValidations }.coerceAtLeast(0))
+    if (pages.isNotEmpty()) show(pages.indexOfFirst { page ->
+        if (selected == null) page.betweenValidations else page.updates.any { it === selected }
+    }.coerceAtLeast(0))
     showPanel(getString(R.string.watch_change_log), body)
 }
 
@@ -548,34 +763,46 @@ private fun MainActivity.watchBar(body: LinearLayout, part: Long, total: Long, d
     body.addView(text(description, 12, MUTED), fill(1, 8))
 }
 
-private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
+private fun MainActivity.replay(body: LinearLayout, log: WatchLog, inspect: (Long) -> Unit) {
     val duration = log.duration.toInt()
     val networkOnly = log.config.networkOnly
     val title = if (networkOnly) getString(R.string.watch_network_track) else getString(R.string.watch_voice_track)
-    val canZoom = duration >= REPLAY_WINDOW + log.config.interval * 1000
-    if (canZoom) toolSectionHeader(body, title, if (watch.zoomed) getString(R.string.watch_full) else getString(R.string.watch_zoom)) {
-        watch.zoomed = !watch.zoomed
+    if (log.canZoom) toolSectionHeader(body, title, if (watch.zoom != null) getString(R.string.watch_full) else getString(R.string.watch_zoom)) {
+        watch.zoom = if (watch.zoom == null) log.zoomWindow(watch.cursorMs.toLong()) else null
         render()
     } else heading(body, title)
-    val window = if (watch.zoomed && canZoom) {
-        val start = (watch.cursorMs - REPLAY_WINDOW / 2).coerceIn(0, duration - REPLAY_WINDOW)
-        val at = log.config.at + start
-        paragraph(body, getString(R.string.watch_window, displayTime(at), displayTime(at + REPLAY_WINDOW)))
-        start..start + REPLAY_WINDOW
-    } else 0..duration
+    // The cursor snaps to a reading. Keep the selected five minutes fixed when the view redraws.
+    val window = watch.zoom ?: 0..duration
+    if (watch.zoom != null) paragraph(body, getString(R.string.watch_window,
+        displayTime(log.config.at + window.first), displayTime(log.config.at + window.last)))
     val seek = SeekBar(this).apply {
         max = window.last - window.first
         contentDescription = getString(R.string.watch_seek)
     }
-    val strip = RegistrationStrip(this, log, window) { seek.progress = it - window.first }
-    body.addView(strip, fill(6).apply {
+    fun stripLayout() = fill(6).apply {
         height = dp(48)
         leftMargin = seek.paddingLeft
         rightMargin = seek.paddingRight
-    })
+    }
+    val strip = RegistrationStrip(this, log, window) { seek.progress = it - window.first }
+    body.addView(strip, stripLayout())
+    fun track(times: List<Long>, marks: Boolean, open: (Int) -> Unit) {
+        if (times.isEmpty()) return
+        val lane = MomentStrip(this, window, times, marks, open)
+        if (lane.count == 0) return
+        body.addView(lane, stripLayout())
+        body.addView(text(lane.contentDescription.toString(), 13, MUTED).apply {
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+    }
+    track(log.marks, true) { showMarks(log, inspect, it) }
+    track(log.updates.map { it.elapsed }, false) { showWatchChanges(log, selected = log.updates[it]) }
     body.addView(seek, fill(4, 4).apply { height = dp(48) })
     val time = bold("", 16)
-    body.addView(time)
+    val clock = row()
+    clock.addView(time, flex())
+    clock.addView(toolAction(getString(R.string.watch_find_time)) { findWatchTime(log, inspect) })
+    body.addView(clock)
     val detail = paragraph(body, "", INK)
     var eventTime = 0L
     fun select(ms: Int) {
@@ -608,8 +835,8 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
             point.combination?.let { add(it) }
         }.joinToString("\n")
     }
-    seek.progress = watch.cursorMs - window.first
     select(watch.cursorMs)
+    seek.progress = watch.cursorMs - window.first
     if (networkOnly) {
         for (routes in log.networks.keys.chunked(if (stackLabels) 2 else 3)) {
             val legend = row()
@@ -635,6 +862,7 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
             if (target in window) seek.progress = target - window.first
             else {
                 watch.cursorMs = target
+                watch.zoom = log.zoomWindow(event.target)
                 render()
             }
             scroll.smoothScrollTo(0, y)
@@ -653,7 +881,10 @@ private fun MainActivity.replay(body: LinearLayout, log: WatchLog) {
         override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
             val at = window.first + value
             if (at != watch.cursorMs) select(at)
-            if (!dragging) bindEvents()
+            if (!dragging) {
+                val snapped = (watch.cursorMs - window.first).coerceIn(0, bar.max)
+                if (value == snapped) bindEvents() else bar.progress = snapped
+            }
         }
         override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
         override fun onStopTrackingTouch(bar: SeekBar) {

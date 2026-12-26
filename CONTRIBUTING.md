@@ -27,6 +27,8 @@ For a small replay case, see [the four synthetic readings](tests/WatchLogTest.ja
 
 [Changes between readings](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) record when the app received a network callback. In the archive, only scheduled rows use `ms`. Entries with `observed_ms` stay out of rates, gap detection and the three-column CSV. Keep the first and last scheduled readings unchanged even when the user stops after an update.
 
+User marks use `marked_ms` and stay in the local archive. For network sessions with updates, `WatchLog.networkReplay()` writes a separate `pixel-helper-network-v1` JSON object with `interval_s`, `readings` (`ms`) and `updates` (`observed_ms`). Both arrays contain only elapsed times, network types and validation states. Exclude start times, marks and SIM data. Check [the one-minute example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) by selecting a purple tick.
+
 The [missing-minute example](https://linw-dev.github.io/pixel-helper/replay.html#compare) gives a quick check for changes to comparison math. Nine validated minutes out of nine known minutes can mean 90% to 100% over ten minutes. Android and the viewer should agree. When translating the recorder, change the two `watch.xml` resource files and display labels in `WatchText.kt` or `WatchLog.kt`. Keep stored values and CSV fields stable so older recordings still open.
 
 Short signal exports use a different calculation. The [four synthetic rows](tests/SignalComparisonTest.java) in `channelFilterAndCsv` put baseline and current measurements in one CSV. Count each nonblank value once per metric, grouped by technology. Across LTE the mean RSRP changes by −0.5 dB. On channel 1300 it changes by +4 dB. Neither RSRQ nor SINR has both values on that channel.
@@ -42,6 +44,8 @@ When reporting a problem or opening a pull request, explain what you expected, w
 上表列出网络与采集、主服务信号、IMS 与双卡对照、日志脱敏及网页回放的主要文件和定向检查。可从 [WatchLogTest.java](tests/WatchLogTest.java) 的四次模拟读数入手。间隔设为 5 秒时，第 0、5、15、65 秒的读数中，最后 50 秒属于空档，只有前 15 秒参与统计。CSV 里同一时刻的 LTE 和 NR 各占一行，时长只计一次。
 
 [网络变化补记](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)保存收到系统回调的相对时刻。历史文件用 `ms` 标记定时读数，用 `observed_ms` 标记补记。补记不参与占比、空档和三列 CSV，即使最后一次补记发生在末次定时读数之后也一样。
+
+手动标记使用 `marked_ms`，仅留在本机历史内。含补记的网络记录可用 `WatchLog.networkReplay()` 导出 `pixel-helper-network-v1` 格式的 JSON。`interval_s` 是采样间隔，`readings` 和 `updates` 数组分别使用 `ms` 与 `observed_ms`，只保留相对时间、网络类型和验证状态。请勿加入开始时间、标记或 SIM 信息。可点[一分钟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)里的紫色短线检查回放。
 
 短时[主服务信号对比](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#channels)的 CSV 在同一份文件中保存基准和本次观测，各指标按制式分开，按有效值计数求均值。示例来自 [SignalComparisonTest.java](tests/SignalComparisonTest.java) 的 `channelFilterAndCsv`。切到 LTE 1300 后，RSRP 变化从 −0.5 dB 变为 +4 dB，RSRQ 和 SINR 各有一侧缺失，均不计算差值。
 

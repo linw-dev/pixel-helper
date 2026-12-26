@@ -1,5 +1,6 @@
 package cn.lin.wificalling
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.EnumSet
 import java.util.Locale
@@ -47,15 +48,17 @@ internal enum class WatchChange(val title: String, val english: String) {
 internal data class WatchEvent(val at: Long, val text: String, val kinds: Set<WatchChange>, val target: Long = at)
 internal data class WatchPosition(val index: Int, val gap: LongRange? = null)
 
+internal class WatchPeriod(val start: Long, var end: Long) {
+    val duration get() = end - start
+}
+
 internal class WatchDuration {
     var known = 0L
     var positive = 0L
-    var longestUnavailable = 0L
-        private set
-    var longestStart = 0L
-        private set
-    private var run = 0L
-    private var runEnd = -1L
+    val interruptions = ArrayList<WatchPeriod>()
+    private var longest: WatchPeriod? = null
+    val longestUnavailable get() = longest?.duration ?: 0L
+    val longestStart get() = longest?.start ?: 0L
 
     fun add(flag: Boolean?, start: Long, end: Long) {
         if (flag == null) return
@@ -66,12 +69,10 @@ internal class WatchDuration {
             return
         }
         // An available reading, an unknown value or a skipped interval breaks the run.
-        run = if (runEnd == start) run + millis else millis
-        runEnd = end
-        if (run > longestUnavailable) {
-            longestUnavailable = run
-            longestStart = end - run
-        }
+        val last = interruptions.lastOrNull()
+        if (last != null && last.end == start) last.end = end
+        else interruptions.add(WatchPeriod(start, end))
+        if (interruptions.last().duration > longestUnavailable) longest = interruptions.last()
     }
     val label get() = percentage(positive, known)
     fun rate(duration: Long) = WatchRate(positive, known, duration)
@@ -238,6 +239,7 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
     val points = ArrayList<WatchPoint>()
     val events = ArrayList<WatchEvent>()
     val updates = ArrayList<WatchUpdate>()
+    val marks = ArrayList<Long>()
     var changesUnavailable = false
         private set
     val ims = WatchDuration()
@@ -258,8 +260,8 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
     var unknownGap = 0L
     var longestInterval = 0L
         private set
-    var gapCount = 0
-        private set
+    val gaps = ArrayList<WatchPeriod>()
+    val gapCount get() = gaps.size
     val duration get() = points.lastOrNull()?.elapsed ?: 0L
     // Only network recordings schedule a final reading at the limit.
     val endsEarly get() = duration + (if (config.networkOnly) 0L else config.interval * 1000L) < config.minutes * 60_000L
@@ -267,6 +269,7 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
 
     fun readRecord(row: JSONObject) {
         when {
+            row.has("marked_ms") -> marks.add(row.getLong("marked_ms"))
             row.has("observed_ms") -> updates.add(WatchUpdate.parse(row))
             row.optBoolean("changesUnavailable") -> changesUnavailable = true
             else -> add(WatchPoint(row))
@@ -287,7 +290,7 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
         returns.observe(last, next, continuous)
         if (!continuous) {
             if (dt > 0) {
-                gapCount++
+                gaps.add(WatchPeriod(last.elapsed, next.elapsed))
                 unknownGap += dt
                 // The timestamp marks the start. Seek inside the gap, not to either valid reading.
                 events.add(WatchEvent(last.elapsed, words("采集空档 ", "Sampling gap · ") + words.time(dt),
@@ -477,6 +480,18 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
             "Android may hide the default network from a restricted app. No probes sent. No network names or addresses stored."))
         else appendLine(words("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。",
             "Cell aliases apply only to this session. Actual cell IDs, PCI, location and SIM identifiers are omitted."))
+    }
+
+    // Build a portable network timeline from public fields. Never serialize the archive header or marks.
+    fun networkReplay(): String {
+        check(config.networkOnly)
+        val readings = JSONArray()
+        for (point in points) readings.put(JSONObject().put("ms", point.elapsed)
+            .put("network", point.route).put("validation", point.validation?.name))
+        val changes = JSONArray()
+        for (update in updates) changes.put(update.json())
+        return JSONObject().put("format", "pixel-helper-network-v1").put("interval_s", config.interval)
+            .put("readings", readings).put("updates", changes).toString()
     }
 
     fun csv() = buildString {

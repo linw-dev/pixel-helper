@@ -43,6 +43,8 @@ internal fun networkExample(words: WatchText): WatchLog {
         }
         log.add(WatchPoint(JSONObject().put("ms", second * 1000L).put("network", route).put("validation", state.name)))
     }
+    log.marks.add(52_000)
+    log.marks.add(202_000)
     return log
 }
 

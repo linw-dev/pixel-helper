@@ -108,23 +108,23 @@ footer span{margin-right:auto}
 <body>
 <header>
   <a class="brand" href="https://github.com/linw-dev/pixel-helper"><img src="replay-192.png" width="37" height="37" alt=""><span data-zh="Pixel 助手">Pixel Helper</span></a>
-  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.5.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
+  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.6.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
 </header>
 <main>
   <section class="hero">
     <div>
-      <p class="eyebrow" data-zh="网络采集版 4.5.0　·　Android 13 及以上">Recorder 4.5.0　·　Android 13+</p>
-      <h1 data-zh="两次都通过验证，&#10;中间发生了什么？">Both checks passed. What happened in between?</h1>
-      <p class="lead" data-zh="记录 Android 向本应用显示的默认网络，回看 Wi-Fi、移动网络和 VPN 的切换。还可补记两次读数间系统报告的变化。无需 Root、SIM 或定位。">Replay Wi-Fi, mobile and VPN switches on Android. The optional change log shows what Android reported between scheduled readings. No root, SIM or location needed.</p>
+      <p class="eyebrow" data-zh="网络采集版 4.6.0　·　Android 13 及以上">Recorder 4.6.0　·　Android 13+</p>
+      <h1 data-zh="卡顿时点一下，&#10;回看前后发生了什么">Mark a glitch. Replay what happened.</h1>
+      <p class="lead" data-zh="记录 Wi-Fi、移动网络和 VPN 切换。遇到卡顿，点「标记此刻」，对照附近的定时读数和 Android 补记。无需 Root、SIM 或定位。">Record Wi-Fi, mobile and VPN switches. Tap Mark now when a video stalls, then check nearby readings and Android updates. No root, SIM or location needed.</p>
       <div class="install">
         <div>
           <div class="actions">
-            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.5.0/pixel-helper-recorder-4.5.0.apk">
+            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.6.0/pixel-helper-recorder-4.6.0.apk">
               <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
               <span data-zh="下载采集版 APK">Download recorder APK</span>
             </a>
-            <a id="walk" href="replay.html#between" data-zh="看一分钟补记示例 →">Try a one-minute example →</a>
-            <a id="mix-demo" href="replay.html#mix" data-zh="试着改变 Wi-Fi 时长 →" hidden>Try different Wi-Fi times →</a>
+            <a id="marks-video" href="media/marks-en.mp4" data-zh="看标记回放实录 →">Watch a mark replay →</a>
+            <a id="walk" href="replay.html#between" data-zh="试用在线示例 →">Try a replay →</a>
           </div>
           <p class="small" data-zh="下载来自 GitHub。采集版无联网权限。">Hosted on GitHub Releases. The recorder has no internet permission.</p>
         </div>
@@ -134,26 +134,26 @@ footer span{margin-right:auto}
         </div>
       </div>
       <div class="steps">
-        <button id="start" aria-pressed="false" data-image="start">
+        <button id="start" aria-pressed="false" data-image="start" data-version="4.6">
           <span class="number">1</span><span><strong data-zh="先录 5 分钟">Start with five minutes</strong>
           <small data-zh="点「开始网络采集」。可按需开启「补记网络变化」，再点「确认开始」。默认每 5 秒读一次。">Choose Record network. To include updates, enable Log changes between readings. Tap Start recording.</small></span>
         </button>
-        <button aria-pressed="true" data-image="changes">
-          <span class="number">2</span><span><strong data-zh="对照前后两次读数">Look between readings</strong>
-          <small data-zh="点「查看本次结果 → 网络变化补记」，对照定时读数和收到的变化。没有记录也可点「体验采集回放」。">Choose View results → Network change log to see the surrounding readings. Or open Try a replay without recording.</small></span>
+        <button aria-pressed="true" data-image="marks" data-version="4.6">
+          <span class="number">2</span><span><strong data-zh="遇到卡顿，点「标记此刻」">Tap Mark now</strong>
+          <small data-zh="可在应用内或展开的通知中标记。采集结束后点「查看本次结果 → 我的标记」，点前后读数回放。">Use the app or the expanded notification. Open View results → My marks, then tap a reading to replay it.</small></span>
         </button>
-        <button aria-pressed="false" data-image="timing">
-          <span class="number">3</span><span><strong data-zh="查看有没有漏采">Look for gaps</strong>
-          <small data-zh="点「查看采样详情」，对照实际和计划读数，核对最长间隔。休眠可能推迟读数，空档期间的网络状态未知。">Open Sampling details to compare the count with the full run target and check the longest interval. Sleep can delay readings.</small></span>
+        <button aria-pressed="false" data-image="time" data-version="4.6">
+          <span class="number">3</span><span><strong data-zh="忘了标记？输入时间">Forgot to mark it?</strong>
+          <small data-zh="打开记录，点「回放 → 按时间定位」。可在网络示例中试试 08:03:22，两次读数间发生了什么？">Choose Replay → Find time. Try 08:03:22 in the Network demo to see both nearby readings.</small></span>
         </button>
-        <button aria-pressed="false" data-image="mix">
-          <span class="number">4</span><span><strong data-zh="对照两次采集">Compare two sessions</strong>
-          <small data-zh="点「与历史记录对比 → 按网络对照」。还没有记录？点「体验采集回放」，看看为什么整体验证率会下降。">Choose Compare sessions → By network. No recordings yet? Open Try a replay to explore why the overall rate can fall.</small></span>
+        <button aria-pressed="false" data-image="changes" data-version="4.6">
+          <span class="number">4</span><span><strong data-zh="看看两次读数之间的变化">Look between readings</strong>
+          <small data-zh="开始前开启补记。回放时点紫色短线看补记，点蓝色圆点看标记。也可导出含补记的回放 JSON。">Enable the change log before recording. Tap a purple tick for an update or a blue dot for a mark. Export replay JSON to see updates on a computer.</small></span>
         </button>
       </div>
     </div>
     <figure>
-      <a class="phone" href="screens/recorder-changes-en-4.5.png" target="_blank" rel="noopener"><img width="1080" height="2400" loading="lazy" src="screens/recorder-changes-en-4.5.png" alt="Network changes between two scheduled readings"></a>
+      <a class="phone" href="screens/recorder-marks-en-4.6.png" target="_blank" rel="noopener"><img width="1080" height="2400" loading="lazy" src="screens/recorder-marks-en-4.6.png" alt="My marks next to the surrounding network readings"></a>
       <figcaption aria-live="polite"><span id="position">2 / 4</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
     </figure>
   </section>
@@ -165,15 +165,29 @@ footer span{margin-right:auto}
         <p data-zh="请保留完整版及恢复记录，两版各自保存历史。更新 GitHub 发布的采集版时，请先结束采集，直接覆盖安装。卸载会清除采集历史。">Yes. Each app keeps its own history. Keep the full app and its recovery records. To update Recorder from GitHub, finish recording and install over the existing version. Uninstalling erases its history.</p>
       </details>
       <details>
+        <summary data-zh="一定要允许通知吗？标记会导出吗？">Do marks need notifications? Can I export them?</summary>
+        <p data-zh="通知可选。收到首次读数后，应用内就能标记，无需开启补记。回看时，可在「历史记录」里按标记次数找到那一段。标记只在本机保存相对时间，不触发新采样，也不会进入导出和反馈。想先试试，点「体验采集回放 → 网络示例 → 示例标记」。">After the first reading, you can mark a time in the app with notifications and the change log off. Look for the mark count in History. Marks store only elapsed time on the device. They trigger no reading and stay out of exports and feedback. To try it, open Try a replay → Network demo → Example marks.</p>
+      </details>
+      <details>
+        <summary data-zh="录了整晚，先看哪几分钟？">Where should I start in an overnight recording?</summary>
+        <p data-zh="打开长记录，点「回看最集中的 5 分钟」。可以分别找出未验证时间最长、空档时间最长、补记或标记最多的 5 分钟。点一行放大，点时间轴上的蓝色圆点看标记，点紫色短线看补记。">In a long recording, choose Find the busiest five minutes. Look for the most time without validation, the most time in gaps, or the most updates or marks. Tap a row to zoom, then select a blue dot for a mark or a purple tick for an update.</p>
+        <a href="replay.html#bursts" data-zh="试试 30 分钟模拟回放 →">Try the 30-minute example →</a>
+      </details>
+      <details>
         <summary data-zh="为什么定时验证率是 100%，却有补记？">Why can a 100% rate still have updates?</summary>
         <p data-zh="定时采样可能错过短暂变化。「补记网络变化」每次默认关闭，开启后另存最多 1,000 条系统上报。时间代表应用收到通知的时刻，可能有延迟或遗漏，无法据此确定实际断网时长。补记不填补空档，也不改变定时统计。">Short changes can fall between readings. The optional log starts off for each session and saves up to 1,000 updates. The app timestamps them on receipt. Updates can be delayed or missed, so they cannot establish outage duration. Scheduled rates and gaps stay unchanged.</p>
         <a id="changes-video" href="media/changes-en.mp4" data-zh="从历史记录打开 3 条补记（模拟器实录，16 秒）">See three updates from History (16 s, emulator recording)</a>
       </details>
       <details>
         <summary data-zh="怎样在浏览器里回看自己的记录？">How do I replay my own recording?</summary>
-        <p data-zh="4.5 采集版中点「导出采集结果 → 导出逐次 CSV」，保存并保留原文件名。回放页点「打开 CSV 或 JSON」，网页从文件名读取采样间隔。CSV 不含补记。也可在一分钟示例里下载模拟 JSON，重新打开后点紫色短线查看补记。文件只在本机解析。">In Recorder 4.5, choose Export session → Export sample CSV and keep the filename. Choose Open CSV or JSON in the viewer. CSV contains scheduled readings only. To explore updates, download the sample JSON from the one-minute example, reopen it and tap a purple tick. Files stay in this tab.</p>
+        <p data-zh="打开「导出采集结果」。有补记时可选「导出含补记的回放 JSON」，自带采样间隔。只看定时读数可导出 CSV，请保留原文件名。回放页点「打开 CSV 或 JSON」。文件只在当前标签页解析。">Open Export session. For recordings with updates, choose Export replay JSON with updates to include the interval and change log. For scheduled readings, export CSV and keep the filename. Choose Open CSV or JSON in the viewer. Your file stays in that tab.</p>
         <p data-zh="记得卡顿的时间？点「按时间定位」，输入手机历史记录里的采集开始时间和想查的时刻。也可以展开「查看中断与采集空档」，逐次回看同类问题。">Know when it happened? Choose Go to time and enter the start time from History and the moment to inspect. Interruptions and sampling gaps lists each occurrence by type.</p>
         <a href="replay.html#network" data-zh="打开回放页 →">Open the viewer →</a>
+      </details>
+      <details>
+        <summary id="mix" data-zh="想知道换网后是否更稳定？">Did switching networks help?</summary>
+        <p data-zh="打开第二段记录，点「与历史记录对比」，选择第一段作为基准。试试「按网络对照」，看两次采集中 Wi-Fi 和移动网络分别用了多久。">Open the second session and choose Compare sessions. Pick the first as your baseline. Choose By network to see how much time each session spent on Wi-Fi or mobile.</p>
+        <a href="replay.html#mix" data-zh="试着改变 Wi-Fi 时长 →">Try different Wi-Fi times →</a>
       </details>
       <details>
         <summary data-zh="怎样收到新版提醒？">How can I hear about updates?</summary>
@@ -188,8 +202,8 @@ footer span{margin-right:auto}
       </details>
       <details>
         <summary data-zh="哪些数据留在手机上？">What stays on the phone?</summary>
-        <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。通知可选。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type and validation. No Wi-Fi names, IP addresses or SIM identifiers are saved. Notifications are optional. Your chosen export destination may sync files to the cloud.</p>
-        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.5.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
+        <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态，以及你保存的标记和启用的补记。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type, validation and any marks or updates you recorded. No Wi-Fi names, IP addresses or SIM identifiers are saved. Your chosen export destination may sync files to the cloud.</p>
+        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.6.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
       </details>
       <details>
         <summary data-zh="可以记录真实的 Wi-Fi 通话状态吗？">Can I record Wi-Fi Calling?</summary>
@@ -197,14 +211,14 @@ footer span{margin-right:auto}
         <a id="full" href="https://github.com/linw-dev/pixel-helper#device-support" data-zh="完整版的设备与权限 →">Full app requirements →</a>
       </details>
     </section>
-    <section class="evidence">
+    <section class="evidence" id="timing">
       <h2 data-zh="在你的设备上表现如何？">How did it run on your device?</h2>
       <p data-zh="用默认设置录 5 分钟，从起点到截止点通常可得到 61 次读数。只需正常使用手机，无需断网、改基带或拨打电话。">With the default settings, five minutes normally give 61 readings including the first and last. Use your phone normally. No need to disconnect, change modem settings or place a call.</p>
       <a id="sampling-video" href="media/sampling-en.mp4" data-zh="为什么 100% 也会漏掉 35 秒？看演示（24 秒，约 1 MB）">What can a 100% rate miss? Watch the demo (24 s, 1 MB)</a>
-      <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上 CSV、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep CSV files, logs, addresses and personal identifiers out of public issues.</p>
+      <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上完整 TXT、CSV、回放 JSON、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep full TXT reports, CSVs, replay JSON, logs, addresses and personal identifiers out of public issues.</p>
       <div class="links">
         <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml" data-zh="反馈设备兼容性 →">Share device results →</a>
-        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-450" data-zh="查看实测记录 →">Read test results →</a>
+        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-460" data-zh="查看实测记录 →">Read test results →</a>
       </div>
     </section>
   </div>
@@ -227,10 +241,7 @@ function show(index) {
   current=index;
   steps.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   const step=steps[index];
-  const mix=step.dataset.image==="mix";
-  byId("walk").hidden=mix;
-  byId("mix-demo").hidden=!mix;
-  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+(mix?"-4.4.png":"-4.5.png");
+  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+"-"+step.dataset.version+".png";
   picture.href=name;
   picture.firstElementChild.src=name;
   picture.firstElementChild.alt=step.querySelector("strong").textContent;
@@ -246,10 +257,11 @@ function translate() {
   byId("language").textContent=zh?"English":"中文";
   byId("sampling-video").href=zh?"media/sampling-zh.mp4":"media/sampling-en.mp4";
   byId("changes-video").href=zh?"media/changes-zh.mp4":"media/changes-en.mp4";
+  byId("marks-video").href=zh?"media/marks-zh.mp4":"media/marks-en.mp4";
   for(const link of document.querySelectorAll('a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
-  byId("results").hash=zh?"":"recorder-450";
+  byId("results").hash=zh?"":"recorder-460";
   show(current);
 }
 steps.forEach((step,index)=>step.onclick=()=>{
