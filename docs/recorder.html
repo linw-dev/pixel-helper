@@ -54,12 +54,13 @@ html:lang(zh) h1{line-height:1.25;letter-spacing:-.025em;white-space:pre-line}
 .download svg{stroke:var(--lime)}
 .download:hover{background:#065c5a}
 .small,figcaption,footer{font-size:14px;color:var(--muted)}
-.steps{margin-top:30px;border-top:1px solid var(--line)}
-.steps button{width:100%;gap:15px;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
-.number{display:grid;place-items:center;flex:none;width:33px;height:33px;font:600 14px ui-monospace,monospace;border-radius:50%;color:var(--muted);background:var(--bg)}
-.steps strong,.steps small{display:block}
-.steps strong{font-size:16px}
-.steps small{font-size:14px;color:var(--muted);margin-top:3px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:24px;scroll-margin-top:12px}
+.steps button{gap:9px;text-align:left;padding:10px;border:1px solid var(--line);border-radius:14px}
+.number{display:grid;place-items:center;flex:none;width:27px;height:27px;font:600 13px ui-monospace,monospace;border-radius:50%;color:var(--muted);background:var(--bg)}
+.steps strong{font-size:15px;line-height:1.3}
+.steps p{order:1;grid-column:1/-1;font-size:15px;color:var(--muted);margin-top:6px}
+.steps button[aria-pressed=false]+p{display:none}
+.steps button[aria-pressed=true]{background:var(--tint);border-color:var(--green)}
 .steps button[aria-pressed=true] .number{background:var(--deep);color:var(--lime)}
 .steps button[aria-pressed=true] strong,.steps button:hover strong{color:var(--green)}
 figure{text-align:center}
@@ -79,7 +80,9 @@ footer span{margin-right:auto}
   .hero{grid-template-columns:minmax(0,1fr) 230px;gap:25px;padding:24px}
   header{padding-block:16px}
   .steps{margin-top:22px}
-  .steps button{gap:10px}
+  .steps button{gap:6px;padding:9px 6px}
+  .steps strong{font-size:14px}
+  .number{width:24px;height:24px}
   .phone{border-radius:28px}
 }
 @media(max-width:660px){
@@ -95,12 +98,12 @@ footer span{margin-right:auto}
   html:lang(zh) h1{font-size:clamp(28px,8.75vw,42px)}
   .lead{font-size:16px}
   .install{margin-top:20px}
-  figure{margin:24px auto 0}
-  .phone{max-width:min(252px,calc((100svh - 96px)*.45))}
+  figure{margin:16px auto 0}
+  .phone{max-width:clamp(194px,calc((100svh - 340px)*.45),252px)}
   footer span{width:100%}
 }
 @media(prefers-color-scheme:dark){
-  :root{--bg:#101b1c;--card:#16282a;--ink:#eaf4f1;--muted:#b1c6c4;--green:#89e2c8;--line:#324749;--deep:#125553}
+  :root{--bg:#101b1c;--card:#16282a;--ink:#eaf4f1;--muted:#b1c6c4;--green:#89e2c8;--line:#324749;--deep:#125553;--tint:#143e38}
   .phone{border-color:#52706e}
 }
 </style>
@@ -108,22 +111,22 @@ footer span{margin-right:auto}
 <body>
 <header>
   <a class="brand" href="https://github.com/linw-dev/pixel-helper"><img src="replay-192.png" width="37" height="37" alt=""><span data-zh="Pixel 助手">Pixel Helper</span></a>
-  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.6.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
+  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.7.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
 </header>
 <main>
   <section class="hero">
     <div>
-      <p class="eyebrow" data-zh="网络采集版 4.6.0　·　Android 13 及以上">Recorder 4.6.0　·　Android 13+</p>
+      <p class="eyebrow" data-zh="网络采集版 4.7.0　·　Android 13 及以上">Recorder 4.7.0　·　Android 13+</p>
       <h1 data-zh="卡顿时点一下，&#10;回看前后发生了什么">Mark a glitch. Replay what happened.</h1>
       <p class="lead" data-zh="记录 Wi-Fi、移动网络和 VPN 切换。遇到卡顿，点「标记此刻」，对照附近的定时读数和 Android 补记。无需 Root、SIM 或定位。">Record Wi-Fi, mobile and VPN switches. Tap Mark now when a video stalls, then check nearby readings and Android updates. No root, SIM or location needed.</p>
       <div class="install">
         <div>
           <div class="actions">
-            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.6.0/pixel-helper-recorder-4.6.0.apk">
+            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.7.0/pixel-helper-recorder-4.7.0.apk">
               <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
               <span data-zh="下载采集版 APK">Download recorder APK</span>
             </a>
-            <a id="marks-video" href="media/marks-en.mp4" data-zh="看标记回放实录 →">Watch a mark replay →</a>
+            <a id="marks-video" href="media/history-en.mp4" data-zh="看 24 秒实录 →">Watch the 24 s demo →</a>
             <a id="walk" href="replay.html#between" data-zh="试用在线示例 →">Try a replay →</a>
           </div>
           <p class="small" data-zh="下载来自 GitHub。采集版无联网权限。">Hosted on GitHub Releases. The recorder has no internet permission.</p>
@@ -133,28 +136,36 @@ footer span{margin-right:auto}
           <span data-zh="扫码在手机上打开">Scan to open on your phone</span>
         </div>
       </div>
-      <div class="steps">
+      <div class="steps" aria-live="polite">
         <button id="start" aria-pressed="false" data-image="start" data-version="4.6">
-          <span class="number">1</span><span><strong data-zh="先录 5 分钟">Start with five minutes</strong>
-          <small data-zh="点「开始网络采集」。可按需开启「补记网络变化」，再点「确认开始」。默认每 5 秒读一次。">Choose Record network. To include updates, enable Log changes between readings. Tap Start recording.</small></span>
+          <span class="number">1</span><strong data-zh="先录 5 分钟">Record 5 min</strong>
         </button>
-        <button aria-pressed="true" data-image="marks" data-version="4.6">
-          <span class="number">2</span><span><strong data-zh="遇到卡顿，点「标记此刻」">Tap Mark now</strong>
-          <small data-zh="可在应用内或展开的通知中标记。采集结束后点「查看本次结果 → 我的标记」，点前后读数回放。">Use the app or the expanded notification. Open View results → My marks, then tap a reading to replay it.</small></span>
+        <p data-zh="点「开始网络采集」。可按需开启「补记网络变化」，再点「确认开始」。默认每 5 秒读一次。">Choose Record network. For Android updates, turn on Log changes between readings. Tap Start recording.</p>
+        <button aria-pressed="true" data-image="marks" data-version="4.7">
+          <span class="number">2</span><strong data-zh="标记卡顿">Mark a glitch</strong>
         </button>
-        <button aria-pressed="false" data-image="time" data-version="4.6">
-          <span class="number">3</span><span><strong data-zh="忘了标记？输入时间">Forgot to mark it?</strong>
-          <small data-zh="打开记录，点「回放 → 按时间定位」。可在网络示例中试试 08:03:22，两次读数间发生了什么？">Choose Replay → Find time. Try 08:03:22 in the Network demo to see both nearby readings.</small></span>
+        <p data-zh="在应用或展开的通知中点「标记此刻」。采集结束后，打开「查看本次结果 → 我的标记」，对照前后两次读数。">Tap Mark now in the app or notification. After recording, open View results → My marks to see both nearby readings.</p>
+        <button aria-pressed="false" data-image="changes" data-screen="around" data-version="4.7">
+          <span class="number">3</span><strong data-zh="回看前后">Replay a mark</strong>
         </button>
-        <button aria-pressed="false" data-image="changes" data-version="4.6">
-          <span class="number">4</span><span><strong data-zh="看看两次读数之间的变化">Look between readings</strong>
-          <small data-zh="开始前开启补记。回放时点紫色短线看补记，点蓝色圆点看标记。也可导出含补记的回放 JSON。">Enable the change log before recording. Tap a purple tick for an update or a blue dot for a mark. Export replay JSON to see updates on a computer.</small></span>
+        <p data-zh="点「回看标记前后各 1 分钟」。图中蓝点是标记，三条紫色短线是 Android 补记。定时读数都通过了系统验证。">Choose Replay up to 1 min on each side. The blue dot marks your tap. Three purple ticks show updates even though all scheduled readings were validated.</p>
+        <button aria-pressed="false" data-image="time" data-version="4.7">
+          <span class="number">4</span><strong data-zh="按时间查找">Find a time</strong>
         </button>
+        <p data-zh="在「回放 → 按时间定位」输入时刻。再填结束时刻可单独统计一段时间，支持跨午夜。图中选了 08:09:28 到 08:09:50。">Open Replay → Find time. Add an end time to inspect a range, even across midnight. This example selects 08:09:28 to 08:09:50.</p>
+        <button aria-pressed="false" data-image="overview" data-version="4.7">
+          <span class="number">5</span><strong data-zh="记录一览">See history</strong>
+        </button>
+        <p data-zh="至少有两条已结束的网络记录时，点「历史记录 → 网络记录一览」。用标记、空档和间隔找到想看的那一次。">After two network recordings, open History → Network overview. Check marks, gaps and intervals to find the recording you want.</p>
+        <button aria-pressed="false" data-image="repeat" data-version="4.7">
+          <span class="number">6</span><strong data-zh="按原计划复测">Repeat a plan</strong>
+        </button>
+        <p data-zh="打开一条网络记录，点「按原计划复测」。间隔和时长上限可以修改。补记默认关闭，点「确认开始」才会采集。">Open a network recording and tap Repeat this plan. You can change the interval or limit. The change log stays off unless you enable it. Tap Start recording when ready.</p>
       </div>
     </div>
     <figure>
-      <a class="phone" href="screens/recorder-marks-en-4.6.png" target="_blank" rel="noopener"><img width="1080" height="2400" loading="lazy" src="screens/recorder-marks-en-4.6.png" alt="My marks next to the surrounding network readings"></a>
-      <figcaption aria-live="polite"><span id="position">2 / 4</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
+      <a class="phone" href="screens/recorder-marks-en-4.7.png" target="_blank" rel="noopener"><img width="1080" height="2400" loading="lazy" src="screens/recorder-marks-en-4.7.png" alt="My marks next to the surrounding network readings"></a>
+      <figcaption aria-live="polite"><span id="position">2 / 6</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
     </figure>
   </section>
   <div class="lower">
@@ -181,13 +192,15 @@ footer span{margin-right:auto}
       <details>
         <summary data-zh="怎样在浏览器里回看自己的记录？">How do I replay my own recording?</summary>
         <p data-zh="打开「导出采集结果」。有补记时可选「导出含补记的回放 JSON」，自带采样间隔。只看定时读数可导出 CSV，请保留原文件名。回放页点「打开 CSV 或 JSON」。文件只在当前标签页解析。">Open Export session. For recordings with updates, choose Export replay JSON with updates to include the interval and change log. For scheduled readings, export CSV and keep the filename. Choose Open CSV or JSON in the viewer. Your file stays in that tab.</p>
-        <p data-zh="记得卡顿的时间？点「按时间定位」，输入手机历史记录里的采集开始时间和想查的时刻。也可以展开「查看中断与采集空档」，逐次回看同类问题。">Know when it happened? Choose Go to time and enter the start time from History and the moment to inspect. Interruptions and sampling gaps lists each occurrence by type.</p>
+        <p data-zh="点「按时间定位」，填入手机历史记录里的开始时间和想查的时刻。可再填结束时刻，仅统计选中时段。如果整段都落在两次定时读数之间，页面会说明估算所用的前一次读数。">Choose Go to time and enter the start time from History and the moment to inspect. Add an end time for a range. If the range falls between regular readings, the viewer names the earlier reading used for the estimate.</p>
         <a href="replay.html#network" data-zh="打开回放页 →">Open the viewer →</a>
       </details>
       <details>
         <summary id="mix" data-zh="想知道换网后是否更稳定？">Did switching networks help?</summary>
-        <p data-zh="打开第二段记录，点「与历史记录对比」，选择第一段作为基准。试试「按网络对照」，看两次采集中 Wi-Fi 和移动网络分别用了多久。">Open the second session and choose Compare sessions. Pick the first as your baseline. Choose By network to see how much time each session spent on Wi-Fi or mobile.</p>
+        <p data-zh="打开第一段，点「按原计划复测」。第二次结束后点「与历史记录对比」，选第一段作基准。有两条以上可选基准时，可从「网络记录一览」按间隔和空档挑选。再用「按网络对照」查看 Wi-Fi 和移动网络各自用了多久。">Choose Repeat this plan in the first recording. When the second ends, open Compare sessions and select the first as your baseline. With two or more eligible baselines, Network overview shows intervals and gaps. Choose By network to compare time on Wi-Fi and mobile.</p>
         <a href="replay.html#mix" data-zh="试着改变 Wi-Fi 时长 →">Try different Wi-Fi times →</a>
+        <p data-zh="两次系统验证率相同？用回放页打开第一份网络 CSV 或回放 JSON，点「对比另一份记录」。展开「未通过系统验证」可对照段数、最长和合计时长。">If the rates match, open the first network CSV or replay JSON in the viewer and choose Compare another recording. Expand No Android validation to compare the number of periods, longest stretch and total time.</p>
+        <a href="replay.html#patterns" data-zh="对比一次 60 秒和六次 10 秒 →">Compare one minute with six 10-second stretches →</a>
       </details>
       <details>
         <summary data-zh="怎样收到新版提醒？">How can I hear about updates?</summary>
@@ -203,7 +216,8 @@ footer span{margin-right:auto}
       <details>
         <summary data-zh="哪些数据留在手机上？">What stays on the phone?</summary>
         <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态，以及你保存的标记和启用的补记。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type, validation and any marks or updates you recorded. No Wi-Fi names, IP addresses or SIM identifiers are saved. Your chosen export destination may sync files to the cloud.</p>
-        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.6.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
+        <p data-zh="已有 8 条记录时，确认开始前会显示将移除的那条记录。要保留它，请先返回历史记录，删除一条不需要的记录。">If all eight slots are full, check which session will be removed before tapping Start recording. To keep it, go back to History and delete a session you no longer need.</p>
+        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.7.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
       </details>
       <details>
         <summary data-zh="可以记录真实的 Wi-Fi 通话状态吗？">Can I record Wi-Fi Calling?</summary>
@@ -218,7 +232,8 @@ footer span{margin-right:auto}
       <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上完整 TXT、CSV、回放 JSON、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep full TXT reports, CSVs, replay JSON, logs, addresses and personal identifiers out of public issues.</p>
       <div class="links">
         <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml" data-zh="反馈设备兼容性 →">Share device results →</a>
-        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-460" data-zh="查看实测记录 →">Read test results →</a>
+        <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=feature.yml" data-zh="提功能建议 →">Suggest a feature →</a>
+        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-470" data-zh="查看实测记录 →">Read test results →</a>
       </div>
     </section>
   </div>
@@ -241,7 +256,7 @@ function show(index) {
   current=index;
   steps.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   const step=steps[index];
-  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+"-"+step.dataset.version+".png";
+  const name="screens/recorder-"+(step.dataset.screen||step.dataset.image)+"-"+(zh?"zh":"en")+"-"+step.dataset.version+".png";
   picture.href=name;
   picture.firstElementChild.src=name;
   picture.firstElementChild.alt=step.querySelector("strong").textContent;
@@ -257,17 +272,17 @@ function translate() {
   byId("language").textContent=zh?"English":"中文";
   byId("sampling-video").href=zh?"media/sampling-zh.mp4":"media/sampling-en.mp4";
   byId("changes-video").href=zh?"media/changes-zh.mp4":"media/changes-en.mp4";
-  byId("marks-video").href=zh?"media/marks-zh.mp4":"media/marks-en.mp4";
+  byId("marks-video").href=zh?"media/history-zh.mp4":"media/history-en.mp4";
   for(const link of document.querySelectorAll('a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
-  byId("results").hash=zh?"":"recorder-460";
+  byId("results").hash=zh?"":"recorder-470";
   show(current);
 }
 steps.forEach((step,index)=>step.onclick=()=>{
   if(location.protocol!=="file:") history.replaceState(null,"","#"+step.dataset.image);
   show(index);
-  if(matchMedia("(max-width:660px)").matches) picture.scrollIntoView({block:"center"});
+  if(matchMedia("(max-width:660px)").matches) step.parentElement.scrollIntoView({block:"start"});
 });
 byId("language").onclick=()=>{
   zh=!zh;

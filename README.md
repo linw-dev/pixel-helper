@@ -4,7 +4,7 @@
 
 When a video stalls or a call cuts out, tap **Mark now**. Replay the Wi-Fi, mobile and VPN readings around that moment and see what Android reported in between.
 
-**[Download Pixel Helper Recorder 4.6.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.6.0/pixel-helper-recorder-4.6.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.6.0)
+**[Download Pixel Helper Recorder 4.7.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.7.0/pixel-helper-recorder-4.7.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.7.0)
 
 <details>
 <summary>On a computer? Scan to open the installation guide on your phone.</summary>
@@ -20,7 +20,7 @@ When a video stalls or a call cuts out, tap **Mark now**. Replay the Wi-Fi, mobi
 | [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
 | [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
-**Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. You can also export updates saved by 4.5 as replay JSON. [See the upgrade test](docs/validation.md#recorder-460). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
+**Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. The new overview works with earlier network recordings. [See the upgrade test](docs/validation.md#recorder-470). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
 
 Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
 
@@ -28,10 +28,12 @@ Recorder installs alongside the full app. Each keeps its own history. Keep the f
 
 1. Open **Pixel Helper Recorder** and choose **Record network**. Keep **5 s** and **5 min**, then tap **Start recording**. You can leave the app.
 2. Tap **Mark now** when you notice a problem. If you allow notifications, you can mark a time without leaving the app you are using.
-3. When recording ends, tap the notification or **View results**. Open **My marks** and select a nearby reading to start a replay. [Watch the emulator walkthrough](https://linw-dev.github.io/pixel-helper/media/marks-en.mp4). **Sampling details** shows the last reading, longest interval and any gaps.
-4. Record again and choose **Compare sessions** in the second recording. Pick the first as the baseline. The difference is current minus baseline in percentage points. Try [**By network**](docs/screens/routes-en-4.2.png) if you used more than one network.
+3. Tap the completion notification or **View results → My marks**. Choose **Replay up to 1 min on each side** to check the timeline around your tap. [Watch the 24-second walkthrough](https://linw-dev.github.io/pixel-helper/media/history-en.mp4).
+4. Choose **[Repeat this plan](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#repeat)** to reuse the interval and time limit. Adjust either before starting. The optional change log starts off each time. Open the second recording and choose **Compare sessions** to use the first as a baseline.
 
-To find the session later, look for the sample interval and mark count in **History**. Marks work even when the change log is off. Each stores only the elapsed time on this device. Marking takes no new reading and adds nothing to exports or feedback. To try it without recording, open **Try a replay → Network demo → Example marks**.
+**Which session should I open?** With at least two finished network recordings, open **[History → Network overview](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#overview)**. Look for the mark count, sampling gaps and time covered. Check the interval before comparing rates. **Sampling details** shows the last reading and longest interval. At eight sessions, the next setup screen names the oldest recording that starting will remove.
+
+Marks work even when the change log is off. Each stores only the elapsed time on this device. Marking takes no new reading and adds nothing to exports or feedback. To try it without recording, open **Try a replay → Network demo → Example marks**.
 
 The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
 
@@ -73,7 +75,7 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 
 In the Android timeline, tap a blue dot for a mark or a purple tick for an update. After an overnight recording, choose **Find the busiest five minutes** to jump to the window with the most marks.
 
-**On Android**, open a recording in **History → Replay → Find time**. Enter `08:03:22` or `080322`. When one type of interruption recurs, tap the period count in the results to see every occurrence. Gaps have their own list.
+**On Android**, open a recording and choose **Replay → Find time**. Enter `08:03:22` or `080322` for a single moment. Add an end time to measure a range, even across midnight. If it falls between readings, the [estimate identifies the earlier reading](docs/screens/recorder-range-en-4.7.png). Gaps stay unknown. Choose **Full session** to zoom out.
 
 Open [Viewer 4.7.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
 
@@ -111,11 +113,11 @@ In the full app, open **主服务对比 → 预览 CSV** and save the file. Choo
 
 ## Screenshots
 
-| Record changes | Open a mark | Inspect the timeline | Find a time |
+| Network overview | Open a mark | Replay two minutes | Repeat the plan |
 | :---: | :---: | :---: | :---: |
-| ![Recording options with the change log enabled](docs/screens/recorder-start-en-4.6.png) | ![A mark with the scheduled readings and updates around it](docs/screens/recorder-marks-en-4.6.png) | ![Dots for marks and short ticks for Android updates](docs/screens/recorder-changes-en-4.6.png) | ![Readings around 08:03:22 in the network example](docs/screens/recorder-time-en-4.6.png) |
+| ![Five recordings and their sampling intervals, marks and gaps](docs/screens/recorder-overview-en-4.7.png) | ![A mark with nearby readings and updates](docs/screens/recorder-marks-en-4.7.png) | ![A two-minute timeline with one mark and three Android updates](docs/screens/recorder-around-en-4.7.png) | ![An eight-hour plan with 60-second intervals ready to review](docs/screens/recorder-repeat-en-4.7.png) |
 
-[Watch the replay](https://linw-dev.github.io/pixel-helper/media/marks-en.mp4). These screens show Recorder 4.6 on an Android 16 emulator. The last screen uses the built-in network example.
+[Watch the replay](https://linw-dev.github.io/pixel-helper/media/history-en.mp4). These screens show Recorder 4.7 on an Android 16 emulator. [See how the upgrade kept five recordings](docs/validation.md#recorder-470).
 
 <details>
 <summary>Earlier recordings, comparisons and Wi-Fi Calling examples</summary>
@@ -169,8 +171,8 @@ The build runs offline once the tools are installed. Pick the edition you need.
 
 | Command | Output | Signing key |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.6.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.6.0.apk` | `.signing/local-debug.p12` by default |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.7.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.7.0.apk` | `.signing/local-debug.p12` by default |
 
 Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the release recorder and the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 
@@ -192,7 +194,7 @@ Open **Sampling details** to review the model, OS, settings, number of readings,
 
 In the full app, external probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. **Export session → Preview statistics** gives you aggregate connection results without clock times, SIM slots, channels or individual readings.
 
-[Report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
+[Suggest a feature](https://github.com/linw-dev/pixel-helper/issues/new?template=feature.yml), [report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
 
 Open **About and feedback** in Recorder, or **设置 → 设备与权限 → 问题反馈** in the full app. Opening GitHub sends none of the preview fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
 

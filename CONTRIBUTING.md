@@ -16,7 +16,7 @@ The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). Aft
 
 | Area | Source | Focused check |
 | --- | --- | --- |
-| Default networks and session replay | `NetworkObserver.kt`, `WatchService.kt`, `WatchChanges.kt`, `WatchLog.kt`, `WatchPage.kt`, `WatchExample.kt` | `./test.sh WatchLog` |
+| Default networks, history and replay | `NetworkObserver.kt`, `WatchService.kt`, `WatchArchive.kt`, `WatchChanges.kt`, `WatchLog.kt`, `WatchPage.kt`, `WatchExample.kt` | `./test.sh WatchLog` |
 | Short LTE and NR signal exports | `SignalComparison.kt`, `SignalResults.kt` | `./test.sh SignalComparison` for Android changes. For the viewer, [select LTE 1300](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#channels). |
 | IMS registration and diagnostics | `WatchBridge.kt`, `WfcDiagnosis.kt`, `ConnectionPoint.kt` | `./test.sh WfcDiagnosis ConnectionPoint` |
 | Read-only comparison of two SIMs | `Dashboard.kt`, `CallingPage.kt` | `./test.sh SimCallComparison` |
@@ -24,6 +24,8 @@ The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). Aft
 | Offline viewer | [docs/replay.html](docs/replay.html) | Open the affected example locally and inspect the relevant change. |
 
 For a small replay case, see [the four synthetic readings](tests/WatchLogTest.java). With a 5-second interval, readings at 0, 5, 15 and 65 seconds account for 15 seconds of known state. The final 50 seconds are a gap. In the voice example, simultaneous LTE and NR rows represent one instant. Count its duration once.
+
+For a selected range, check each original interval for gaps before clipping it. In the example above, seconds 12–17 include three known seconds and two seconds of the 50-second gap. A range entirely between regular readings should identify the preceding reading used for the estimate.
 
 [Changes between readings](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) record when the app received a network callback. In the archive, only scheduled rows use `ms`. Entries with `observed_ms` stay out of rates, gap detection and the three-column CSV. Keep the first and last scheduled readings unchanged even when the user stops after an update.
 
@@ -42,6 +44,8 @@ When reporting a problem or opening a pull request, explain what you expected, w
 无需 Root 也能改进回放、诊断与文档。下载源码后可离线打开 [docs/replay.html](docs/replay.html)，也能在线体验[网络验证](https://linw-dev.github.io/pixel-helper/replay.html#network)和[通话注册](https://linw-dev.github.io/pixel-helper/replay.html)。在应用首页点「网络采集 → 体验采集回放」可查看这两段示例。
 
 上表列出网络与采集、主服务信号、IMS 与双卡对照、日志脱敏及网页回放的主要文件和定向检查。可从 [WatchLogTest.java](tests/WatchLogTest.java) 的四次模拟读数入手。间隔设为 5 秒时，第 0、5、15、65 秒的读数中，最后 50 秒属于空档，只有前 15 秒参与统计。CSV 里同一时刻的 LTE 和 NR 各占一行，时长只计一次。
+
+局部回放先按原始读数间隔判断空档，再计算与所选时段重叠的部分。上例第 12 到 17 秒中，前 3 秒已知，后 2 秒属于原来的 50 秒空档。如果整段都在两次正常读数之间，应说明估算所用的前一次读数。
 
 [网络变化补记](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)保存收到系统回调的相对时刻。历史文件用 `ms` 标记定时读数，用 `observed_ms` 标记补记。补记不参与占比、空档和三列 CSV，即使最后一次补记发生在末次定时读数之后也一样。
 

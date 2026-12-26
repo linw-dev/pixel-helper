@@ -4,7 +4,7 @@
 
 视频突然转圈，或通话卡了一下？点「标记此刻」，回看前后的 Wi-Fi、移动网络和 VPN 状态，看看 Android 在两次定时采样之间报告了什么。
 
-**[下载 Pixel 助手采集版 4.6.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.6.0/pixel-helper-recorder-4.6.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.6.0)
+**[下载 Pixel 助手采集版 4.7.0 APK，适用于 Android 13 及以上](https://github.com/linw-dev/pixel-helper/releases/download/v4.7.0/pixel-helper-recorder-4.7.0.apk)** · [版本说明与离线回放页](https://github.com/linw-dev/pixel-helper/releases/tag/v4.7.0)
 
 <details>
 <summary>正在电脑上查看？展开二维码，在手机上打开安装指南。</summary>
@@ -20,7 +20,7 @@
 | [网络采集版](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · 中英文 APK | 记录、对比和导出网络变化。无需 Root 或 SIM，不申请联网、定位或电话权限。 |
 | [完整版](#从源码构建) · 本地构建 | 除了网络采集，还能分别查看每张 SIM 的 Wi-Fi 通话开关、IMS 注册路径和 WLAN 语音能力。使用高级工具前请核对[设备与权限](#设备与权限)。 |
 
-**从 GitHub 采集版升级？** 结束当前采集后，直接覆盖安装即可保留历史。4.5 保存的补记也能导出为回放 JSON。[查看升级实测](docs/validation.md)。想收到新版提醒，可在项目页选择 **Watch → Custom → Releases**，或用阅读器订阅 [Atom 版本更新](https://github.com/linw-dev/pixel-helper/releases.atom)。
+**从 GitHub 采集版升级？** 结束当前采集后，直接覆盖安装即可保留历史。新的一览页也能打开旧版网络记录。[查看升级实测](docs/validation.md)。想收到新版提醒，可在项目页选择 **Watch → Custom → Releases**，或用阅读器订阅 [Atom 版本更新](https://github.com/linw-dev/pixel-helper/releases.atom)。
 
 两版可以同时安装，各自保存记录。已有完整版的用户请保留原应用和恢复记录。Pixel 助手是独立的非官方开源项目。
 
@@ -28,10 +28,12 @@
 
 1. 打开采集版，点「开始网络采集」，保留默认的「5 秒」和「5 分」，点「确认开始」。采集期间可离开应用。
 2. 遇到卡顿时点「标记此刻」。如果允许通知，展开采集通知就能标记，不用切换应用。
-3. 到时后点结束通知或「查看本次结果」，打开「我的标记」，点前后读数回放。[看模拟器实录](https://linw-dev.github.io/pixel-helper/media/marks-zh.mp4)。点「查看采样详情」可核对末次读数、最长间隔和采样空档。
-4. 再录一次，打开第二条记录，点「与历史记录对比」，选择第一条作为基准。差值按本次减基准计算，单位为百分点。涉及多种网络时，可切换到「按网络对照」查看各自的已知时长。
+3. 到时后点结束通知或「查看本次结果」，打开「我的标记 → 回看标记前后各 1 分钟」。[看 24 秒实录](https://linw-dev.github.io/pixel-helper/media/history-zh.mp4)。
+4. 点「[按原计划复测](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#repeat)」带回上次的间隔和时长上限。可以调整后再开始，补记每次默认关闭。录完打开第二条，点「与历史记录对比」，选第一条作基准。
 
-过几天再看，打开「历史记录」，按采集间隔和标记次数找到那一段。不开补记也能标记。每次只在本机记下相对时间，不额外采样，所有导出和反馈都不含标记。想先试试，点「体验采集回放 → 网络示例 → 示例标记」。
+**哪次录到了卡顿？** 完成两次网络采集后，打开「[历史记录 → 网络记录一览](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#overview)」，按标记次数、空档和已知时长找记录。对比验证率前先看采样间隔，点「查看采样详情」可核对末次读数和最长间隔。存满 8 条后，下次开始前会提示将移除哪一条。
+
+不开补记也能标记。每次只在本机记下相对时间，不额外采样，所有导出和反馈都不含标记。想先试试，点「体验采集回放 → 网络示例 → 示例标记」。
 
 采集只读取 Android 的系统状态，不发起联网探测，不保存 Wi-Fi 名称或 IP 地址。系统限制助手联网时也可能看不到默认网络。验证通过无法保证某个网站可用。
 
@@ -73,7 +75,7 @@
 
 在手机回放时间轴上，点蓝色圆点查看标记，点紫色短线查看补记。录了整晚，可点「回看最集中的 5 分钟」，直接跳到标记最多的时段。
 
-**在手机上**，打开「历史记录」中的一段采集，点「回放 → 按时间定位」。输入 `08:03:22` 或 `080322`。如果同类中断有多段，点结果页上的段数，可逐段跳到起点。点采集空档可查看缺测区间。
+**在手机上**，打开一条记录，点「回放 → 按时间定位」。填 `08:03:22` 或 `080322` 可查一个时刻。再填「结束时刻」，可单独统计这段时间，支持跨午夜。若整段都在两次定时读数之间，页面会[注明估算依据](docs/screens/recorder-range-zh-4.7.png)。采集空档仍按未知处理。点「查看全程」返回。
 
 打开[回放页 4.7.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)，点「在时间轴定位 08:01:15」。此时没有定时读数，紫色短线标出系统补记。点前后读数分别查看。也可以点「下载示例 JSON」，再用「打开 CSV 或 JSON」导入，试着查第 82 秒（`00:01:22`）。只填一个时刻时，长记录会自动放大到附近 5 分钟。
 
@@ -111,11 +113,11 @@
 
 ## 界面预览
 
-| 开启补记 | 回看标记 | 点选时间轴 | 按时间定位 |
+| 网络记录一览 | 回看标记 | 查看前后两分钟 | 按原计划复测 |
 | :---: | :---: | :---: | :---: |
-| ![开启补记网络变化后的采集选项](docs/screens/recorder-start-zh-4.6.png) | ![对照标记前后的定时读数和系统补记](docs/screens/recorder-marks-zh-4.6.png) | ![回放时间轴上的圆点表示标记，短线表示补记](docs/screens/recorder-changes-zh-4.6.png) | ![在网络示例里查找 08:03:22 前后的读数](docs/screens/recorder-time-zh-4.6.png) |
+| ![五条记录的采样间隔、标记和空档](docs/screens/recorder-overview-zh-4.7.png) | ![对照标记前后的定时读数和系统补记](docs/screens/recorder-marks-zh-4.7.png) | ![两分钟里有一次标记和三条系统补记](docs/screens/recorder-around-zh-4.7.png) | ![复用每 60 秒一次、上限 8 小时的采集计划](docs/screens/recorder-repeat-zh-4.7.png) |
 
-[看回放实录](https://linw-dev.github.io/pixel-helper/media/marks-zh.mp4)。截图来自 Android 16 模拟器上的采集版 4.6，最后一张使用内置网络示例。
+[看回放实录](https://linw-dev.github.io/pixel-helper/media/history-zh.mp4)。截图来自 Android 16 模拟器上的采集版 4.7。[查看覆盖升级保留 5 条记录的实测](docs/validation.md)。
 
 <details>
 <summary>展开查看早期版本的 8 小时采集与两次记录对比</summary>
@@ -147,7 +149,7 @@
 
 ## 安装与升级
 
-4.6.0 版本号为 40600。公开采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版继续使用原包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
+4.7.0 版本号为 40700。公开采集版使用独立包名 `io.github.linw_dev.pixelhelper.recorder` 和独立签名。完整版继续使用原包名 `cn.lin.wificalling.kotlin`。早期 Java 版的数据也独立保存。
 
 覆盖升级需要沿用对应版本的原签名，请在通话和采集结束后更新。自行构建的 APK 默认使用新签名，不能直接覆盖不同签名的旧安装。卸载或清除数据会丢失原值备份和操作记录。以下说明适用于完整版。
 
@@ -229,8 +231,8 @@ cd pixel-helper
 
 | 命令 | 产物 | 本地签名密钥 |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.6.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.6.0.apk` | 默认 `.signing/local-debug.p12` |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.7.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.7.0.apk` | 默认 `.signing/local-debug.p12` |
 
 两条命令首次签名时会生成本地密钥并验证签名。自建采集版的包名多了 `.local` 后缀，可与公开采集版、完整版同时安装，各自保存记录。完整版可用 `KEYSTORE_PATH` 或 `.signing/keystore-path` 指向兼容脚本的本地调试密钥。请保留密钥供后续升级使用，勿公开。详见[两版构建的区别](CONTRIBUTING.md#中文)。
 
@@ -242,7 +244,7 @@ cd pixel-helper
 
 ## 反馈与许可
 
-想改进项目，可以先看[参与开发](CONTRIBUTING.md)，按功能找到源文件和无需手机即可运行的定向检查。
+欢迎[提功能建议](https://github.com/linw-dev/pixel-helper/issues/new?template=feature.yml)，说说你想解决的问题。想动手改进项目，可以先看[参与开发](CONTRIBUTING.md)，按功能找到源文件和无需手机即可运行的定向检查。
 
 [报告问题](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml)时，请说明操作步骤、预期和实际结果。也欢迎[分享设备兼容性](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml)，只读观察就有帮助，无需为反馈而修改基带。可能涉及安全漏洞时，请[私下报告](SECURITY.md)。
 

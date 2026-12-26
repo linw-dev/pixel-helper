@@ -98,8 +98,7 @@ internal fun WatchLog.moment(ms: Long): WatchMoment {
         updates.firstOrNull { it.elapsed > ms && (after == null || it.elapsed < after.elapsed) })
 }
 
-/** Match the second shown on screen, including a reading partway through that second. */
-internal fun WatchLog.findTime(input: String, zone: ZoneId = ZoneId.systemDefault()): Long? {
+private fun WatchLog.clockSecond(input: String, zone: ZoneId): Long? {
     // displayTime uses the device locale, while LocalTime parses ASCII digits.
     val text = input.trim().map { if (it.isDigit()) '0' + it.digitToInt() else it }.joinToString("")
     val clock = runCatching {
@@ -108,12 +107,51 @@ internal fun WatchLog.findTime(input: String, zone: ZoneId = ZoneId.systemDefaul
     val start = Instant.ofEpochMilli(config.at)
     val dates = setOf(start.atZone(zone).toLocalDate(), start.plusMillis(duration).atZone(zone).toLocalDate())
     // The clock can repeat an hour. Never silently choose between two matches.
-    val from = dates.flatMap { date ->
+    return dates.flatMap { date ->
         val time = date.atTime(clock)
         zone.rules.getValidOffsets(time).map { time.toInstant(it).toEpochMilli() - config.at }
-    }.singleOrNull { it in -999L..duration } ?: return null
+    }.singleOrNull { it in -999L..duration }
+}
+
+/** Match the second shown on screen, including a reading partway through that second. */
+internal fun WatchLog.findTime(input: String, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    val from = clockSecond(input, zone) ?: return null
     val index = points.binarySearchBy(from) { it.elapsed }
     if (index >= 0) return from
     val next = points.getOrNull(-index - 1)
     return next?.elapsed?.takeIf { it < from + 1000 } ?: from.coerceAtLeast(0)
+}
+
+/** Keep exact clock boundaries even if a scheduled reading arrived later in that second. */
+internal fun WatchLog.findRange(start: String, end: String, zone: ZoneId = ZoneId.systemDefault()): IntRange? {
+    val from = clockSecond(start, zone)?.coerceAtLeast(0) ?: return null
+    val to = clockSecond(end, zone) ?: return null
+    return if (to > from) from.toInt()..to.toInt() else null
+}
+
+internal data class WatchWindow(val rate: WatchRate, val gap: Long, val wait: Long, val estimateFrom: Long?)
+
+internal fun WatchLog.windowStats(window: IntRange): WatchWindow {
+    val from = window.first.toLong()
+    val to = window.last.toLong()
+    val time = WatchDuration()
+    var gap = 0L
+    var estimateFrom: Long? = null
+    for (i in 1 until points.size) {
+        val before = points[i - 1]
+        val next = points[i].elapsed
+        if (next <= from) continue
+        if (before.elapsed >= to) break
+        val start = maxOf(from, before.elapsed)
+        val end = minOf(to, next)
+        // Test the original interval. Even a short overlap with a sampling gap stays unknown.
+        if (!config.continuous(next - before.elapsed)) gap += end - start
+        else {
+            val state = if (config.networkOnly) before.validated else before.wifi
+            time.add(state, start, end)
+            if (state != null && before.elapsed < from && next >= to) estimateFrom = before.elapsed
+        }
+    }
+    val wait = (points.first().elapsed - from).coerceIn(0, to - from)
+    return WatchWindow(time.rate(to - from), gap, wait, estimateFrom)
 }

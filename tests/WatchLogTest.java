@@ -162,6 +162,15 @@ public final class WatchLogTest {
             file.getJSONArray("updates").getJSONObject(0).getLong("observed_ms")!=15000)
             throw new AssertionError("Portable replay separates scheduled readings and callback times without a clock");
         for (int ms : new int[]{18000,60000,75000,249000}) log.readRecord(new JSONObject().put("marked_ms",ms));
+        NetworkOverview overview = new NetworkOverview(log);
+        if (overview.getRate().getKnown()!=60000 || overview.getRate().getPositive()!=60000 || overview.getPeriods()!=0 ||
+            overview.getGaps()!=1 || overview.getMarks()!=4 || !overview.getEarly() || overview.getUpdates()==null)
+            throw new AssertionError("History must separate 60 validated seconds from a gap, two updates and four marks");
+        WatchWindow insideWindow = WatchChangesKt.windowStats(log,new kotlin.ranges.IntRange(15000,50000));
+        WatchWindow edge = WatchChangesKt.windowStats(log,new kotlin.ranges.IntRange(55000,65000));
+        if (insideWindow.getEstimateFrom()!=0L || insideWindow.getRate().getPositive()!=35000 ||
+            edge.getGap()!=5000 || edge.getRate().getKnown()!=5000 || edge.getEstimateFrom()!=null)
+            throw new AssertionError("Distinguish an estimate between readings from a short overlap with a long gap");
         WatchMoment inside = WatchChangesKt.moment(log,log.getMarks().get(0));
         if (inside.getBefore().getElapsed()!=0 || inside.getAfter().getElapsed()!=60000 ||
             inside.getPreviousUpdate().getState()!=Connection.OFFLINE || inside.getNextUpdate().getState()!=Connection.VALID)
@@ -198,6 +207,10 @@ public final class WatchLogTest {
         if (WatchChangesKt.findTime(log,"00:00:02",zone)!=11250L || WatchChangesKt.findTime(log,"０００００５",zone)!=15015L ||
             WatchChangesKt.findTime(log,"23:59:49",zone)!=null || WatchChangesKt.findTime(log,"24:00:00",zone)!=null)
             throw new AssertionError("Match the displayed second across midnight and reject out-of-range times");
+        kotlin.ranges.IntRange range = WatchChangesKt.findRange(log,"235955","00:00:05",zone);
+        if (range.getFirst()!=4250 || range.getLast()!=14250 ||
+            WatchChangesKt.findRange(log,"00:00:02","23:59:55",zone)!=null)
+            throw new AssertionError("Keep exact range boundaries across midnight instead of snapping to nearby readings");
     }
 
     private static void validationMix() throws Exception {

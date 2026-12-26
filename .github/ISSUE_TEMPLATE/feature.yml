@@ -1,0 +1,23 @@
+name: Feature idea · 功能建议
+description: What would you like to do with Pixel Helper? 你希望用 Pixel 助手解决什么问题？
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This suggestion will be public. Use made-up examples. Leave out recordings, logs, identifiers and addresses. [Report security issues privately](https://github.com/linw-dev/pixel-helper/security/advisories/new).
+        建议会公开显示。可用虚构的例子，请勿附上采集文件、日志、个人标识或地址。安全漏洞请用上方私密报告。
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do? · 你想做什么？
+      description: Tell us where you got stuck in Recorder, the full app or the web viewer. 请说说你使用采集版、完整版或网页回放时遇到的困难。
+      placeholder: |
+        I record every evening. I want to keep one session as a baseline for the next month.
+        我每天晚上都采集，想把其中一条留到下个月作对比基准。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What would help? (optional) · 怎样改会更方便？（选填）
+      description: A short example or the steps you currently take can help. 可以举个例子，或说说你现在怎么做。

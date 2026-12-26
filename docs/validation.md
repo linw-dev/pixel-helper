@@ -1,3 +1,61 @@
+# Pixel 助手 4.7.0 · 找到一段旧记录，回看标记，按原计划复测
+
+[English results](#recorder-470) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#overview) · [看 24 秒操作实录](https://linw-dev.github.io/pixel-helper/media/history-zh.mp4)
+
+2026 年 12 月 26 日 UTC，在同一台 Android 16 AOSP ARM64 模拟器上，从正式签名的 4.6.0 直接覆盖安装 4.7.0（40700）。下表的时刻采用模拟器本地时间。
+
+## 五条旧记录都在
+
+[历史记录 → 网络记录一览](screens/recorder-overview-zh-4.7.png)列出了三个版本的五条记录。每条记录的已知时长均覆盖实录时长，空档为零。最早的记录提前停止，末次读数只有 4 分钟，一览页保留了原来的 5 分钟上限提示。
+
+| 开始时间 | 采集版本 | 间隔 | 实录 | 系统验证率 | 标记 | 补记 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 12-26 08:40:24 | 4.6 | 15 秒 | 30 分钟 | 100.0% | 4 | 未开启 |
+| 12-26 08:07:15 | 4.6 | 60 秒 | 5 分钟 | 100.0% | 2 | 3 |
+| 12-25 23:53:21 | 4.5 | 60 秒 | 8 小时 | 50.4% | 0 | 1 |
+| 12-25 23:42:50 | 4.5 | 60 秒 | 5 分钟 | 100.0% | 0 | 3 |
+| 12-25 23:34:48 | 4.4 | 60 秒 | 4 分钟 | 100.0% | 0 | 未开启 |
+
+## 回看第二个标记
+
+打开 08:07:15 那次采集，[第 2 个标记](screens/recorder-marks-zh-4.7.png)仍在开始后 138.306 秒。点「回看标记前后各 1 分钟」，[时间轴](screens/recorder-around-zh-4.7.png)定位到 08:08:33–08:10:33，显示一个蓝点和三条紫色短线。这两分钟的定时读数都已通过验证。补记单独显示，无法据此推算断网时长。
+
+在「按时间定位」中[输入 080928 和 080950](screens/recorder-time-zh-4.7.png)。这 22 秒内只有标记，没有定时读数。[结果页](screens/recorder-range-zh-4.7.png)注明 100.0% 源于 08:09:15 的前一次读数。短时间内网络是否一直可用，定时读数无法证明。
+
+## 复测与记录上限
+
+打开 4.5 的 8 小时记录，点[按原计划复测](screens/recorder-repeat-zh-4.7.png)，间隔和时长上限分别选中 60 秒和 8 小时。旧记录开启过补记，新计划的补记开关保持关闭。中英文界面均可取消，确认前没有启动采集。
+
+另用包名带 `.local` 的自测版检查容量。第 8 次开始前没有替换提示。准备第 9 次时，确认页列出最早一条记录的开始时间、类型和标记次数。取消后仍有 8 条记录。
+
+## 按 4.5 的计划复测 8 小时
+
+从同一条旧记录再次打开复测，手动开启补记后确认开始。模拟器的 Wi-Fi 已连接，移动数据关闭，允许通知。首次读数后返回桌面并熄屏，全程没有主动切换网络。到达 8 小时上限后，先确认服务已停止、屏幕仍关闭，再打开结果。
+
+**[定时读数 481 / 481，采样空档 0 次](screens/recorder-timing-zh-4.7.png)**。首末读数在第 0.003 和 28,800.013 秒，最长间隔为 60.202 秒。[新的一览页](screens/recorder-retest-zh-4.7.png)显示系统验证率 100.0%、未验证 0 段、补记 0 条。上一条 30 分钟的记录则显示「未开启补记」。
+
+点「与历史记录对比 → 网络记录一览」，从五条可选基准中选择 12-25 23:53:21 的记录。[对比页](screens/recorder-compare-zh-4.7.png)显示两次各有 8 小时已知时长，系统验证率从 50.4% 到 100.0%，相差 49.6 个百分点。[4.5 那次](#recorder-450)没有授予通知权限，中途手动关闭过 Wi-Fi，重新打开后直到亮屏才观察到重连。**两次条件不同，差值不能说明版本升级改善了网络。** 模拟器结果无法推断手机的深度休眠、耗电或实际断网时间。
+
+## Recorder 4.7.0
+
+[Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#overview) · [Watch the 24-second walkthrough](https://linw-dev.github.io/pixel-helper/media/history-en.mp4)
+
+**Upgrade.** On December 26, 2026 UTC, we installed release-signed Recorder 4.7.0 (40700) over 4.6.0 on the same Android 16 AOSP ARM64 emulator. [Network overview](screens/recorder-overview-en-4.7.png) retained the five recordings listed above. Both 4.6 sessions showed 100.0% validation. The 30-minute session had four marks with the change log off. The five-minute session had two marks and three updates. The 4.5 sessions showed one update over eight hours and three over five minutes. The four-minute 4.4 session still showed that the last reading fell short of its five-minute limit. All five had zero gaps.
+
+**Replay.** In the 08:07:15 recording, [the second mark](screens/recorder-marks-en-4.7.png) was still at +00:02:18.306. Choosing **Replay up to 1 min on each side** [showed 08:08:33–08:10:33](screens/recorder-around-en-4.7.png) with one mark and three Android updates. Both scheduled readings showed validated Wi-Fi. The updates cannot establish the duration of an outage.
+
+**Between readings.** We [entered 080928 and 080950](screens/recorder-time-en-4.7.png) in Find time. Those 22 seconds contained one mark and no scheduled readings. The [range view](screens/recorder-range-en-4.7.png) identified 08:09:15 as the reading behind the 100.0% estimate. It cannot establish continuous connectivity.
+
+**Repeat a plan.** In the eight-hour 4.5 session, [Repeat this plan](screens/recorder-repeat-en-4.7.png) selected a 60-second interval and an eight-hour limit. The original had the change log on. The new plan left it off. We could cancel in English and Chinese without starting a recording.
+
+**Separate capacity check.** In a `.local` build, the eighth plan showed no replacement warning. The ninth identified the oldest record by start time, type and mark count. Cancelling left all eight sessions intact.
+
+**Eight-hour repeat.** We opened the 4.5 plan again, enabled the change log manually and started recording. Notifications were allowed, Wi-Fi was connected and mobile data was off. We returned to the home screen after the first reading, turned off the display and left network settings untouched. After eight hours, the service had stopped and the display was still off.
+
+[Sampling details](screens/recorder-timing-en-4.7.png) showed **481 of 481 readings and zero gaps**. The first and last readings arrived at 0.003 and 28,800.013 seconds. The longest interval was 60.202 seconds. [Network overview](screens/recorder-retest-en-4.7.png) showed 100.0% Android validation, zero unvalidated periods and zero updates. The previous 30-minute session showed that the change log was off.
+
+In **Compare sessions → Network overview**, we picked the 12-25 23:53:21 recording from five eligible baselines. The [comparison](screens/recorder-compare-en-4.7.png) showed eight hours of known time for each recording and a 49.6 percentage point difference in validation, from 50.4% to 100.0%. [The 4.5 run](#recorder-450) had notifications off. We toggled Wi-Fi in that run and only observed reconnection after the screen woke. **The different conditions prevent attributing the difference to the upgrade.** These emulator results cannot establish deep sleep, battery use or actual outage times on a phone.
+
 # Pixel 助手 4.6.0 · 对照卡顿标记和系统补记
 
 [English results](#recorder-460) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#marks) · [看 21 秒操作实录](https://linw-dev.github.io/pixel-helper/media/marks-zh.mp4)

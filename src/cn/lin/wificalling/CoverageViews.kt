@@ -43,9 +43,13 @@ internal class RegistrationStrip(private val ui: MainActivity, private val log: 
         }
     }
     private fun statusColor(flag: Boolean?) = when (flag) { true -> ui.GREEN; false -> ui.WARN; null -> null }
+    val visibleRoutes = linkedSetOf<String>()
     private val upper = segments {
         if (!log.config.networkOnly) statusColor(it.registered)
-        else if (it.hasRoute == null) null else ui.routeColor(it.route)
+        else if (it.hasRoute == null) null else {
+            visibleRoutes.add(it.route)
+            ui.routeColor(it.route)
+        }
     }
     private val lower = segments { statusColor(if (log.config.networkOnly) it.validated else it.wifi) }
     var cursorMs = 0

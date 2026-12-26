@@ -101,6 +101,17 @@ internal data class WatchRate(val positive: Long, val known: Long, val duration:
         (before.positive + before.missing) * duration >= positive * before.duration
 }
 
+/** Keep only the numbers needed in History, never eight full timelines. */
+internal class NetworkOverview(log: WatchLog) {
+    val config = log.config
+    val rate = log.validated.rate(log.duration)
+    val periods = log.validated.interruptions.size
+    val gaps = log.gapCount
+    val early = log.endsEarly
+    val marks = log.marks.size
+    val updates = if (config.changes) log.words.updateSummary(log) else null
+}
+
 /** The default network visible to the app is independent of the IMS registration path. */
 internal class WatchNetwork {
     val ims = WatchDuration()
