@@ -128,6 +128,12 @@ internal fun MainActivity.renderSims(parent: LinearLayout, refresh: Boolean = fa
         if (i > 0) separator(card)
         card.addView(simStatusRow(sub))
     }
+    if (subscriptions.length() == 2) {
+        val comparison = SimCallComparison(subscriptions.getJSONObject(0), subscriptions.getJSONObject(1))
+        val readAt = configReadTime
+        separator(card)
+        clickableRow(card, "双卡通话差异", comparison.summary) { showCallingComparison(comparison, readAt) }
+    }
     parent.addView(card)
 }
 

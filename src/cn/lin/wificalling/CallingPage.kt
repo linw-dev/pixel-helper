@@ -95,24 +95,106 @@ internal fun MainActivity.renderConfig() {
     page.addView(system)
 }
 
+private class CallingDetails(wfc: JSONObject, config: JSONObject) {
+    class Field(val title: String, val reading: String?, missing: String = "未读取") {
+        val display = reading ?: missing
+    }
+
+    private fun flag(title: String, source: JSONObject, key: String, yes: String = "已开启", no: String = "已关闭") =
+        Field(title, source.flag(key)?.let { if (it) yes else no })
+
+    val status = listOf(
+        flag("WLAN 通话", wfc, "enabled"),
+        flag("手机侧支持", config, RootBridge.WFC_AVAILABLE),
+        flag("IMS 注册", wfc, "imsRegistered", "已注册", "未注册"),
+        Field("IMS 注册路径", wfc.activeImsPath, wfc.imsPathLabel),
+        flag("跨卡语音", wfc, "crossVoice", "可用", "不可用"),
+        flag("WLAN 语音", wfc, "iwlanVoiceAvailable", "可用", "不可用"),
+        flag("漫游通话实际开关", wfc, "roamingEnabled")
+    )
+    val preferences = listOf(
+        Field("普通偏好", wfc.mode("mode")?.let(modeNames::get)),
+        Field("漫游偏好", wfc.mode("roamingMode")?.let(modeNames::get))
+    )
+}
+
 private fun MainActivity.connectionDetails(wfc: JSONObject, config: JSONObject) {
     val detail = column()
     paragraph(detail, "${simName()}  ·  $configReadTime")
-    fun flag(title: String, source: JSONObject, key: String, yes: String = "已开启", no: String = "已关闭") {
-        value(detail, title, source.flag(key).label(yes, no))
-    }
-    flag("WLAN 通话", wfc, "enabled")
-    flag("手机侧支持", config, RootBridge.WFC_AVAILABLE)
-    flag("IMS 注册", wfc, "imsRegistered", "已注册", "未注册")
-    value(detail, "IMS 注册路径", wfc.imsPathLabel)
-    flag("跨卡语音", wfc, "crossVoice", "可用", "不可用")
-    flag("WLAN 语音", wfc, "iwlanVoiceAvailable", "可用", "不可用")
-    flag("漫游通话实际开关", wfc, "roamingEnabled")
+    val fields = CallingDetails(wfc, config)
+    for (item in fields.status) value(detail, item.title, item.display)
     separator(detail)
-    value(detail, "普通偏好", wfc.mode("mode")?.let(modeNames::get) ?: "未读取")
-    value(detail, "漫游偏好", wfc.mode("roamingMode")?.let(modeNames::get) ?: "未读取")
+    for (item in fields.preferences) value(detail, item.title, item.display)
     paragraph(detail, "这里显示上次读回的值，不含草稿。IMS 可以通过蜂窝网络注册。WLAN 语音可用表示系统报告具备该能力，通话结果还取决于运营商和对端。")
     showPanel("连接详情", detail)
+}
+
+/** Compare one snapshot. An inactive or unknown IMS path is never a second registration difference. */
+internal class SimCallComparison(first: JSONObject, second: JSONObject) {
+    class Row(val title: String, val left: String, val right: String)
+    val leftSlot = first.getInt("slot") + 1
+    val rightSlot = second.getInt("slot") + 1
+    val different = mutableListOf<Row>()
+    val unconfirmed = mutableListOf<Row>()
+    val matching = mutableListOf<Row>()
+
+    init {
+        fun fields(sub: JSONObject): List<CallingDetails.Field> {
+            val details = CallingDetails(sub.optJSONObject("wfc") ?: JSONObject(), sub.optJSONObject("config") ?: JSONObject())
+            return details.status + details.preferences
+        }
+        for ((a, b) in fields(first).zip(fields(second))) {
+            val group = when {
+                a.reading == null || b.reading == null -> unconfirmed
+                a.reading == b.reading -> matching
+                else -> different
+            }
+            group.add(Row(a.title, a.display, b.display))
+        }
+    }
+
+    val summary = when {
+        different.isNotEmpty() -> "${different.size} 项不同"
+        matching.isEmpty() -> "暂无可比项"
+        unconfirmed.isNotEmpty() -> "可比项一致"
+        else -> "全部一致"
+    }
+}
+
+internal fun MainActivity.showCallingComparison(comparison: SimCallComparison, readAt: String) {
+    val body = column()
+    val left = "SIM ${comparison.leftSlot}"
+    val right = "SIM ${comparison.rightSlot}"
+    paragraph(body, "读取于 $readAt · 仅对照已读取的状态，不含草稿。")
+    fun group(title: String, items: List<SimCallComparison.Row>) {
+        if (items.isEmpty()) return
+        separator(body)
+        val header = row()
+        header.addView(bold("$title ${items.size} 项", 15).apply { isAccessibilityHeading = true }, flex(1.35f))
+        if (!stackLabels) {
+            header.addView(bold(left, 14), flex(start = 8))
+            header.addView(bold(right, 14), flex(start = 8))
+        }
+        body.addView(header, fill(4, 4))
+        for (item in items) {
+            if (stackLabels) {
+                value(body, item.title, "$left  ${item.left}\n$right  ${item.right}")
+            } else {
+                val line = row()
+                line.addView(text(item.title, 14, MUTED), flex(1.35f))
+                line.addView(text(item.left, 14, INK), flex(start = 8))
+                line.addView(text(item.right, 14, INK), flex(start = 8))
+                line.contentDescription = "${item.title}，$left ${item.left}，$right ${item.right}"
+                body.addView(line, fill(7, 7))
+            }
+        }
+    }
+    group("不同", comparison.different)
+    group("未对比", comparison.unconfirmed)
+    group("相同", comparison.matching)
+    separator(body)
+    paragraph(body, "只有两张卡都已注册且路径明确时才对比 IMS 路径。两张卡的运营商和套餐可能不同，设置有差异不一定有问题。")
+    showPanel("双卡通话差异", body)
 }
 
 private fun MainActivity.addCallSwitch(parent: LinearLayout, sub: JSONObject, label: String,

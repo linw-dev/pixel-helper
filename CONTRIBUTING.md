@@ -18,7 +18,8 @@ The Android sources are in [src/cn/lin/wificalling](src/cn/lin/wificalling). Aft
 | --- | --- | --- |
 | Default networks and session replay | `NetworkObserver.kt`, `WatchService.kt`, `WatchChanges.kt`, `WatchLog.kt`, `WatchPage.kt`, `WatchExample.kt` | `./test.sh WatchLog` |
 | Short LTE and NR signal exports | `SignalComparison.kt`, `SignalResults.kt` | `./test.sh SignalComparison` for Android changes. For the viewer, [select LTE 1300](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#channels). |
-| IMS registration and SIM comparisons | `WatchBridge.kt`, `WfcDiagnosis.kt`, `ConnectionPoint.kt` | `./test.sh WfcDiagnosis ConnectionPoint` |
+| IMS registration and diagnostics | `WatchBridge.kt`, `WfcDiagnosis.kt`, `ConnectionPoint.kt` | `./test.sh WfcDiagnosis ConnectionPoint` |
+| Read-only comparison of two SIMs | `Dashboard.kt`, `CallingPage.kt` | `./test.sh SimCallComparison` |
 | Redaction and diagnostic summaries | `CallLogParser.kt`, `DiagnosticSession.kt` | `./test.sh CallLogParser WfcDiagnosis` |
 | Offline viewer | [docs/replay.html](docs/replay.html) | Open the affected example locally and inspect the relevant change. |
 
