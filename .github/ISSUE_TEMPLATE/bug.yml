@@ -10,8 +10,8 @@ body:
         This issue is public. Do not attach raw logs, phone numbers, SIM identifiers, network addresses, locations, credentials or backups.
         反馈内容公开可见。请勿上传原始日志、电话号码、SIM 标识、网络地址、位置、密钥或备份。复现问题无需重复高风险操作。
 
-        For session issues, review Sampling details before pasting it. Mention whether you enabled the network change log. Keep full TXT reports and CSVs private.
-        采集问题可核对后粘贴「查看采样详情」的内容，并注明是否开启补记。完整 TXT 和 CSV 可能透露隐私，请勿上传。
+        For session issues, review Sampling details before pasting it. Mention whether you enabled the network change log. Keep full TXT reports, CSVs and replay JSON files private.
+        采集问题可核对后粘贴「查看采样详情」的内容，并注明是否开启补记。完整 TXT、CSV 和回放 JSON 可能透露隐私，请勿上传。
 
         For web replay, try a built-in example. If the problem affects only your file, describe the recording type and sample interval. Keep the file private.
         网页回放问题可先用内置示例复现。如果仅自己的文件受影响，请说明采集类型和采样间隔，勿上传文件。
@@ -22,7 +22,7 @@ body:
       description: |
         Include the edition, version, model and Android version. In Recorder, open About and feedback. For replay, include the footer version, browser and how you opened it (website, installed viewer or HTML). For builds, list the target, OS, JDK and SDK.
         采集版点「关于与反馈」，完整版点「设置 → 设备与权限 → 问题反馈」。网页回放请填写页脚版本、浏览器和打开方式（网页、已安装的回放页或 HTML）。构建问题请填写构建目标、系统、JDK 和 SDK 版本。
-      placeholder: Viewer 4.5.1 · Chrome · Installed viewer
+      placeholder: Viewer 4.6.0 · Chrome · Installed viewer
     validations:
       required: true
   - type: textarea

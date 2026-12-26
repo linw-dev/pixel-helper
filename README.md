@@ -64,7 +64,7 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 
 ### Find a problem by time
 
-Open [Viewer 4.5.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. No scheduled reading exists at that moment. Choose either adjacent reading to inspect it. Long sessions open in a five-minute window.
+Open [Viewer 4.6.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Long sessions open in a five-minute window.
 
 For your own CSV, choose **Go to time** next to the timeline. Use the start time from History on your phone. For example, if recording started at 23:59:50, looking up 00:00:02 finds the twelfth second. The filename contains the export time. If the device clock changed during recording, use elapsed time. Opening another file clears the clock setting.
 
@@ -75,8 +75,8 @@ For repeated problems, expand **Interruptions and sampling gaps**. The longest p
 [Open the interactive example](https://linw-dev.github.io/pixel-helper/replay.html) at **08:05:00**. Wi-Fi is the default network, yet IMS is still registered over LTE. Choose **Next** to see Wi-Fi voice become available 15 seconds later. In this simulated walk, availability is **63.9%** across the session and **95.8%** while Wi-Fi is the default network. A one-minute sampling gap is excluded from both rates.
 
 - **On Android**, open **Try a replay → Voice demo** in Recorder. Simulated examples leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier. Live IMS recording requires the full app and direct root.
-- **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
-- **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
+- **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open CSV or JSON** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
+- **Compare two sessions** by opening the first CSV, then choosing **Compare another recording**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
 - **Cross-SIM voice.** If an IMS CSV reports this field, the viewer shows the selected reading and availability over known time, even if the state never changed. A blank field stays unknown.
 - **Offline**, open the [hosted viewer](https://linw-dev.github.io/pixel-helper/replay.html#network) online once. When the footer says **Ready offline**, you can reopen it without a connection. Choose **Install viewer** if your browser offers it, or **Download offline viewer** to keep a single HTML file. Both include all six examples. Neither stores imported CSVs. The browser viewer cannot record your phone’s network.
 
@@ -92,7 +92,7 @@ Expand **Android validation by default network**. The blue bar estimates the sec
 
 [Try the LTE and 5G example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#channels). Across all LTE observations, mean RSRP fell by 0.5 dB. Select **LTE · 1300**, the only channel in both runs. Its reading rose from −99 to −95 dBm, a change of **+4 dB**. These are simulated measurements. The same channel can serve different cells.
 
-In the full app, open **主服务对比 → 预览 CSV** and save the file. Choose **Open local CSV** in the viewer. Signal exports include the selected readings and any matching baseline in one file. Each reported value counts once. Missing values stay blank. The standalone Recorder does not collect cell measurements.
+In the full app, open **主服务对比 → 预览 CSV** and save the file. Choose **Open CSV or JSON** in the viewer. Signal exports include the selected readings and any matching baseline in one file. Each reported value counts once. Missing values stay blank. The standalone Recorder does not collect cell measurements.
 
 ## Screenshots
 

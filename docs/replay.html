@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#073f43">
-<meta name="description" content="Replay Wi-Fi Calling and Android network changes locally. Compare Pixel Helper CSVs without uploading them. 离线回放网络切换、IMS 注册和语音能力，对比 LTE 和 5G 信号。">
+<meta name="description" content="Replay Android network changes and Wi-Fi Calling from local Pixel Helper CSV or JSON files. 离线回放网络切换、系统补记、IMS 注册和语音能力，对比 LTE 和 5G 信号。">
 <link rel="alternate" hreflang="en" href="https://linw-dev.github.io/pixel-helper/replay.html?lang=en">
 <link rel="alternate" hreflang="zh-Hans" href="https://linw-dev.github.io/pixel-helper/replay.html?lang=zh">
 <link rel="alternate" hreflang="x-default" href="https://linw-dev.github.io/pixel-helper/replay.html">
@@ -95,13 +95,16 @@ fieldset legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px 
 .modes input:checked + span { background:var(--teal); color:var(--surface) }
 .modes input:focus-visible + span { outline:3px solid var(--nr) }
 fieldset output { display:block; margin-top:10px; color:var(--ink) }
-#walk-changes { margin-top:12px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
+#walk-changes { margin-bottom:17px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
 #walk-changes h2 { font-size:16px }
-#walk-changes dl { display:grid; grid-template-columns:auto 1fr; gap:7px 12px; margin:12px 0; font-size:14px }
-#walk-changes dt { color:var(--muted) }
-#walk-changes time { margin-right:10px }
-#walk-changes b { color:var(--teal) }
-#walk-changes a,#walk-changes button { display:inline-block; margin:10px 14px 0 0; font-size:14px; font-weight:650 }
+#update-rows { margin:10px 0 }
+.reading { display:grid; grid-template-columns:110px 100px 1fr 14px; gap:0 8px; min-height:42px; padding:6px 8px;
+  border-top:1px solid var(--line); width:100%; text-align:left; font-size:14px; align-items:center }
+.reading small { font-size:13px; color:var(--muted) }
+.reading b,button.reading::after { color:var(--teal) }
+button.reading::after { content:"›"; font-size:20px }
+button.reading:hover { background:var(--mint) }
+#walk-changes a,#between-jump { display:inline-block; margin:10px 14px 0 0; font-size:14px; font-weight:650 }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -120,8 +123,10 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #adjacent { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
 #adjacent button { flex:1 1 196px; padding:11px 13px; background:var(--mint); color:var(--teal); border-radius:12px; text-align:left; font-size:14px }
 #adjacent strong { display:block; margin-bottom:3px }
-#status { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 19px }
-#status div:only-child { grid-column:1 / -1 }
+#status { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 19px }
+#status div { flex:1 0 30%; min-width:0 }
+#status .nearby-update { flex-basis:100%; display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px }
+#status .nearby-update dt { color:var(--nr) }
 #status dt { color:var(--muted); font-size:13px }
 #status dd { font-weight:650; margin-top:2px; overflow-wrap:anywhere }
 #cross { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:-8px 0 18px; padding-top:9px; border-top:1px solid var(--line); font-size:14px }
@@ -135,6 +140,7 @@ figure { --rail:48px }
 #high { margin-top:9px }
 #low { position:absolute; bottom:-8px; right:0; margin-bottom:0 }
 .track { height:20px; margin-bottom:6px; border-radius:4px; background:var(--gap) }
+#update-track { height:20px; background:linear-gradient(transparent 9px,var(--line) 9px 11px,transparent 11px) }
 #signal { height:110px; margin-top:13px }
 #cursor { position:absolute; inset:0 auto 0 0; border-left:2px solid var(--ruler); transform:translateX(-1px); pointer-events:none }
 #cursor::before { position:absolute; content:""; width:8px; height:8px; background:var(--ruler); left:-5px; top:-4px; border-radius:50% }
@@ -223,6 +229,10 @@ dialog .actions { margin-bottom:18px }
   #status { font-size:13px }
   #status dt { font-size:12px }
   #source { font-size:12px }
+  .reading { grid-template-columns:98px 1fr 12px; padding:7px 0; font-size:13px }
+  .reading time,button.reading::after { grid-row:1 / 3 }
+  .reading span { grid-column:2 }
+  button.reading::after { grid-column:3 }
   .axis { font-size:11px }
   .axis span:nth-child(2),.axis span:nth-child(4) { display:none }
 }
@@ -252,9 +262,9 @@ dialog .actions { margin-bottom:18px }
     <div class="files">
       <button class="open" id="open">
         <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16h14V6H9L7 4H3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/></svg>
-        <span data-en="Open local CSV">打开本机 CSV</span>
+        <span data-en="Open CSV or JSON">打开 CSV 或 JSON</span>
       </button>
-      <input type="file" id="file" accept=".csv,text/csv" hidden>
+      <input type="file" id="file" accept=".csv,text/csv,.json,application/json" hidden>
       <button class="link" id="install" data-en="Install viewer" hidden>安装回放页</button>
       <a id="download" href="replay.html" download="pixel-helper-replay.html" data-en="Download offline viewer">下载离线回放页</a>
     </div>
@@ -268,23 +278,19 @@ dialog .actions { margin-bottom:18px }
       <label><input type="radio" name="walk" value="minute"><span data-en="Every 60 s">每 60 秒</span></label>
     </div>
     <output id="walk-result"></output>
-    <section id="walk-changes" hidden>
-      <h2 data-en="Between two readings · Simulated changes">两次定时读数之间 · 模拟补记</h2>
-      <dl>
-        <dt><time>08:01:00</time><span data-en="Scheduled">定时</span></dt>
-        <dd data-en="Mobile · Validated">移动网络 · 已验证</dd>
-        <dt><time>08:01:15</time><b data-en="Notification">补记</b></dt>
-        <dd data-en="No default visible">未见默认网络</dd>
-        <dt><time>08:01:50</time><b data-en="Notification">补记</b></dt>
-        <dd data-en="Wi-Fi · Validated">Wi-Fi · 已验证</dd>
-        <dt><time>08:02:00</time><span data-en="Scheduled">定时</span></dt>
-        <dd data-en="Wi-Fi · Validated">Wi-Fi · 已验证</dd>
-      </dl>
-      <p class="note" data-en="Notification times show when the app received each update. Delays can occur, so these times cannot establish how long an outage lasted. On Android, “Log changes between readings” is off by default. Entries appear only in the app and full TXT report. Scheduled statistics and CSV files stay unchanged.">补记标注收到系统通知的时刻。通知可能延迟，无法据此确定实际断网时长。安卓端的「补记网络变化」默认关闭。补记只在应用和完整 TXT 报告中显示，不计入定时统计，也不写入 CSV。</p>
-      <button class="link" id="between-jump" data-en="Find 08:01:15 on the timeline ↓">在时间轴定位 08:01:15 ↓</button>
-      <a id="enable-changes" target="_blank" rel="noopener noreferrer" data-en="Find the change log switch on Android ↗">在安卓上找到补记开关 ↗</a>
-    </section>
   </fieldset>
+  <section id="walk-changes" hidden>
+    <div class="panel-head">
+      <h2 id="update-title"></h2>
+      <select id="update-window" hidden></select>
+    </div>
+    <div id="update-rows"></div>
+    <p id="update-gap"></p>
+    <p class="note" data-en="Updates show when Android notified the app and can arrive late. They do not establish outage duration or change scheduled statistics.">补记标注应用收到系统通知的时刻。通知可能延迟，无法据此确定实际断网时长，不影响定时统计。</p>
+    <button class="link" id="between-jump" data-en="Find 08:01:15 on the timeline ↓">在时间轴定位 08:01:15 ↓</button>
+    <a id="example-json" download="pixel-helper-network-example.json" data-en="Download sample JSON">下载示例 JSON</a>
+    <a id="enable-changes" target="_blank" rel="noopener noreferrer" data-en="Find the change log switch on Android ↗">在安卓上找到补记开关 ↗</a>
+  </section>
   <fieldset id="experiment" hidden>
     <legend data-en="Simulate one minute from 08:04:30 to 08:05:30">模拟 08:04:30 至 08:05:30 这一分钟</legend>
     <div class="modes">
@@ -308,7 +314,7 @@ dialog .actions { margin-bottom:18px }
   <div id="comparison" hidden>
     <p class="note" id="compare-note"></p>
     <button id="compare"></button>
-    <input type="file" id="compare-file" accept=".csv,text/csv" hidden>
+    <input type="file" id="compare-file" accept=".csv,text/csv,.json,application/json" hidden>
   </div>
   <details id="by-network" hidden></details>
   <div class="panels">
@@ -329,9 +335,10 @@ dialog .actions { margin-bottom:18px }
       </div>
       <figure>
         <div id="plot" aria-hidden="true">
-          <div class="labels"><span id="upper"></span><span id="lower"></span><span id="high"></span><span id="low"></span></div>
+          <div class="labels"><span id="upper"></span><span id="lower"></span><span id="update-label" data-en="Update" hidden>补记</span><span id="high"></span><span id="low"></span></div>
           <svg class="track" id="ims" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
           <svg class="track" id="voice" viewBox="0 0 1000 1" preserveAspectRatio="none"></svg>
+          <svg id="update-track" viewBox="0 0 1000 20" preserveAspectRatio="none"></svg>
           <svg id="signal" viewBox="0 0 1000 110" preserveAspectRatio="none"></svg>
           <div id="cursor"></div>
         </div>
@@ -346,6 +353,7 @@ dialog .actions { margin-bottom:18px }
             <span style="--color:var(--gap)" data-en="Unknown">未知</span>
             <button class="link" id="zoom"></button>
           </div>
+          <p class="note" id="update-hint" hidden data-en="Tap a purple tick for an Android update. The two bars show scheduled readings only.">点紫色短线查看系统补记。上面两条色带只显示定时读数。</p>
           <p class="note" data-en="Drag to inspect a reading. Rates use known time only. Missing values and gaps longer than 2.5 sample intervals are excluded.">拖动查看每次读数。各项按已知时长计算，未知读数及超过 2.5 倍间隔的空档不计。</p>
         </figcaption>
       </figure>
@@ -381,10 +389,10 @@ dialog .actions { margin-bottom:18px }
     </section>
   </div>
   <footer>
-    <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的 CSV。</p></div>
+    <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.5.1 · Report on GitHub ↗">回放页 4.5.1 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.0 · Report on GitHub ↗">回放页 4.6.0 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
@@ -538,6 +546,7 @@ const networkSample = $("network-sample").textContent.trim();
 const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 let summary, baseline;
+let updates = [], updatePages = [], updatePage = 0;
 const fiveMinutes = 300000;
 const dayMs = 86400000;
 let startClock = 0, sought = null;
@@ -552,7 +561,8 @@ const routeColor = route => "var(--"+(colors.get(route) || "muted")+")";
 const validationNames = new Map([
   ["VALID",["系统已验证","Validated"]],["WAITING",["尚未验证","Unvalidated"]],
   ["PORTAL",["需要登录","Sign-in needed"]],["LOCAL",["仅本地","Local only"]],
-  ["OFFLINE",["未见默认网络","No default visible"]],["PENDING",["未知","Unknown"]]
+  ["OFFLINE",["未见默认网络","No default visible"]],["PENDING",["未知","Unknown"]],
+  ["BLOCKED",["访问受限","Restricted"]]
 ]);
 const validationName = state => say(...validationNames.get(state));
 const unknown = () => say("未知","Unknown");
@@ -700,7 +710,33 @@ $("study").onclose = () => {
   if (location.hash === "#channels") history.replaceState(null,"","#network");
 };
 
-// Both formats are unquoted. LTE and NR rows at the same time share one call state.
+function networkPoint(ms,route,validation) {
+  if (!Number.isSafeInteger(ms) || ms < 0 || !validationNames.has(validation) ||
+      !(knownRoutes.has(route) || route === "未知")) throw Error();
+  const pending = validation === "PENDING";
+  return {ms,route,validation,connected:pending ? null : validation !== "OFFLINE",
+    validated:pending ? null : validation === "VALID"};
+}
+
+// Only scheduled readings enter the timeline and rate calculations.
+function readReplay(text) {
+  const file = JSON.parse(text);
+  const {readings,updates,interval_s} = file;
+  if (file.format !== "pixel-helper-network-v1" || ![5,15,30,60].includes(interval_s) ||
+      !Array.isArray(readings) || !readings.length || !Array.isArray(updates) || !updates.length || updates.length > 1000)
+    throw Error();
+  const points = readings.map(({ms,network,validation},i) => {
+    if (i && ms <= readings[i-1].ms) throw Error();
+    return networkPoint(ms,network,validation);
+  });
+  const changes = updates.map(({observed_ms:ms,network,validation},i) => {
+    if (ms < points[0].ms || i && ms < updates[i-1].observed_ms) throw Error();
+    return networkPoint(ms,network,validation);
+  });
+  return {points,changes,seconds:interval_s};
+}
+
+// Both CSV formats are unquoted. LTE and NR rows at the same time share one call state.
 function readSession(text) {
   const lines = text.trim().split(/\r?\n/);
   const header = lines.shift();
@@ -715,11 +751,8 @@ function readSession(text) {
     if (!row[0] || !Number.isSafeInteger(ms) || ms < 0 || ms < last?.ms) throw Error();
     if (network) {
       const [,route,validation] = row;
-      if (row.length !== 3 || ms === last?.ms || !validationNames.has(validation) ||
-          !(knownRoutes.has(route) || route === "未知")) throw Error();
-      const pending = validation === "PENDING";
-      points.push({ms,route,validation,connected:pending ? null : validation !== "OFFLINE",
-        validated:pending ? null : validation === "VALID"});
+      if (row.length !== 3 || ms === last?.ms) throw Error();
+      points.push(networkPoint(ms,route,validation));
       continue;
     }
     const [,ims,wifi,cross,path,route,,rat,band,channel,cell,power] = row;
@@ -1209,7 +1242,7 @@ function summarize() {
   }
   $("comparison").hidden = demo && !baseline;
   $("compare").hidden = demo;
-  $("compare").textContent = baseline ? say("结束对比","End comparison") : say("对比另一份 CSV","Compare another CSV");
+  $("compare").textContent = baseline ? say("结束对比","End comparison") : say("对比另一份记录","Compare another recording");
   const describe = data => data.count+say(" 次"," samples")+" · "+data.interval+" s";
   $("compare-note").textContent = baseline
     ? say("基准 ","Baseline ")+describe(baseline)+say(" → 本次 "," → Current ")+describe(summary)+
@@ -1229,7 +1262,7 @@ function line(svg, d, color, width) {
   path.setAttribute("stroke",color);
   path.setAttribute("stroke-width",width);
   path.setAttribute("fill","none");
-  if (svg.id === "signal") {
+  if (svg.id === "signal" || svg.id === "update-track") {
     path.setAttribute("vector-effect","non-scaling-stroke");
     path.setAttribute("stroke-linecap","round");
   }
@@ -1265,6 +1298,12 @@ function draw(center = cursor) {
     }
     for (const [color,path] of paths) line(plot,path,color,1);
   }
+  const track = $("update-track");
+  track.replaceChildren();
+  const visible = updates.filter(u => u.ms >= from && u.ms <= to);
+  track.style.display = visible.length ? "block" : "none";
+  $("update-label").hidden = $("update-hint").hidden = !visible.length;
+  if (visible.length) line(track,visible.map(u => "M"+x(u.ms)+" 4V16").join(""),"var(--nr)",3);
   const graph = $("signal");
   graph.replaceChildren();
   let low = Infinity, high = -Infinity;
@@ -1309,6 +1348,63 @@ function atOrBefore(items, field, ms) {
   return lo-1;
 }
 
+function preciseTime(ms) {
+  return clock(ms)+(ms%1000 ? "."+String(ms%1000).padStart(3,"0") : "");
+}
+
+function networkCaption(point) {
+  const state = validationName(point.validation);
+  return ["OFFLINE","PENDING","BLOCKED"].includes(point.validation) ? state : routeName(point.route)+" · "+state;
+}
+
+function showUpdates() {
+  const menu = $("update-window");
+  menu.replaceChildren();
+  updatePages = [];
+  $("update-rows").replaceChildren();
+  $("walk-changes").hidden = !updates.length;
+  if (!updates.length) return;
+  $("update-title").textContent = demo ? say("两次定时读数之间 · 模拟补记","Between two readings · Simulated changes")
+    : say("网络变化补记 · ","Network change log · ")+updates.length+
+      (updates.length === 1000 ? say("（已达上限）"," (limit reached)") : "");
+  $("between-jump").hidden = $("example-json").hidden = $("enable-changes").hidden = !demo;
+  for (const update of updates) {
+    const index = atOrBefore(readings,"ms",update.ms);
+    const last = updatePages.at(-1);
+    if (!last || last.index !== index || last.entries.length === 6) updatePages.push({index,entries:[]});
+    update.page = updatePages.length-1;
+    updatePages.at(-1).entries.push(update);
+  }
+  menu.hidden = updatePages.length === 1;
+  menu.setAttribute("aria-label",say("选择补记时段","Choose updates by time"));
+  updatePages.forEach(({entries},i) => menu.add(new Option((i+1)+" / "+updatePages.length+" · "+preciseTime(entries[0].ms))));
+  displayUpdates(updatePage);
+}
+
+function displayUpdates(i) {
+  updatePage = $("update-window").selectedIndex = i;
+  const rows = $("update-rows");
+  rows.replaceChildren();
+  const {index,entries} = updatePages[i];
+  const before = readings[index], after = readings[index+1];
+  function row(point,update) {
+    const item = element(point.ms <= duration ? "button" : "div");
+    item.className = "reading";
+    item.append(element("time",preciseTime(point.ms)),
+      update ? element("b",say("补记","Update")) : element("small",say("定时","Scheduled")),
+      element("span",networkCaption(point)));
+    if (point.ms <= duration) item.onclick = () => goToTime(point.ms);
+    rows.append(item);
+  }
+  row(before,false);
+  entries.forEach(point => row(point,true));
+  if (after) row(after,false);
+  $("update-gap").textContent = !after
+    ? say("没有下一次定时读数。时间轴和统计止于末次读数。","No later scheduled reading. The timeline and rates end at the last one.")
+    : !continuous(after.ms-before.ms) ? say("这段采集空档内的状态仍未知。","The sampling gap remains unknown.") : "";
+}
+$("update-window").onchange = e => displayUpdates(e.target.selectedIndex);
+
 function filterEvents() {
   const kind = $("kind").value;
   events = kind ? moments.filter(m => m.kinds.includes(kind)) : moments;
@@ -1324,7 +1420,7 @@ function eventList() {
   if (first !== page) {
     page = first;
     list.replaceChildren();
-    if (!events.length) list.append(element("p",say("没有观察到状态变化。","No changes observed.")));
+    if (!events.length) list.append(element("p",say("定时读数未见变化。","No changes in scheduled readings.")));
     for (const event of events.slice(first,first+6)) {
       const button = element("button");
       button.append(element("time",clock(event.ms)),element("span",event.text));
@@ -1352,11 +1448,12 @@ function select(ms) {
   if (ms < from || ms > to) draw();
   $("cursor").style.left = Math.max(0,cursor-from)*100/Math.max(to-from,1)+"%";
   $("scrub").value = cursor;
-  $("stamp").textContent = clock(cursor);
+  $("stamp").textContent = sought === null ? clock(cursor) : preciseTime(cursor);
   const status = $("status");
   status.replaceChildren();
-  function detail(label,value) {
+  function detail(label,value,style) {
     const part = element("div");
+    if (style) part.className = style;
     part.append(element("dt",label),element("dd",value));
     status.append(part);
   }
@@ -1378,6 +1475,18 @@ function select(ms) {
       detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
     }
   }
+  if (sought !== null && updates.length) {
+    const pos = atOrBefore(updates,"ms",sought);
+    const nearby = updates[pos]?.ms === sought ? updates.filter(u => u.ms === sought) :
+      [updates[pos],updates[pos+1]].filter(u => u && u.ms >= p?.ms && u.ms < following?.ms);
+    for (const u of nearby) {
+      const label = u.ms === sought ? say("收到补记","Update received")
+        : u.ms < sought ? say("前一条补记","Earlier update") : say("后一条补记","Later update");
+      detail(label+" · "+preciseTime(u.ms),networkCaption(u),"nearby-update");
+    }
+    const closest = nearby.sort((a,b) => Math.abs(a.ms-sought)-Math.abs(b.ms-sought))[0];
+    if (closest && closest.page !== updatePage) displayUpdates(closest.page);
+  }
   const adjacent = $("adjacent");
   adjacent.hidden = !between;
   adjacent.replaceChildren();
@@ -1386,7 +1495,7 @@ function select(ms) {
       if (!point) continue;
       const button = element("button");
       const label = point === p ? say("前一次","Before") : say("后一次","After");
-      const time = clock(point.ms)+(point.ms%1000 ? "."+String(point.ms%1000).padStart(3,"0") : "");
+      const time = preciseTime(point.ms);
       const state = networkOnly ? validationName(point.validation) :
         "IMS · "+registration(point)+" · "+say("WLAN 语音","Wi-Fi voice")+" "+available(point.wifi);
       button.append(element("strong",label+" · "+time+" ›"),routeName(point.route)+" · "+state);
@@ -1430,7 +1539,7 @@ function render() {
   $("experiment").hidden = !experiment;
   $("mix-options").hidden = !mix;
   $("walk-options").hidden = !walk;
-  $("walk-changes").hidden = !walk || interval !== 60;
+  showUpdates();
   if (walk) {
     $("heading").textContent = say("未见网络，还是漏采？","No network or no readings?");
     $("story").textContent = say("这段五分钟模拟回放取自模拟器的网络切换顺序。08:01:15 至 08:01:50，有 35 秒未见默认网络。",
@@ -1484,7 +1593,7 @@ function render() {
   $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
   if (startClock) $("meta").textContent += say(" · 开始于 "," · Started at ")+clock(0);
   $("reset").hidden = demo;
-  $("edit-interval").hidden = demo;
+  $("edit-interval").hidden = demo || !!updates.length;
   $("alternate").hidden = !demo;
   $("alternate").href = networkOnly ? "#calling" : "#network";
   $("alternate").textContent = networkOnly ? say("体验通话回放 →","Try Wi-Fi Calling replay →") : say("体验免 Root 网络采集 →","Try network replay without root →");
@@ -1531,7 +1640,7 @@ $("find-time").onclick = () => {
   $("locate-error").hidden = true;
   $("locate-hint").textContent = demo
     ? say("模拟记录范围 ","Example range ")+clock(0)+" – "+clock(duration)
-    : say("CSV 只有相对时间。请从手机历史记录查看开始时刻，或保留 00:00:00 按已过时长定位。支持跨午夜。时间仅在当前页换算。",
+    : say("文件只有相对时间。请从手机历史记录查看开始时刻，或保留 00:00:00 按已过时长定位。支持跨午夜。时间仅在当前页换算。",
           "Find the start time in History on your phone. Leave it at midnight to use elapsed time. Times can cross midnight and stay in this tab.");
   $("locate").showModal();
 };
@@ -1548,7 +1657,9 @@ $("locate").querySelector("form").onsubmit = event => {
   }
   $("locate").close();
   if (!demo) startClock = start;
-  goToTime(target);
+  // The clock field shows seconds. Prefer the actual reading within the displayed second.
+  const point = readings[atOrBefore(readings,"ms",target+999)];
+  goToTime(point?.ms >= target ? point.ms : target);
 };
 function goToTime(target) {
   sought = cursor = target;
@@ -1573,7 +1684,21 @@ $("scrub").onkeydown = e => {
 function inspect(e) {
   const box = $("plot").getBoundingClientRect();
   const fraction = Math.min(1,Math.max(0,(e.clientX-box.left)/box.width));
-  select(Math.round(from+fraction*(to-from)));
+  const ms = Math.round(from+fraction*(to-from));
+  if (updates.length) {
+    const track = $("update-track").getBoundingClientRect();
+    if (track.height && e.clientY >= track.top && e.clientY <= track.bottom) {
+      const i = atOrBefore(updates,"ms",ms);
+      const nearest = [updates[i],updates[i+1]].filter(u => u && u.ms >= from && u.ms <= to)
+        .sort((a,b) => Math.abs(a.ms-ms)-Math.abs(b.ms-ms))[0];
+      if (nearest && Math.abs(nearest.ms-ms)*box.width <= 12*(to-from)) {
+        sought = nearest.ms;
+        select(sought);
+        return;
+      }
+    }
+  }
+  select(ms);
 }
 $("plot").onpointerdown = e => {
   $("plot").setPointerCapture(e.pointerId);
@@ -1610,6 +1735,8 @@ function loadRecording(recording, seconds) {
     sought = null;
     baseline = recording.baseline;
     readings = recording.points;
+    updates = recording.changes || [];
+    updatePage = 0;
     cursor = readings[0].ms;
   }
   render();
@@ -1632,35 +1759,36 @@ $("file").onchange = $("compare-file").onchange = $("study-file").onchange = asy
   const comparing = input === $("compare-file"), inStudy = input === $("study-file");
   const error = inStudy ? $("study-error") : $("error");
   error.hidden = true;
-  let points;
+  let recording;
   try {
     if (file.size > 4 * 1024 * 1024) throw Error();
     const text = await file.text();
     if (inStudy || text.trimStart().startsWith("series,technology,")) {
       if (comparing) {
-        error.textContent = say("主服务对比 CSV 已包含可用的基准，请用「打开本机 CSV」单独查看。","Signal exports include any baseline. Use Open local CSV to view one separately.");
+        error.textContent = say("主服务对比 CSV 已包含可用的基准，请用「打开 CSV 或 JSON」单独查看。","Signal exports include any baseline. Use Open CSV or JSON to view one separately.");
         error.hidden = false;
         return;
       }
       openStudy(readSignals(text));
       return;
     }
-    points = readSession(text);
+    recording = text.trimStart().startsWith("{") ? readReplay(text) : {points:readSession(text)};
   } catch {
     error.textContent = inStudy
       ? say("请选择完整版「主服务对比」中导出的信号 CSV。","Choose a signal comparison CSV from the full app.")
-      : say("请选择 Pixel 助手导出的采集或主服务对比 CSV 文件，最大 4 MiB。","Choose a session or signal comparison CSV exported by Pixel Helper (up to 4 MiB).");
+      : say("请选择 Pixel 助手导出的采集 CSV、回放 JSON 或主服务对比 CSV，最大 4 MiB。","Choose a Pixel Helper session CSV, replay JSON or signal comparison CSV (up to 4 MiB).");
     error.hidden = false;
     if (inStudy) $("study").scrollTop = 0;
     return;
   }
-  if (comparing && !!points[0].validation !== networkOnly) {
-    error.textContent = networkOnly ? say("基准是网络采集，请选择另一份网络采集 CSV。","Choose another network-only CSV to compare with this session.")
+  if (comparing && !!recording.points[0].validation !== networkOnly) {
+    error.textContent = networkOnly ? say("基准是网络采集，请选择另一份网络采集 CSV 或回放 JSON。","Choose another network CSV or replay JSON to compare with this session.")
       : say("基准是 IMS 采集，请选择另一份 IMS 采集 CSV。","Choose another IMS session CSV to compare with this session.");
     error.hidden = false;
     return;
   }
-  const recording = {points,baseline:comparing ? summary : null};
+  recording.baseline = comparing ? summary : null;
+  if (recording.seconds) return loadRecording(recording,recording.seconds);
   // Preserve both CSV schemas. Only the export name carries the configured interval.
   const match = /^pixel-helper-watch-(5|15|30|60)s-/.exec(file.name);
   if (match) loadRecording(recording,Number(match[1]));
@@ -1681,11 +1809,22 @@ function networkWalk(sampleAt, seconds = 600, step = 15) {
 // Recreate only the rounded transitions from the emulator example in validation.md.
 function recorderExample(mode) {
   interval = mode === "minute" ? 60 : 5;
+  updatePage = 0;
+  updates = mode === "minute" ? [networkPoint(75000,"无默认网络","OFFLINE"),networkPoint(110000,"Wi-Fi","VALID")] : [];
   readings = networkWalk(t => {
     if (t >= 75 && t < 110) return mode === "skip" ? null : "无默认网络,OFFLINE";
     if ((t >= 40 && t < 75) || (t >= 180 && t < 230)) return "移动网络,VALID";
     return "Wi-Fi,VALID";
   },300,interval);
+  if (mode === "minute") {
+    // Build the download here, where both arrays are known to be simulated.
+    const example = {
+      format:"pixel-helper-network-v1", interval_s:interval,
+      readings:readings.map(({ms,route,validation}) => ({ms,network:route,validation})),
+      updates:updates.map(({ms,route,validation}) => ({observed_ms:ms,network:route,validation}))
+    };
+    $("example-json").href = "data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(example,null,2));
+  }
   cursor = mode === "minute" ? 60000 : mode === "skip" ? 90000 : 75000;
 }
 $("walk-options").onchange = e => {
@@ -1723,6 +1862,8 @@ $("experiment").onchange = $("mix-options").onchange = e => {
 
 function reset() {
   demo = true;
+  updates = [];
+  updatePage = 0;
   startClock = 0;
   sought = null;
   baseline = null;
