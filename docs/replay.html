@@ -101,7 +101,7 @@ fieldset output { display:block; margin-top:10px; color:var(--ink) }
 #walk-changes dt { color:var(--muted) }
 #walk-changes time { margin-right:10px }
 #walk-changes b { color:var(--teal) }
-#walk-changes a { display:inline-block; margin-top:10px; font-size:14px; font-weight:650 }
+#walk-changes a,#walk-changes button { display:inline-block; margin:10px 14px 0 0; font-size:14px; font-weight:650 }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -110,6 +110,16 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #source,#count,footer,.note,small { font-size:13px; color:var(--muted) }
 #edit-interval { margin-left:6px; text-decoration:underline; text-underline-offset:3px }
 #stamp { font-size:26px; letter-spacing:-.035em; font-weight:700 }
+.clock { display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px }
+.clock button { font-size:14px; min-height:40px }
+#locate { width:410px }
+#locate label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center; margin-top:12px }
+#locate input { background:var(--bg); color:inherit; border:1px solid var(--line); border-radius:10px; padding:9px; font:inherit; font-size:16px }
+#locate .actions { margin-bottom:0 }
+#locate .actions button:last-child { background:var(--teal); color:var(--surface) }
+#adjacent { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
+#adjacent button { flex:1 1 196px; padding:11px 13px; background:var(--mint); color:var(--teal); border-radius:12px; text-align:left; font-size:14px }
+#adjacent strong { display:block; margin-bottom:3px }
 #status { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 19px }
 #status div:only-child { grid-column:1 / -1 }
 #status dt { color:var(--muted); font-size:13px }
@@ -141,8 +151,9 @@ select { background:var(--bg); color:var(--teal); border:1px solid var(--line); 
 .panel details { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; font-size:14px }
 .panel summary { cursor:pointer; color:var(--teal); font-weight:650 }
 .panel details p { margin-top:8px }
-#longest button { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
-#longest button:hover { background:var(--bg) }
+#longest select { margin-top:12px; max-width:100%; min-height:42px; font-size:14px }
+#longest .period { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
+#longest .period:hover { background:var(--bg) }
 #longest strong { grid-column:2; grid-row:1 / 3; color:var(--teal) }
 .actions { gap:8px; margin:14px 0 0 }
 .actions button { text-align:center; border-radius:24px; flex:1; min-height:42px; padding:8px; background:var(--mint); color:var(--teal); font-size:14px; font-weight:600 }
@@ -270,6 +281,7 @@ dialog .actions { margin-bottom:18px }
         <dd data-en="Wi-Fi · Validated">Wi-Fi · 已验证</dd>
       </dl>
       <p class="note" data-en="Notification times show when the app received each update. Delays can occur, so these times cannot establish how long an outage lasted. On Android, “Log changes between readings” is off by default. Entries appear only in the app and full TXT report. Scheduled statistics and CSV files stay unchanged.">补记标注收到系统通知的时刻。通知可能延迟，无法据此确定实际断网时长。安卓端的「补记网络变化」默认关闭。补记只在应用和完整 TXT 报告中显示，不计入定时统计，也不写入 CSV。</p>
+      <button class="link" id="between-jump" data-en="Find 08:01:15 on the timeline ↓">在时间轴定位 08:01:15 ↓</button>
       <a id="enable-changes" target="_blank" rel="noopener noreferrer" data-en="Find the change log switch on Android ↗">在安卓上找到补记开关 ↗</a>
     </section>
   </fieldset>
@@ -302,10 +314,15 @@ dialog .actions { margin-bottom:18px }
   <div class="panels">
     <section class="panel">
       <div class="panel-head">
-        <h2 id="stamp"></h2>
+        <div class="clock">
+          <h2 id="stamp"></h2>
+          <button class="link" id="find-time" data-en="Go to time">按时间定位</button>
+          <button class="link" id="use-elapsed" data-en="Use elapsed time" hidden>改回相对时间</button>
+        </div>
         <span id="source"><span id="meta"></span><button class="link" id="edit-interval" data-en="Change interval" hidden>更改间隔</button></span>
       </div>
       <dl id="status" aria-live="polite"></dl>
+      <div id="adjacent" hidden></div>
       <div id="cross" hidden>
         <span id="cross-reading" aria-live="polite"><span data-en="Cross-SIM voice">跨卡语音</span> · <strong id="cross-now"></strong></span>
         <small id="cross-rates"></small>
@@ -367,9 +384,22 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的 CSV。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.5 · Report on GitHub ↗">回放页 4.5 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.5.1 · Report on GitHub ↗">回放页 4.5.1 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
+<dialog id="locate" aria-labelledby="locate-title">
+  <form method="dialog" autocomplete="off">
+    <h2 id="locate-title" data-en="Go to time">按时间定位</h2>
+    <p id="locate-hint"></p>
+    <label><span data-en="Recording started">采集开始</span><input type="time" step="1" id="recorded-at" required></label>
+    <label><span data-en="Go to">要查的时刻</span><input type="time" step="1" id="find-at" required></label>
+    <p id="locate-error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="locate-cancel" type="button" data-en="Cancel">取消</button>
+      <button type="submit" data-en="Go to time">定位</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="options" aria-labelledby="interval-title">
   <h2 id="interval-title" data-en="Choose the sample interval">选择采集间隔</h2>
   <p data-en="Use the original interval shown in Pixel Helper. Gaps over 2.5 times that interval are excluded. Your file stays on this device.">请选择 Pixel 助手采集时设置的间隔。超过 2.5 倍间隔的空档会从统计中扣除。文件只在本机读取。</p>
@@ -509,6 +539,8 @@ const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 let summary, baseline;
 const fiveMinutes = 300000;
+const dayMs = 86400000;
+let startClock = 0, sought = null;
 const walks = {all:"#five-minutes",skip:"#skip-seven",minute:"#between"};
 const walkMode = () => Object.keys(walks).find(mode => walks[mode] === location.hash);
 let zoomed = false, from, to;
@@ -533,8 +565,8 @@ const continuous = delta => delta > 0 && delta <= interval * 2500;
 const pad = value => String(value).padStart(2,"0");
 const secondsLabel = ms => (ms / 1000).toFixed(3) + say(" 秒"," s");
 
-function clock(ms) {
-  const seconds = Math.floor(ms / 1000) + (demo ? 28800 : 0);
+function clock(ms, start = demo ? 28800000 : startClock) {
+  const seconds = Math.floor((ms+start) % dayMs / 1000);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(":");
 }
 
@@ -1042,56 +1074,79 @@ function showMix(panel) {
   panel.append(block);
 }
 
-function showLongest(periods) {
+function showInterruptions(groups) {
   const panel = $("longest");
   panel.replaceChildren();
-  panel.hidden = !periods.some(Boolean);
+  panel.hidden = groups.every(group => !group.length);
   if (panel.hidden) return;
-  panel.append(element("summary",say("定位最长中断和采集空档","Jump to the longest interruptions and gaps")));
+  panel.append(element("summary",say("查看中断与采集空档","Interruptions and sampling gaps")));
   const labels = networkOnly ? [say("未见默认网络","No visible default network"),say("未通过系统验证","No Android validation")]
                              : [say("IMS 未注册","IMS unregistered"),say("WLAN 语音不可用","Wi-Fi voice unavailable")];
   labels.push(say("采集空档","Sampling gap"));
-  periods.forEach((period,i) => {
-    if (!period) return;
-    const {start,end} = period;
-    const button = element("button");
-    button.append(element("span",labels[i]),element("small",clock(start)+" – "+clock(end)),
-                  element("strong",lengthLabel(end-start)+" ›"));
-    button.onclick = () => {
-      const middle = Math.floor((start+end)/2);
-      zoomed = !$("zoom").hidden && end-start <= fiveMinutes;
-      draw(middle);
-      jump({target:i === 2 ? middle : start});
-    };
-    panel.append(button);
+  const menu = element("select"), list = element("div"), nav = element("div");
+  menu.setAttribute("aria-label",say("选择中断或空档类型","Choose interruption or gap type"));
+  menu.add(new Option(say("各项最长","Longest of each type"),""));
+  const longest = [];
+  groups.forEach((group,i) => {
+    if (!group.length) return;
+    menu.add(new Option(labels[i]+" · "+group.length,i));
+    longest.push(group.reduce((best,p) => p.end-p.start > best.end-best.start ? p : best));
   });
-  const note = element("p",say("按相邻采样估算。未知读数或空档会分开两段中断，缺测本身不算中断。",
-    "Estimated between readings. Unknown states and gaps break a run and do not count as downtime."));
+  nav.className = "actions";
+  const previous = element("button",say("上一页","Previous page"));
+  const next = element("button",say("下一页","Next page"));
+  const count = element("span");
+  count.setAttribute("aria-live","polite");
+  nav.append(previous,count,next);
+  function show(offset) {
+    const periods = menu.value === "" ? longest : groups[menu.value];
+    const limit = Math.min(offset+6,periods.length);
+    nav.hidden = periods.length <= 6;
+    previous.disabled = offset === 0;
+    next.disabled = limit === periods.length;
+    count.textContent = (offset+1)+"–"+limit+" / "+periods.length;
+    previous.onclick = () => show(offset-6);
+    next.onclick = () => show(offset+6);
+    list.replaceChildren();
+    for (const {start,end,kind} of periods.slice(offset,limit)) {
+      const button = element("button");
+      button.className = "period";
+      button.append(element("span",labels[kind]),element("small",clock(start)+" – "+clock(end)),
+                    element("strong",lengthLabel(end-start)+" ›"));
+      button.onclick = () => {
+        const middle = Math.floor((start+end)/2);
+        zoomed = !$("zoom").hidden && end-start <= fiveMinutes;
+        draw(middle);
+        jump({target:kind === 2 ? middle : start});
+      };
+      list.append(button);
+    }
+  }
+  menu.onchange = () => show(0);
+  show(0);
+  const note = element("p",say("选择一项，按时间查看每一段。按相邻读数估算，各项可能重叠。未知状态和空档会分开两段中断，缺测本身不算中断。",
+    "Choose a type to see every period in time order. Estimates can overlap. Unknown states and gaps break a run and do not count as downtime."));
   note.className = "note";
-  panel.append(note);
+  panel.append(menu,list,nav,note);
 }
 
 function summarize() {
   moments = [];
-  const longest = [], runs = [];
-  function remember(index, start, end) {
-    const best = longest[index];
-    if (!best || end-start > best.end-best.start) longest[index] = {start,end};
-  }
+  const runs = [[],[],[]];
   for (let i = 1; i < readings.length; i++) {
     const prev = readings[i-1], p = readings[i], dt = p.ms - prev.ms;
     if (!continuous(dt)) {
-      remember(2,prev.ms,p.ms);
+      runs[2].push({kind:2,start:prev.ms,end:p.ms});
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
     // Match WatchDuration. Only adjacent intervals with a known negative state form a run.
     const flags = networkOnly ? [prev.connected,prev.validated] : [prev.ims,prev.wifi];
-    flags.forEach((flag,index) => {
+    flags.forEach((flag,kind) => {
       if (flag !== false) return;
-      const start = runs[index]?.end === prev.ms ? runs[index].start : prev.ms;
-      runs[index] = {start,end:p.ms};
-      remember(index,start,p.ms);
+      const last = runs[kind].at(-1);
+      if (last?.end === prev.ms) last.end = p.ms;
+      else runs[kind].push({kind,start:prev.ms,end:p.ms});
     });
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
@@ -1108,7 +1163,7 @@ function summarize() {
     }
     if (changes.length) moments.push({ms:p.ms, target:p.ms, kinds, text:changes.join(" · ")});
   }
-  showLongest(longest);
+  showInterruptions(runs);
   const kinds = new Set(moments.flatMap(m => m.kinds));
   $("kind").hidden = kinds.size < 2;
   $("kind").setAttribute("aria-label",say("筛选事件","Filter events"));
@@ -1286,10 +1341,13 @@ function eventList() {
 
 function select(ms) {
   cursor = Math.max(0,Math.min(ms,duration));
+  if (cursor !== sought) sought = null;
   const index = atOrBefore(readings,"ms",cursor);
   const p = readings[index], following = readings[index+1];
   const gap = !p || (following && cursor > p.ms && !continuous(following.ms-p.ms));
-  if (!gap) cursor = p.ms;
+  // A time the user looked up need not have a reading. Show both neighbours without guessing.
+  const between = sought !== null && cursor !== p?.ms;
+  if (!gap && !between) cursor = p.ms;
   eventTime = gap && p ? p.ms+Math.floor((following.ms-p.ms)/2) : cursor;
   if (ms < from || ms > to) draw();
   $("cursor").style.left = Math.max(0,cursor-from)*100/Math.max(to-from,1)+"%";
@@ -1308,6 +1366,8 @@ function select(ms) {
     detail(say("采集空档","Sampling gap"),lengthLabel(following.ms-p.ms));
     detail(say("从","From"),clock(p.ms));
     detail(say("到","Until"),clock(following.ms));
+  } else if (between) {
+    detail(say("两次采样之间","Between readings"),say("此刻没有定时读数","No reading at this exact time"));
   } else {
     detail(say("默认网络","Default network"),routeName(p.route));
     if (networkOnly) {
@@ -1318,12 +1378,28 @@ function select(ms) {
       detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
     }
   }
+  const adjacent = $("adjacent");
+  adjacent.hidden = !between;
+  adjacent.replaceChildren();
+  if (between) {
+    for (const point of [p,following]) {
+      if (!point) continue;
+      const button = element("button");
+      const label = point === p ? say("前一次","Before") : say("后一次","After");
+      const time = clock(point.ms)+(point.ms%1000 ? "."+String(point.ms%1000).padStart(3,"0") : "");
+      const state = networkOnly ? validationName(point.validation) :
+        "IMS · "+registration(point)+" · "+say("WLAN 语音","Wi-Fi voice")+" "+available(point.wifi);
+      button.append(element("strong",label+" · "+time+" ›"),routeName(point.route)+" · "+state);
+      button.onclick = () => jump({target:point.ms});
+      adjacent.append(button);
+    }
+  }
   const values = Array.from(status.children,div=>div.children[1].textContent);
-  $("cross-now").textContent = $("cross").hidden ? "" : available(gap ? null : p.cross);
+  $("cross-now").textContent = $("cross").hidden ? "" : available(gap || between ? null : p.cross);
   if (!$("cross").hidden) values.push($("cross-reading").textContent);
   $("scrub").setAttribute("aria-valuetext",$("stamp").textContent+" · "+values.join(" · "));
   $("levels").replaceChildren(...keys.map(rat => {
-    const dbm = gap ? null : p[rat]?.dbm;
+    const dbm = gap || between ? null : p[rat]?.dbm;
     return element("span",rat+" RSRP  "+(dbm == null ? "—" : dbm+" dBm"));
   }));
   eventList();
@@ -1347,6 +1423,10 @@ function render() {
   const experiment = demo && location.hash === "#compare";
   const mix = demo && location.hash === "#mix";
   const walk = demo && walkMode();
+  $("use-elapsed").hidden = !startClock;
+  const timeNote = startClock
+    ? say("时钟按输入的开始时刻换算。","Clock times use the start time you entered. ")
+    : say("时间从采集开始计算。","Times are relative to the start of your recording. ");
   $("experiment").hidden = !experiment;
   $("mix-options").hidden = !mix;
   $("walk-options").hidden = !walk;
@@ -1383,14 +1463,14 @@ function render() {
     $("story").textContent = demo
       ? say("这段模拟记录里，手机在 08:00:45 切入 Wi-Fi，Android 提示需要登录。点「下一处」看系统何时通过验证。",
             "At 08:00:45 in this example, the phone joined Wi-Fi but needed a sign-in. Choose Next to see when Android validated the connection.")
-      : say("时间从采集开始计算。上排记录助手看到的默认网络，下排显示 Android 是否已验证联网。未见默认网络时按未验证计算。",
-            "Time starts with your recording. The upper track shows the app’s default network. The lower track shows Android validation. Time without a visible network counts as unvalidated.");
+      : timeNote+say("上排记录助手看到的默认网络，下排显示 Android 是否已验证联网。未见默认网络时按未验证计算。",
+                     "The upper track shows the app’s default network. The lower track shows Android validation. Time without a visible network counts as unvalidated.");
   } else {
     $("story").textContent = demo
       ? say("示例中，手机在 08:05 重新连上 Wi-Fi。IMS 仍通过 LTE 注册，15 秒后才切回 WLAN。",
             "In this example, the phone rejoined Wi-Fi at 08:05. IMS stayed on LTE for another 15 seconds. Select a moment to see the switch.")
-      : say("时间从采集开始计算。将默认网络和 SIM 的 IMS 注册路径对照，查看 WLAN 语音何时恢复。",
-            "Times are relative to the start of your recording. Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
+      : timeNote+say("将默认网络和 SIM 的 IMS 注册路径对照，查看 WLAN 语音何时恢复。",
+                     "Compare the default network with the SIM’s IMS path and Wi-Fi voice availability.");
   }
   $("upper").textContent = networkOnly ? say("网络","Route") : "IMS";
   $("lower").textContent = networkOnly ? say("验证","Check") : "WLAN";
@@ -1402,6 +1482,7 @@ function render() {
                  : say("IMS 注册与语音可用性反映网络能力，无法据此确认实际通话。",
                        "IMS and voice availability describe network capabilities. A recording cannot confirm that a call took place."));
   $("meta").textContent = (demo ? say("离线示例","Example") : say("本机文件","Local file"))+" · "+readings.length+say(" 次采样"," samples")+" · "+interval+" s";
+  if (startClock) $("meta").textContent += say(" · 开始于 "," · Started at ")+clock(0);
   $("reset").hidden = demo;
   $("edit-interval").hidden = demo;
   $("alternate").hidden = !demo;
@@ -1443,6 +1524,40 @@ function jump(event) {
   select(event.target);
   if ($("stamp").getBoundingClientRect().top < 0) $("stamp").scrollIntoView({block:"start"});
 }
+$("find-time").onclick = () => {
+  $("recorded-at").readOnly = demo;
+  $("recorded-at").value = clock(0);
+  $("find-at").value = clock(cursor);
+  $("locate-error").hidden = true;
+  $("locate-hint").textContent = demo
+    ? say("模拟记录范围 ","Example range ")+clock(0)+" – "+clock(duration)
+    : say("CSV 只有相对时间。请从手机历史记录查看开始时刻，或保留 00:00:00 按已过时长定位。支持跨午夜。时间仅在当前页换算。",
+          "Find the start time in History on your phone. Leave it at midnight to use elapsed time. Times can cross midnight and stay in this tab.");
+  $("locate").showModal();
+};
+$("locate-cancel").onclick = () => $("locate").close();
+$("locate").onclose = () => $("locate").querySelector("form").reset();
+$("locate").querySelector("form").onsubmit = event => {
+  event.preventDefault();
+  const start = $("recorded-at").valueAsNumber;
+  const target = ($("find-at").valueAsNumber-start+dayMs) % dayMs;
+  if (target > duration) {
+    $("locate-error").textContent = say("超出记录范围，请选择 ","Outside this session. Choose a time in ")+clock(0,start)+" – "+clock(duration,start);
+    $("locate-error").hidden = false;
+    return;
+  }
+  $("locate").close();
+  if (!demo) startClock = start;
+  goToTime(target);
+};
+function goToTime(target) {
+  sought = cursor = target;
+  zoomed = !$("zoom").hidden;
+  render();
+  $("stamp").scrollIntoView({block:"center"});
+}
+$("between-jump").onclick = () => goToTime(75000);
+$("use-elapsed").onclick = () => { startClock = 0; render(); };
 $("kind").onchange = () => { filterEvents(); eventList(); };
 $("zoom").onclick = () => { zoomed = !zoomed; draw(); select(cursor); };
 $("previous").onclick = () => jump(events[atOrBefore(events,"target",eventTime-1)]);
@@ -1491,6 +1606,8 @@ function loadRecording(recording, seconds) {
   $("kind").value = "";
   interval = seconds;
   if (recording) {
+    startClock = 0;
+    sought = null;
     baseline = recording.baseline;
     readings = recording.points;
     cursor = readings[0].ms;
@@ -1606,6 +1723,8 @@ $("experiment").onchange = $("mix-options").onchange = e => {
 
 function reset() {
   demo = true;
+  startClock = 0;
+  sought = null;
   baseline = null;
   zoomed = false;
   $("kind").value = "";

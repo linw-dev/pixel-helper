@@ -62,7 +62,13 @@ Open two network CSVs to compare time in each state. Percentages use each record
 
 Expand **Wi-Fi to Android validation** below the graph to jump to both ends of the longest observed wait. The recorder counts switches from mobile or no visible default network to Wi-Fi. If readings go missing, Wi-Fi stops being the default or recording ends before validation, the switch stays unconfirmed.
 
-**Find a short interruption in a long recording.** Expand **Jump to the longest interruptions and gaps** below the graph. Pick a row to inspect the start of an interruption or the middle of a sampling gap. Short intervals in long files open in a five-minute window. Choose **Full session** to zoom out.
+### Find a problem by time
+
+Open [Viewer 4.5.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. No scheduled reading exists at that moment. Choose either adjacent reading to inspect it. Long sessions open in a five-minute window.
+
+For your own CSV, choose **Go to time** next to the timeline. Use the start time from History on your phone. For example, if recording started at 23:59:50, looking up 00:00:02 finds the twelfth second. The filename contains the export time. If the device clock changed during recording, use elapsed time. Opening another file clears the clock setting.
+
+For repeated problems, expand **Interruptions and sampling gaps**. The longest period of each type appears first. Choose a type to see every occurrence in order, then select a row to jump to the start of an interruption or the middle of a gap. Categories can overlap. Choose **Download offline viewer** to save the updated HTML. The 4.5.0 release assets remain unchanged.
 
 ## A 15-second Wi-Fi Calling delay
 
