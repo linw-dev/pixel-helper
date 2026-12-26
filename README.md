@@ -64,7 +64,9 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 
 ### Find a problem by time
 
-Open [Viewer 4.6.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Long sessions open in a five-minute window.
+Open [Viewer 4.6.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Long sessions open in a five-minute window.
+
+[One 45-second interruption or three lasting 20 seconds?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#bursts) In this 30-minute example, open **Find the busiest five minutes → No Android validation**. Three short interruptions between 08:07:55 and 08:12:55 add up to 60 seconds. A 90-second sampling gap appears separately. Longer recordings with Android updates also show the five minutes with the most updates.
 
 For your own CSV, choose **Go to time** next to the timeline. Use the start time from History on your phone. For example, if recording started at 23:59:50, looking up 00:00:02 finds the twelfth second. The filename contains the export time. If the device clock changed during recording, use elapsed time. Opening another file clears the clock setting.
 

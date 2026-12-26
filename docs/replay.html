@@ -13,7 +13,7 @@
 <meta property="og:title" content="Pixel Helper Replay · Pixel 助手离线回放">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://linw-dev.github.io/pixel-helper/replay.html">
-<meta property="og:description" content="Explore network and signal changes with six simulations or compare your own recordings locally. 用交互示例区分网络中断、漏采和频点变化。">
+<meta property="og:description" content="Explore simulated network and signal changes or compare your recordings locally. 用交互示例区分网络中断、漏采和频点变化。">
 <meta property="og:image" content="https://linw-dev.github.io/pixel-helper/network-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -158,9 +158,9 @@ select { background:var(--bg); color:var(--teal); border:1px solid var(--line); 
 .panel summary { cursor:pointer; color:var(--teal); font-weight:650 }
 .panel details p { margin-top:8px }
 #longest select { margin-top:12px; max-width:100%; min-height:42px; font-size:14px }
-#longest .period { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
-#longest .period:hover { background:var(--bg) }
-#longest strong { grid-column:2; grid-row:1 / 3; color:var(--teal) }
+.period { display:grid; width:100%; grid-template-columns:1fr auto; align-items:center; gap:0 12px; margin-top:6px; padding:9px 11px; border-radius:12px; text-align:left }
+.period:hover { background:var(--bg) }
+.period strong { grid-column:2; grid-row:1 / 3; color:var(--teal) }
 .actions { gap:8px; margin:14px 0 0 }
 .actions button { text-align:center; border-radius:24px; flex:1; min-height:42px; padding:8px; background:var(--mint); color:var(--teal); font-size:14px; font-weight:600 }
 .actions button:hover:enabled { box-shadow:inset 0 0 0 1px var(--teal) }
@@ -357,6 +357,7 @@ dialog .actions { margin-bottom:18px }
           <p class="note" data-en="Drag to inspect a reading. Rates use known time only. Missing values and gaps longer than 2.5 sample intervals are excluded.">拖动查看每次读数。各项按已知时长计算，未知读数及超过 2.5 倍间隔的空档不计。</p>
         </figcaption>
       </figure>
+      <details id="peaks" hidden></details>
       <details id="wait"></details>
       <details id="unvalidated" hidden></details>
       <details id="longest" hidden></details>
@@ -392,7 +393,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.0 · Report on GitHub ↗">回放页 4.6.0 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.6.1 · Report on GitHub ↗">回放页 4.6.1 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
@@ -1107,15 +1108,78 @@ function showMix(panel) {
   panel.append(block);
 }
 
+// Slide from each period start, clipping the last period. Both edges advance only once.
+function peakTime(periods) {
+  let right = 0, sum = 0, best;
+  for (const period of periods) {
+    const until = period.start+fiveMinutes;
+    while (right < periods.length && periods[right].start < until) {
+      const next = periods[right++];
+      sum += next.end-next.start;
+    }
+    const end = periods[right-1].end;
+    const time = sum-Math.max(0,end-until);
+    if (!best || time > best.time) best = {period,end:Math.min(end,until),time};
+    sum -= period.end-period.start;
+  }
+  return best;
+}
+
+function showPeaks(groups,labels) {
+  const panel = $("peaks");
+  panel.hidden = true;
+  panel.replaceChildren();
+  if (duration < fiveMinutes+interval*1000) return;
+  panel.append(element("summary",say("回看最集中的 5 分钟","Find the busiest five minutes")));
+  function row(label,value,start,end,target,update = false) {
+    const left = Math.min(duration-fiveMinutes,Math.max(0,Math.floor((start+end-fiveMinutes)/2)));
+    const button = element("button");
+    button.className = "period";
+    button.append(element("span",label),element("small",clock(left)+" – "+clock(left+fiveMinutes)),
+                  element("strong",value+" ›"));
+    button.onclick = () => {
+      sought = update ? target : null;
+      zoomed = true;
+      draw(left+fiveMinutes/2);
+      jump({target});
+    };
+    panel.append(button);
+    panel.hidden = false;
+  }
+  groups.forEach((group,i) => {
+    const peak = peakTime(group);
+    if (!peak) return;
+    const {period,end,time} = peak;
+    const target = i === 2 ? Math.floor((period.start+Math.min(period.end,end))/2) : period.start;
+    row(labels[i],time < 1000 ? secondsLabel(time) : lengthLabel(time),period.start,end,target);
+  });
+  // Updates are point events. A trailing update has no position on the scheduled timeline.
+  let first = 0, best = 0, last = 0;
+  for (let i=0; i<updates.length && updates[i].ms <= duration; i++) {
+    while (updates[i].ms-updates[first].ms > fiveMinutes) first++;
+    if (i-first+1 > best) { best = i-first+1; last = i; }
+  }
+  if (best) {
+    const start = updates[last-best+1].ms;
+    row(say("收到的系统补记","Android updates"),best+say(" 条",""),start,updates[last].ms,start,true);
+  }
+  if (panel.hidden) return;
+  const note = element("p",say("每行单独找出本次记录中累计时长最长或补记最多的连续 5 分钟。点一行放大查看。空档和补记不计入中断时长。",
+    "Each row finds the five minutes with the most time in that state or the most updates in this session. Select a row to zoom in. Gaps and updates add no interruption time."));
+  note.className = "note";
+  panel.append(note);
+}
+
 function showInterruptions(groups) {
   const panel = $("longest");
   panel.replaceChildren();
-  panel.hidden = groups.every(group => !group.length);
-  if (panel.hidden) return;
-  panel.append(element("summary",say("查看中断与采集空档","Interruptions and sampling gaps")));
   const labels = networkOnly ? [say("未见默认网络","No visible default network"),say("未通过系统验证","No Android validation")]
                              : [say("IMS 未注册","IMS unregistered"),say("WLAN 语音不可用","Wi-Fi voice unavailable")];
   labels.push(say("采集空档","Sampling gap"));
+  showPeaks(groups,labels);
+  panel.hidden = groups.every(group => !group.length);
+  if (panel.hidden) return;
+  panel.append(element("summary",say("查看中断与采集空档","Interruptions and sampling gaps")));
   const menu = element("select"), list = element("div"), nav = element("div");
   menu.setAttribute("aria-label",say("选择中断或空档类型","Choose interruption or gap type"));
   menu.add(new Option(say("各项最长","Longest of each type"),""));
@@ -1161,6 +1225,11 @@ function showInterruptions(groups) {
     "Choose a type to see every period in time order. Estimates can overlap. Unknown states and gaps break a run and do not count as downtime."));
   note.className = "note";
   panel.append(menu,list,nav,note);
+  if (demo && location.hash !== "#bursts") {
+    const link = element("a",say("试试 3 次短暂中断 →","Try three short interruptions →"));
+    link.href = "#bursts";
+    panel.append(link);
+  }
 }
 
 function summarize() {
@@ -1514,7 +1583,7 @@ function select(ms) {
   eventList();
 }
 
-function render() {
+function render(center = cursor) {
   duration = readings.at(-1).ms;
   networkOnly = !!readings[0].validation;
   document.documentElement.lang = chinese ? "zh-CN" : "en";
@@ -1552,6 +1621,10 @@ function render() {
         "At five-second intervals, skipping seven readings leaves a 40-second gap from 08:01:10 to 08:01:50. The 100% rate covers only the remaining 4 minutes and 20 seconds.")
       : say("61 次读数中，连续 7 次未见默认网络。系统验证通过了 4 分 25 秒，占 5 分钟的 88.3%。",
         "Of 61 readings, seven in a row showed no default network. Android validation covered 4 minutes and 25 seconds out of five minutes, or 88.3%.");
+  } else if (demo && location.hash === "#bursts") {
+    $("heading").textContent = say("一次 45 秒，还是三次 20 秒？","One 45-second interruption or three lasting 20 seconds?");
+    $("story").textContent = say("这段 30 分钟模拟记录中，最长一次未通过验证持续了 45 秒。点下方「回看最集中的 5 分钟」里的「未通过系统验证」，找出累计 60 秒的三次短暂中断。另有 90 秒采集空档。",
+      "In this 30-minute simulation, the longest stretch without validation is 45 seconds. Choose No Android validation under Find the busiest five minutes to see three shorter stretches totaling 60 seconds. A separate 90-second gap has no readings.");
   } else if (mix) {
     $("heading").textContent = say("两种网络都变好了，整体验证率还会下降吗？","Both networks improved. Can the total fall?");
     $("story").textContent = say("第一段模拟记录里，手机使用 Wi-Fi 8 分钟、移动网络 2 分钟，整体验证率为 75%。第二段两种网络的验证率都更高。试试只改变使用时长。",
@@ -1618,14 +1691,14 @@ function render() {
       `Wi-Fi stays at 100% and mobile at 50%. With ${mobile} minutes on mobile, the overall rate is ${total}.`);
   }
   wifiWait();
-  $("routes").hidden = !networkOnly;
-  $("routes").replaceChildren();
+  $("routes").hidden = !networkOnly || !summary.routes.size;
+  $("routes").replaceChildren(element("small",say("全程","Full session")));
   if (networkOnly) for (const [route,[,ms]] of summary.routes) {
     const label = element("span",routeName(route)+" "+lengthLabel(ms));
     label.style.setProperty("--color",routeColor(route));
     $("routes").append(label);
   }
-  draw();
+  draw(center);
   select(cursor);
 }
 
@@ -1668,7 +1741,7 @@ function goToTime(target) {
   $("stamp").scrollIntoView({block:"center"});
 }
 $("between-jump").onclick = () => goToTime(75000);
-$("use-elapsed").onclick = () => { startClock = 0; render(); };
+$("use-elapsed").onclick = () => { startClock = 0; render((from+to)/2); };
 $("kind").onchange = () => { filterEvents(); eventList(); };
 $("zoom").onclick = () => { zoomed = !zoomed; draw(); select(cursor); };
 $("previous").onclick = () => jump(events[atOrBefore(events,"target",eventTime-1)]);
@@ -1712,7 +1785,7 @@ function changeLanguage() {
     url.searchParams.set("lang",say("zh","en"));
     history.replaceState(null,"",url);
   }
-  render();
+  render((from+to)/2);
 }
 $("language").onclick = changeLanguage;
 $("open").onclick = () => $("file").click();
@@ -1872,11 +1945,22 @@ function reset() {
   interval = 15;
   const network = location.hash === "#network" || location.hash === "#channels";
   $("by-network").open = location.hash === "#mix";
+  $("peaks").open = location.hash === "#bursts";
   cursor = network ? 45000 : 300000;
   const mode = walkMode();
   if (mode) {
     $("walk-options").querySelector('[value="'+mode+'"]').checked = true;
     recorderExample(mode);
+  } else if (location.hash === "#bursts") {
+    interval = 5;
+    readings = networkWalk(t => {
+      if (t > 1200 && t < 1290) return;
+      if (t >= 120 && t < 165 || t >= 560 && t < 580) return "无默认网络,OFFLINE";
+      if (t >= 605 && t < 625) return "Wi-Fi,WAITING";
+      if (t >= 670 && t < 690) return "Wi-Fi,PORTAL";
+      return "Wi-Fi,VALID";
+    },1800,interval);
+    cursor = 120000;
   } else if (location.hash === "#mix") {
     $("mix-options").querySelector('[value="2"]').checked = true;
     baseline = sessionTotals(mixExample("base"));
