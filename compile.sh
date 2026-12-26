@@ -24,7 +24,7 @@ if [[ "$target" == full ]]; then
 else
     sources=("$project_dir/recorder/MainActivity.kt")
     for source in PixelActivity NetworkState Readings CellRadioInfo RadioSpectrum CoverageViews \
-        SessionNotice ReportExport WatchArchive WatchExample WatchLog WatchPage WatchService WatchText; do
+        SessionNotice ReportExport WatchArchive WatchChanges WatchExample WatchLog WatchPage WatchService WatchText; do
         sources+=("$project_dir/src/cn/lin/wificalling/$source.kt")
     done
 fi

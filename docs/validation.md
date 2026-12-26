@@ -1,3 +1,55 @@
+# Pixel 助手 4.5.0 · 两次采样之间的网络变化
+
+[English results](#recorder-450) · [安装与使用](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh) · [一分钟模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)
+
+2026 年 12 月 26 日 UTC，Android 16 AOSP ARM64 模拟器。以下升级和 5 分钟采集使用正式签名的采集版，未授予通知权限。只在模拟器中切换网络。
+
+## 提前停止与覆盖升级
+
+用 4.4.0 选择 5 分钟、每 60 秒一次，在第 5 次读数之后手动停止。旧版结果为 4 分钟、5 次读数。直接覆盖安装 4.5.0（40500），同一条历史记录仍有 5 次读数。新版提示末次读数早于 5 分钟上限，统计到该读数为止。
+
+采样详情显示计划 6 次、末次在第 240.056 秒、空档 0 次。**没有空档也可能缺少末次读数。** 旧记录未保存采集版本，该项显示「—」，查看版本显示 4.5.0。旧记录未出现补记。
+
+## 定时采样与补记
+
+打开「补记网络变化」，设置每 60 秒一次、上限 5 分钟。模拟器内已关闭移动数据。在第 2 和第 3 次读数之间关闭 Wi-Fi，约 20 秒后重新开启。到时服务自行停止。重新打开历史记录，**定时读数 6 / 6，系统验证率 100.0%，空档 0 次**。首次和末次读数分别在第 0.004 和 300.074 秒，相邻读数最长间隔 60.131 秒。
+
+| 距开始 | 来源 | 应用所见 |
+| ---: | --- | --- |
+| 60.090 秒 | 定时 | Wi-Fi 已验证 |
+| 75.563 秒 | 补记 | 未见默认网络 |
+| 100.465 秒 | 补记 | Wi-Fi 尚未验证 |
+| 108.600 秒 | 补记 | Wi-Fi 已验证 |
+| 120.019 秒 | 定时 | Wi-Fi 已验证 |
+
+[看 16 秒操作实录](https://linw-dev.github.io/pixel-helper/media/changes-zh.mp4) · [采样详情截图](screens/recorder-timing-zh-4.5.png)
+
+**时间的含义**　补记标注应用收到 Android 通知的时刻。通知可能延迟或遗漏，不能用两条通知的时间差确定断网时长。模拟器的结果不能代表特定手机、运营商或网站的可用性。
+
+**另一次开发版测试**　在包名带 `.local` 的开发版里，第 60.032 秒是最后一次定时读数。第 68.541 秒收到「未见默认网络」后手动停止。末条补记保留在第二页，页面提示没有下次定时读数，统计仍止于第 60.032 秒。
+
+**数据隔离**　用含 180.005 秒采样空档的合成记录做[定向检查](../tests/WatchLogTest.java)。补记落在空档内和末次定时读数之后，均未延长已知时长，定时事件、CSV 和公开统计摘要与不含补记的记录相同。离线回放页只在[模拟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)展示模拟补记，打开本地 CSV 后会隐藏。
+
+## Recorder 4.5.0
+
+On 26 December 2026 UTC, we tested the release-signed APK on an Android 16 AOSP ARM64 emulator without granting notification permission. Only the emulator’s network settings changed.
+
+**Upgrade from 4.4.0.** We stopped a five-minute recording after its fifth reading, before the final one was due. Installing 4.5.0 over 4.4.0 preserved all five readings and showed the early ending. The last reading was at 240.056 seconds. The app reported zero gaps and five of six planned readings. Even with zero gaps, a session can end early. The old recording had no change log or recorded version. The viewer version was 4.5.0.
+
+**Five minutes at 60-second intervals.** We enabled change logging, disabled mobile data in the emulator and turned Wi-Fi off for about 20 seconds between readings two and three. The recorder stopped at the limit. History showed **6/6 readings, 100.0% Android validation and zero sampling gaps**. First and last readings arrived at 0.004 and 300.074 seconds. The longest interval was 60.131 seconds.
+
+The scheduled readings at 60.090 and 120.019 seconds both showed validated Wi-Fi. In between, Android reported no visible default network at 75.563 seconds, Wi-Fi without validation at 100.465 seconds, and validated Wi-Fi at 108.600 seconds.
+
+[Watch the 16-second walkthrough](https://linw-dev.github.io/pixel-helper/media/changes-en.mp4) · [Sampling details](screens/recorder-timing-en-4.5.png)
+
+Updates are timestamped on receipt and may arrive late or be missed. Their times cannot establish outage duration. This emulator test does not establish real device, carrier or website availability.
+
+**Separate development build.** In a `.local` build, the last scheduled reading was at 60.032 seconds. We stopped after a notification at 68.541 seconds. The change log retained that update on the second page, indicated there was no later scheduled reading and left the rates ending at 60.032 seconds.
+
+**Data separation.** In a [synthetic check](../tests/WatchLogTest.java), updates during a 180.005-second gap and after the final reading left scheduled events, CSV and aggregate feedback unchanged. In the offline viewer, opening a local CSV hid the updates from the [one-minute simulation](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between).
+
+---
+
 # Pixel 助手 4.4.0 · 保留历史升级与网络对比
 
 [English results](#recorder-440) · [试用对比示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#mix) · [中英文安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#mix) · [4.3 真机短测](#pixel-9-pro--android-17-真机短测)

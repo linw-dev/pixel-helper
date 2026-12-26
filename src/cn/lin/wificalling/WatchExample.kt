@@ -10,6 +10,16 @@ private fun exampleStart() = Calendar.getInstance().apply {
     set(2026, Calendar.JANUARY, 1, 8, 0)
 }.timeInMillis
 
+/** One interval from the viewer's simulated five-minute walk. */
+internal fun changesExample(words: WatchText): WatchLog {
+    val log = WatchLog(WatchConfig(exampleStart(), WatchConfig.NETWORK_ONLY, 60, 5, false, false, changes = true), words)
+    log.add(WatchPoint(JSONObject().put("ms", 60_000).put("network", "移动网络").put("validation", "VALID")))
+    log.updates.add(WatchUpdate(75_000, "无默认网络", Connection.OFFLINE))
+    log.updates.add(WatchUpdate(110_000, "Wi-Fi", Connection.VALID))
+    log.add(WatchPoint(JSONObject().put("ms", 120_000).put("network", "Wi-Fi").put("validation", "VALID")))
+    return log
+}
+
 /** Known times in the viewer's ten-minute Wi-Fi and mobile comparison. */
 internal fun validationExample(wifiMinutes: Int? = null): ValidationMix {
     fun rate(up: Long, time: Long) = WatchRate(up, time, time)

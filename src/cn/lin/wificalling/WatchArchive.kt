@@ -28,8 +28,7 @@ internal class WatchArchive(context: Context) {
     fun read(config: WatchConfig) = WatchLog(config, words).also { history ->
         file(config.at).useLines { lines ->
             for (line in lines.drop(1)) {
-                val point = runCatching { WatchPoint(JSONObject(line)) }.getOrNull() ?: continue
-                history.add(point)
+                runCatching { history.readRecord(JSONObject(line)) }
             }
         }
     }

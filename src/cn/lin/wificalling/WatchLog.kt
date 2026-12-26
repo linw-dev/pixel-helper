@@ -37,11 +37,6 @@ internal class WatchPoint(json: JSONObject) {
         false -> "IMS 未注册"
         null -> "IMS 未知"
     }
-    val networkState get() = when (validation) {
-        null, Connection.PENDING -> "网络状态未知"
-        Connection.OFFLINE -> "未见默认网络"
-        else -> validation.label
-    }
     val capabilities get() = "WLAN ${availability(wifi)} · 跨卡 ${availability(cross)}"
     private fun availability(value: Boolean?) = when (value) { true -> "可用"; false -> "不可用"; null -> "未知" }
 }
@@ -110,6 +105,7 @@ internal class WatchNetwork {
     val ims = WatchDuration()
     val wifi = WatchDuration()
     val validated = WatchDuration()
+    val unvalidated = mutableMapOf<Connection, Long>()
     val paths = mutableMapOf<String, Long>()
     var duration = 0L
         private set
@@ -118,6 +114,10 @@ internal class WatchNetwork {
         val delta = end - point.elapsed
         duration += delta
         validated.add(point.validated, point.elapsed, end)
+        if (point.validated == false) {
+            val state = checkNotNull(point.validation)
+            unvalidated[state] = unvalidated.getOrDefault(state, 0L) + delta
+        }
         ims.add(point.registered, point.elapsed, end)
         wifi.add(point.wifi, point.elapsed, end)
         if (point.registered == true) {
@@ -206,8 +206,9 @@ internal fun span(ms: Long): String = when {
     else -> "${ms / 1000} 秒"
 }
 
-internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, val minutes: Int,
-                                val radio: Boolean, val grid: Boolean) {
+internal data class WatchConfig @JvmOverloads constructor(val at: Long, val slot: Int, val interval: Int,
+    val minutes: Int, val radio: Boolean, val grid: Boolean, val changes: Boolean = false,
+    val recordedWith: String? = null) {
     val networkOnly get() = slot == NETWORK_ONLY
     val label get() = if (networkOnly) "本机网络" else "SIM ${slot + 1}"
     fun continuous(millis: Long) = millis in 1L..(interval * 2500L)
@@ -221,12 +222,14 @@ internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, 
 
     fun json() = JSONObject().put("at", at).put("slot", slot).put("interval", interval)
         .put("minutes", minutes).put("radio", radio).put("grid", grid)
+        .put("changes", changes).put("recordedWith", recordedWith)
 
     companion object {
         const val NETWORK_ONLY = -1
 
         fun parse(header: JSONObject) = WatchConfig(header.getLong("at"), header.getInt("slot"),
-            header.getInt("interval"), header.getInt("minutes"), header.getBoolean("radio"), header.getBoolean("grid"))
+            header.getInt("interval"), header.getInt("minutes"), header.getBoolean("radio"), header.getBoolean("grid"),
+            header.optBoolean("changes"), header.opt("recordedWith") as? String)
     }
 }
 
@@ -234,6 +237,9 @@ internal data class WatchConfig(val at: Long, val slot: Int, val interval: Int, 
 internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val words: WatchText = WatchText.ZH) {
     val points = ArrayList<WatchPoint>()
     val events = ArrayList<WatchEvent>()
+    val updates = ArrayList<WatchUpdate>()
+    var changesUnavailable = false
+        private set
     val ims = WatchDuration()
     val wifi = WatchDuration()
     val cross = WatchDuration()
@@ -255,8 +261,17 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
     var gapCount = 0
         private set
     val duration get() = points.lastOrNull()?.elapsed ?: 0L
-    val endsEarly get() = duration + config.interval * 1000L < config.minutes * 60_000L
+    // Only network recordings schedule a final reading at the limit.
+    val endsEarly get() = duration + (if (config.networkOnly) 0L else config.interval * 1000L) < config.minutes * 60_000L
     val latest get() = points.lastOrNull()
+
+    fun readRecord(row: JSONObject) {
+        when {
+            row.has("observed_ms") -> updates.add(WatchUpdate.parse(row))
+            row.optBoolean("changesUnavailable") -> changesUnavailable = true
+            else -> add(WatchPoint(row))
+        }
+    }
 
     fun add(next: WatchPoint) {
         val last = latest
@@ -451,6 +466,13 @@ internal class WatchLog @JvmOverloads constructor(val config: WatchConfig, val w
         }
         appendLine()
         for (change in events) appendLine("${displayTime(config.at + change.at)}  ${change.text}")
+        if (config.changes) {
+            appendLine()
+            appendLine(words("网络变化补记 · 收到通知的相对时刻，不参与定时统计",
+                "Network changes · Receipt times since start, excluded from scheduled statistics"))
+            appendLine(words.updateSummary(this@WatchLog))
+            for (update in updates) appendLine("${elapsedStamp(update.elapsed)}  ${words.caption(update.route, update.state)}")
+        }
         if (config.networkOnly) appendLine(words("网络受限时助手也可能看不到默认网络。未主动联网检测，未保存网络名称或地址。",
             "Android may hide the default network from a restricted app. No probes sent. No network names or addresses stored."))
         else appendLine(words("小区编号仅供本次对照。未包含实际小区 ID、PCI、位置或 SIM 标识。",

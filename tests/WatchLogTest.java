@@ -51,6 +51,7 @@ public final class WatchLogTest {
         inconsistentBand();
         defaultNetworks();
         networkOnly();
+        changesBetweenReadings();
         validationMix();
         wifiVoiceReturns();
         missingTimeComparison();
@@ -89,6 +90,7 @@ public final class WatchLogTest {
             log.getConnected().getPositive()!=20000 || log.getValidated().getPositive()!=10000 ||
             log.getValidated().getLongestUnavailable()!=10000 ||
             log.getNetworks().get("Wi-Fi").getValidated().getKnown()!=15000 ||
+            log.getNetworks().get("Wi-Fi").getUnvalidated().get(Connection.PORTAL)!=5000 ||
             !log.getEvents().get(1).getKinds().contains(WatchChange.VALIDATION))
             throw new AssertionError("A default route and Android validation are separate signals");
         WifiTransitions transitions = log.getReturns();
@@ -110,6 +112,38 @@ public final class WatchLogTest {
         if (!log.csv().equals(english.csv()) || !english.report().contains("Sign-in needed → Validated") ||
             !english.feedbackStats().contains("40.0%") || english.feedbackStats().contains("VPN"))
             throw new AssertionError("Translate display and report labels, keep stable CSV values and aggregate-only feedback");
+    }
+
+    private static void changesBetweenReadings() throws Exception {
+        JSONObject header = new JSONObject("{at:0,slot:-1,interval:60,minutes:5,radio:false,grid:false}");
+        WatchConfig old = WatchConfig.Companion.parse(header);
+        if (old.getChanges() || old.getRecordedWith()!=null) throw new AssertionError("Old sessions have no change log or version");
+        WatchConfig config = WatchConfig.Companion.parse(header.put("changes",true).put("recordedWith","4.5.0"));
+        WatchLog log = new WatchLog(config, WatchText.EN), scheduled = new WatchLog(old, WatchText.EN);
+        JSONObject row = new JSONObject("{network:'Wi-Fi',validation:'VALID'}");
+        for (int ms : new int[]{0,60000,240005}) {
+            log.readRecord(row.put("ms",ms));
+            scheduled.readRecord(row);
+        }
+        NetworkUpdates input = new NetworkUpdates(log.getPoints().get(0));
+        if (input.receive(20,"Wi-Fi",Connection.VALID)!=null) throw new AssertionError("Initial capabilities repeated the first reading");
+        log.readRecord(input.receive(15000,"无默认网络",Connection.OFFLINE).json());
+        if (input.receive(16000,"无默认网络",Connection.OFFLINE)!=null) throw new AssertionError("Duplicate state");
+        log.readRecord(input.receive(50000,"Wi-Fi",Connection.VALID).json());
+        // A change during the 180-second gap and one after the final timed reading do not fill either interval.
+        log.readRecord(input.receive(165000,"Wi-Fi",Connection.PORTAL).json());
+        log.readRecord(input.receive(265000,"移动网络",Connection.VALID).json());
+        java.util.List<ChangeWindow> windows = WatchChangesKt.changeWindows(log);
+        if (windows.size()!=3 || !windows.get(0).getBetweenValidations() || windows.get(0).getUpdates().size()!=2 ||
+            !windows.get(1).getGap() || windows.get(1).getBetweenValidations() || windows.get(2).getAfter()!=null)
+            throw new AssertionError("Only the first pair of validated readings encloses an observed interruption without a gap");
+        if (!log.getEndsEarly() || log.getUnknownGap()!=180005 || log.getDuration()!=240005 ||
+            !log.getNetworks().get("Wi-Fi").getUnvalidated().isEmpty() || !log.getEvents().equals(scheduled.getEvents()) ||
+            !log.csv().equals(scheduled.csv()) || !log.samplingSummary().equals(scheduled.samplingSummary()) ||
+            !log.feedbackStats().equals(scheduled.feedbackStats()) || !log.report().contains("+00:00:15.000  No default network visible"))
+            throw new AssertionError("Only the full report may include extra network observations");
+        log.readRecord(row.put("ms",300003));
+        if (log.getEndsEarly()) throw new AssertionError("The scheduled endpoint was reached");
     }
 
     private static void validationMix() throws Exception {

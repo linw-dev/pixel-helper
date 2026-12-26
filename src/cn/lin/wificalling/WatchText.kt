@@ -30,14 +30,16 @@ internal enum class WatchText {
         else -> value
     }
 
-    fun validation(point: WatchPoint) = if (this == ZH) point.networkState else when (point.validation) {
-        null, Connection.PENDING -> "Unknown"
-        Connection.OFFLINE -> "No default network visible"
-        Connection.PORTAL -> "Sign-in needed"
-        Connection.LOCAL -> "Local only"
-        Connection.WAITING -> "Not validated"
-        Connection.VALID -> "Validated"
-        Connection.BLOCKED -> "Restricted"
+    fun validation(point: WatchPoint) = validation(point.validation)
+
+    fun validation(state: Connection?) = when (state) {
+        null, Connection.PENDING -> invoke("网络状态未知", "Unknown")
+        Connection.OFFLINE -> invoke("未见默认网络", "No default network visible")
+        Connection.PORTAL -> invoke(state.label, "Sign-in needed")
+        Connection.LOCAL -> invoke(state.label, "Local only")
+        Connection.WAITING -> invoke(state.label, "Not validated")
+        Connection.VALID -> invoke(state.label, "Validated")
+        Connection.BLOCKED -> invoke(state.label, "Restricted")
     }
 
     fun path(raw: String) = when (raw) {
@@ -61,9 +63,18 @@ internal enum class WatchText {
     fun capabilities(point: WatchPoint) = if (this == ZH) point.capabilities else
         "Wi-Fi voice ${available(point.wifi)} · Cross-SIM ${available(point.cross)}"
 
-    fun caption(point: WatchPoint) = when (point.validation) {
-        null -> "${voice(point)} · ${capabilities(point)}"
-        Connection.OFFLINE, Connection.PENDING -> validation(point)
-        else -> "${route(point.route)} · ${validation(point)}"
+    fun caption(point: WatchPoint) = point.validation?.let { caption(point.route, it) }
+        ?: "${voice(point)} · ${capabilities(point)}"
+
+    fun caption(network: String, state: Connection) = when (state) {
+        Connection.OFFLINE, Connection.PENDING, Connection.BLOCKED -> validation(state)
+        else -> "${route(network)} · ${validation(state)}"
+    }
+
+    fun updateSummary(log: WatchLog) = when {
+        log.changesUnavailable -> invoke("未能开启补记，定时采集继续", "Change log unavailable. Scheduled recording continued.")
+        log.updates.size == WatchUpdate.LIMIT -> invoke("已达 ${WatchUpdate.LIMIT} 条上限", "Limit reached · ${WatchUpdate.LIMIT}")
+        log.updates.size == 1 -> invoke("1 条补记", "1 update")
+        else -> invoke("${log.updates.size} 条补记", "${log.updates.size} updates")
     }
 }

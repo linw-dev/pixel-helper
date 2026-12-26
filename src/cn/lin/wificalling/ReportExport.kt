@@ -109,11 +109,15 @@ internal fun MainActivity.showWatchInfo(log: WatchLog? = null, snapshot: Boolean
     val body = column()
     val title = getString(if (log == null) R.string.recorder_help else R.string.watch_sampling)
     val preview = buildString {
-        appendLine("${applicationInfo.loadLabel(packageManager)} · $appVersion")
+        val version = if (log == null) appVersion else getString(R.string.watch_viewer_version, appVersion)
+        appendLine("${applicationInfo.loadLabel(packageManager)} · $version")
+        if (log != null) appendLine(getString(R.string.watch_recorded_with, log.config.recordedWith ?: "—"))
         append("${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         if (log != null) {
             appendLine()
             if (snapshot) appendLine(getString(R.string.watch_in_progress))
+            if (log.changesUnavailable) appendLine(watchText.updateSummary(log))
+            else if (log.config.changes) appendLine(getString(R.string.watch_changes_setting))
             append(log.samplingSummary())
         }
     }
@@ -124,6 +128,9 @@ internal fun MainActivity.showWatchInfo(log: WatchLog? = null, snapshot: Boolean
     paragraph(body, getString(R.string.recorder_warning), WARN)
     clickableRow(body, getString(R.string.recorder_feedback), getString(R.string.recorder_browser)) {
         openProject("/issues/new?template=compatibility.yml")
+    }
+    clickableRow(body, getString(R.string.recorder_bug), getString(R.string.recorder_browser)) {
+        openProject("/issues/new?template=bug.yml")
     }
     if (log == null) clickableRow(body, getString(R.string.recorder_source), getString(R.string.recorder_browser)) {
         openProject("")

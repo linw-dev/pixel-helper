@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#073f43">
-<meta name="description" content="Download Pixel Helper Recorder for Android 13+. Record and compare Android network changes locally without root, a SIM, location or internet permission.">
+<meta name="description" content="Download Pixel Helper Recorder for Android 13+. Track Wi-Fi, mobile and VPN changes without root. Pixel 助手采集版 APK 在本机记录网络切换和系统联网验证，无需 Root 或联网权限。">
+<link rel="alternate" hreflang="en" href="https://linw-dev.github.io/pixel-helper/recorder.html?lang=en">
+<link rel="alternate" hreflang="zh-Hans" href="https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh">
+<link rel="alternate" hreflang="x-default" href="https://linw-dev.github.io/pixel-helper/recorder.html">
 <meta property="og:title" content="Pixel Helper Recorder · Pixel 助手采集版">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://linw-dev.github.io/pixel-helper/recorder.html">
@@ -14,7 +17,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Five-minute simulation with 35 seconds without a visible default network between mobile and Wi-Fi.">
-<title>Pixel Helper Recorder · Android 13+</title>
+<title>Pixel Helper Recorder · Android 13+ network recorder APK</title>
 <link rel="icon" href="replay-192.png">
 <link rel="alternate" type="application/atom+xml" title="Pixel Helper releases" href="https://github.com/linw-dev/pixel-helper/releases.atom">
 <style>
@@ -105,22 +108,22 @@ footer span{margin-right:auto}
 <body>
 <header>
   <a class="brand" href="https://github.com/linw-dev/pixel-helper"><img src="replay-192.png" width="37" height="37" alt=""><span data-zh="Pixel 助手">Pixel Helper</span></a>
-  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.4.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
+  <nav><a href="https://github.com/linw-dev/pixel-helper/releases/tag/v4.5.0" data-zh="版本说明">Release notes</a><button id="language">中文</button></nav>
 </header>
 <main>
   <section class="hero">
     <div>
-      <p class="eyebrow" data-zh="网络采集版 4.4.0　·　Android 13 及以上">Recorder 4.4.0　·　Android 13+</p>
-      <h1 data-zh="Wi-Fi 断开后，&#10;手机连上了什么？">When Wi-Fi drops, what takes over?</h1>
-      <p class="lead" data-zh="记录本应用看到的默认网络，回看 Wi-Fi、移动网络和 VPN 的切换，找出 Android 等了多久才通过联网验证。无需 Root、SIM 或定位。">Record the default network Android shows this app. Replay changes between Wi-Fi, mobile and VPN, and see how long validation took. No root, SIM or location needed.</p>
+      <p class="eyebrow" data-zh="网络采集版 4.5.0　·　Android 13 及以上">Recorder 4.5.0　·　Android 13+</p>
+      <h1 data-zh="两次都通过验证，&#10;中间发生了什么？">Both checks passed. What happened in between?</h1>
+      <p class="lead" data-zh="记录 Android 向本应用显示的默认网络，回看 Wi-Fi、移动网络和 VPN 的切换。还可补记两次读数间系统报告的变化。无需 Root、SIM 或定位。">Replay Wi-Fi, mobile and VPN switches on Android. The optional change log shows what Android reported between scheduled readings. No root, SIM or location needed.</p>
       <div class="install">
         <div>
           <div class="actions">
-            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.4.0/pixel-helper-recorder-4.4.0.apk">
+            <a class="download" href="https://github.com/linw-dev/pixel-helper/releases/download/v4.5.0/pixel-helper-recorder-4.5.0.apk">
               <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
               <span data-zh="下载采集版 APK">Download recorder APK</span>
             </a>
-            <a id="walk" href="replay.html#five-minutes" data-zh="回放图中这 5 分钟 →">Replay these five minutes →</a>
+            <a id="walk" href="replay.html#between" data-zh="看一分钟补记示例 →">Try a one-minute example →</a>
             <a id="mix-demo" href="replay.html#mix" data-zh="试着改变 Wi-Fi 时长 →" hidden>Try different Wi-Fi times →</a>
           </div>
           <p class="small" data-zh="下载来自 GitHub。采集版无联网权限。">Hosted on GitHub Releases. The recorder has no internet permission.</p>
@@ -131,13 +134,13 @@ footer span{margin-right:auto}
         </div>
       </div>
       <div class="steps">
-        <button aria-pressed="false" data-image="start">
+        <button id="start" aria-pressed="false" data-image="start">
           <span class="number">1</span><span><strong data-zh="先录 5 分钟">Start with five minutes</strong>
-          <small data-zh="点「开始网络采集」，保留默认的 5 秒间隔和 5 分钟上限，点「确认开始」。可随时停止。">Choose Record network, keep the five-second interval and tap Start recording. Stop at any time.</small></span>
+          <small data-zh="点「开始网络采集」。可按需开启「补记网络变化」，再点「确认开始」。默认每 5 秒读一次。">Choose Record network. To include updates, enable Log changes between readings. Tap Start recording.</small></span>
         </button>
-        <button aria-pressed="true" data-image="result">
-          <span class="number">2</span><span><strong data-zh="回看网络变化">Review the changes</strong>
-          <small data-zh="点「查看本次结果」或从「历史记录」中选择一次采集。打开「回放」，上下两排分别表示网络类型和验证状态。">Choose View results or open a session from History. Replay shows the network above and Android validation below.</small></span>
+        <button aria-pressed="true" data-image="changes">
+          <span class="number">2</span><span><strong data-zh="对照前后两次读数">Look between readings</strong>
+          <small data-zh="点「查看本次结果 → 网络变化补记」，对照定时读数和收到的变化。没有记录也可点「体验采集回放」。">Choose View results → Network change log to see the surrounding readings. Or open Try a replay without recording.</small></span>
         </button>
         <button aria-pressed="false" data-image="timing">
           <span class="number">3</span><span><strong data-zh="查看有没有漏采">Look for gaps</strong>
@@ -150,7 +153,7 @@ footer span{margin-right:auto}
       </div>
     </div>
     <figure>
-      <a class="phone" href="screens/recorder-result-en-4.3.png" target="_blank" rel="noopener"><img width="1080" height="2400" src="screens/recorder-result-en-4.3.png" alt="Replay of a five-minute network recording"></a>
+      <a class="phone" href="screens/recorder-changes-en-4.5.png" target="_blank" rel="noopener"><img width="1080" height="2400" loading="lazy" src="screens/recorder-changes-en-4.5.png" alt="Network changes between two scheduled readings"></a>
       <figcaption aria-live="polite"><span id="position">2 / 4</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
     </figure>
   </section>
@@ -159,7 +162,17 @@ footer span{margin-right:auto}
       <h2 data-zh="安装与使用">Installation and privacy</h2>
       <details open>
         <summary data-zh="已有 Pixel 助手，需要卸载吗？">Can I keep the full app?</summary>
-        <p data-zh="可以。两版各自保存记录，请保留完整版及恢复记录。若已装过 GitHub 发布的 4.3 采集版，请先结束采集，直接覆盖安装。卸载会清除采集历史。">Yes. Each app keeps its own history. Keep the full app and its recovery records. To update Recorder 4.3 from GitHub, finish recording and install over the existing version. Uninstalling erases its history.</p>
+        <p data-zh="请保留完整版及恢复记录，两版各自保存历史。更新 GitHub 发布的采集版时，请先结束采集，直接覆盖安装。卸载会清除采集历史。">Yes. Each app keeps its own history. Keep the full app and its recovery records. To update Recorder from GitHub, finish recording and install over the existing version. Uninstalling erases its history.</p>
+      </details>
+      <details>
+        <summary data-zh="为什么定时验证率是 100%，却有补记？">Why can a 100% rate still have updates?</summary>
+        <p data-zh="定时采样可能错过短暂变化。「补记网络变化」每次默认关闭，开启后另存最多 1,000 条系统上报。时间代表应用收到通知的时刻，可能有延迟或遗漏，无法据此确定实际断网时长。补记不填补空档，也不改变定时统计。">Short changes can fall between readings. The optional log starts off for each session and saves up to 1,000 updates. The app timestamps them on receipt. Updates can be delayed or missed, so they cannot establish outage duration. Scheduled rates and gaps stay unchanged.</p>
+        <a id="changes-video" href="media/changes-en.mp4" data-zh="从历史记录打开 3 条补记（模拟器实录，16 秒）">See three updates from History (16 s, emulator recording)</a>
+      </details>
+      <details>
+        <summary data-zh="怎样在浏览器里回看自己的记录？">How do I replay my own recording?</summary>
+        <p data-zh="打开记录，点「导出采集结果 → 导出逐次 CSV」，保存在本机并保留原文件名。回放页点「打开本机 CSV」，网页从文件名识别采样间隔，文件留在当前标签页。补记只在应用和完整 TXT 中显示，请勿公开上传文件。">Open a session and choose Export session → Export sample CSV. Save it locally and keep the filename so the viewer can read the interval. Choose Open local CSV in the viewer. The file stays in that tab. Only the app and full TXT report show the extra updates. Keep exports private.</p>
+        <a href="replay.html#network" data-zh="打开回放页 →">Open the viewer →</a>
       </details>
       <details>
         <summary data-zh="怎样收到新版提醒？">How can I hear about updates?</summary>
@@ -175,7 +188,7 @@ footer span{margin-right:auto}
       <details>
         <summary data-zh="哪些数据留在手机上？">What stays on the phone?</summary>
         <p data-zh="最近 8 次记录包含开始时间、采样设置、相对时间、网络类型和验证状态。不保存 Wi-Fi 名称、IP 地址或 SIM 标识。通知可选。你选择的导出位置可能会同步到云端。">The latest eight sessions include start time, sampling settings, elapsed time, network type and validation. No Wi-Fi names, IP addresses or SIM identifiers are saved. Notifications are optional. Your chosen export destination may sync files to the cloud.</p>
-        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.4.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
+        <a href="https://github.com/linw-dev/pixel-helper/blob/v4.5.0/recorder/AndroidManifest.xml" data-zh="查看权限清单 →">Read the Android manifest →</a>
       </details>
       <details>
         <summary data-zh="可以记录真实的 Wi-Fi 通话状态吗？">Can I record Wi-Fi Calling?</summary>
@@ -190,7 +203,7 @@ footer span{margin-right:auto}
       <p data-zh="欢迎反馈机型、系统版本、是否提前停止和采样间隔。先核对「查看采样详情」中的内容再选择复制。公开反馈请勿附上 CSV、原始日志、地址或个人标识。">The model, Android version, sampling interval and whether you stopped early are useful. Review Sampling details before copying. Keep CSV files, logs, addresses and personal identifiers out of public issues.</p>
       <div class="links">
         <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml" data-zh="反馈设备兼容性 →">Share device results →</a>
-        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-440" data-zh="查看实测记录 →">Read test results →</a>
+        <a id="results" href="https://github.com/linw-dev/pixel-helper/blob/main/docs/validation.md#recorder-450" data-zh="查看实测记录 →">Read test results →</a>
       </div>
     </section>
   </div>
@@ -207,7 +220,8 @@ const byId=id=>document.getElementById(id);
 const steps=Array.from(document.querySelectorAll(".steps button"));
 const picture=document.querySelector(".phone");
 let zh=(new URLSearchParams(location.search).get("lang")||navigator.language).startsWith("zh");
-let current=location.hash==="#mix"?3:1;
+const initial=steps.findIndex(step=>"#"+step.dataset.image===location.hash);
+let current=initial<0?1:initial;
 function show(index) {
   current=index;
   steps.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
@@ -215,7 +229,7 @@ function show(index) {
   const mix=step.dataset.image==="mix";
   byId("walk").hidden=mix;
   byId("mix-demo").hidden=!mix;
-  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+(mix?"-4.4.png":"-4.3.png");
+  const name="screens/recorder-"+step.dataset.image+"-"+(zh?"zh":"en")+(mix?"-4.4.png":"-4.5.png");
   picture.href=name;
   picture.firstElementChild.src=name;
   picture.firstElementChild.alt=step.querySelector("strong").textContent;
@@ -223,20 +237,22 @@ function show(index) {
 }
 function translate() {
   document.documentElement.lang=zh?"zh-CN":"en";
-  document.title=zh?"Pixel 助手采集版 · Android 13+":"Pixel Helper Recorder · Android 13+";
+  document.title=zh?"Pixel 助手网络采集版 · Android 13+ APK 下载与安装":"Pixel Helper Recorder · Android 13+ network recorder APK";
   for(const item of document.querySelectorAll("[data-zh]")) {
     item.dataset.en??=item.textContent;
     item.textContent=zh?item.dataset.zh:item.dataset.en;
   }
   byId("language").textContent=zh?"English":"中文";
   byId("sampling-video").href=zh?"media/sampling-zh.mp4":"media/sampling-en.mp4";
-  for(const link of document.querySelectorAll('.actions a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
+  byId("changes-video").href=zh?"media/changes-zh.mp4":"media/changes-en.mp4";
+  for(const link of document.querySelectorAll('a[href*="replay.html"]')) link.search=zh?"?lang=zh":"?lang=en";
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
-  byId("results").hash=zh?"":"recorder-440";
+  byId("results").hash=zh?"":"recorder-450";
   show(current);
 }
 steps.forEach((step,index)=>step.onclick=()=>{
+  if(location.protocol!=="file:") history.replaceState(null,"","#"+step.dataset.image);
   show(index);
   if(matchMedia("(max-width:660px)").matches) picture.scrollIntoView({block:"center"});
 });

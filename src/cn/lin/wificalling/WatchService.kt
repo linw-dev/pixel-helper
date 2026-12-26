@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -34,6 +36,7 @@ class WatchService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val archive by lazy { WatchArchive(this) }
     private var input: WatchInput = NetworkInput
+    private var changeListener: ConnectivityManager.NetworkCallback? = null
     private var started = 0L
     private lateinit var config: WatchConfig
     private var count = 0
@@ -97,6 +100,77 @@ class WatchService : Service() {
         }
     }
 
+    // Subscribe only after the first scheduled reading has created the archive.
+    private fun listenForChanges(first: WatchPoint) {
+        val changes = NetworkUpdates(first)
+        val listener = object : ConnectivityManager.NetworkCallback() {
+            private var current: Network? = null
+            private var status: Pair<String, Connection>? = null
+            private var blocked: Boolean? = null
+
+            override fun onAvailable(network: Network) {
+                current = network
+                status = null
+                blocked = null
+            }
+
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (network != current) return
+                status = caps.transportKind.label to caps.validationState
+                report()
+            }
+
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                if (network != current) return
+                this.blocked = blocked
+                report()
+            }
+
+            // The first capabilities callback precedes the app-specific blocked status.
+            private fun report() {
+                when (blocked) {
+                    true -> record("未知", Connection.BLOCKED)
+                    false -> status?.let { record(it.first, it.second) }
+                    null -> return
+                }
+            }
+
+            override fun onLost(network: Network) {
+                if (network != current) return
+                current = null
+                record("无默认网络", Connection.OFFLINE)
+            }
+
+            private fun record(route: String, state: Connection) {
+                val elapsed = SystemClock.elapsedRealtime() - started
+                if (stopped || elapsed >= config.minutes * 60_000L) return
+                val update = changes.receive(elapsed, route, state) ?: return
+                saveChange(update.json())
+                if (changes.full) stopListening()
+            }
+        }
+        try {
+            getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(listener, main)
+            changeListener = listener
+        } catch (_: RuntimeException) {
+            saveChange(JSONObject().put("changesUnavailable", true))
+        }
+    }
+
+    private fun saveChange(row: JSONObject) {
+        io.execute {
+            runCatching { archive.append(config, row) }.onFailure {
+                main.post { finish(R.string.watch_interrupted, notify = true) }
+            }
+        }
+    }
+
+    private fun stopListening() {
+        val listener = changeListener ?: return
+        changeListener = null
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(listener)
+    }
+
     private fun capture() {
         if (stopped) return
         val begin = SystemClock.elapsedRealtime()
@@ -140,6 +214,7 @@ class WatchService : Service() {
                     finish(R.string.watch_deadline, notify = true)
                     return@post
                 }
+                if (first && config.networkOnly && config.changes) listenForChanges(point)
                 latest = point
                 if (point.elapsed / 60_000 != lastUpdate) {
                     lastUpdate = point.elapsed / 60_000
@@ -156,13 +231,18 @@ class WatchService : Service() {
         stopped = true
         latest = null
         message = reason
-        if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), getString(reason))
-        stopSelf()
+        fun complete() {
+            if (notify) sessionResult(RESULT_ID, CHANNEL, OPEN, R.drawable.ic_pulse, getString(R.string.watch_finished), getString(reason))
+            stopSelf()
+        }
+        // Drain changes accepted before Stop before exposing the result for reading or deletion.
+        if (current?.changes == true) io.execute { main.post { complete() } } else complete()
     }
 
     override fun onDestroy() {
         if (!stopped) message = R.string.watch_system_stop
         stopped = true
+        stopListening()
         input.stop()
         main.removeCallbacksAndMessages(null)
         io.execute { input.close() }

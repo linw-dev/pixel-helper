@@ -6,7 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#073f43">
-<meta name="description" content="Compare Pixel Helper recordings locally. Explore Wi-Fi Calling, Android validation, gaps and LTE or 5G signal changes by channel.">
+<meta name="description" content="Replay Wi-Fi Calling and Android network changes locally. Compare Pixel Helper CSVs without uploading them. 离线回放网络切换、IMS 注册和语音能力，对比 LTE 和 5G 信号。">
+<link rel="alternate" hreflang="en" href="https://linw-dev.github.io/pixel-helper/replay.html?lang=en">
+<link rel="alternate" hreflang="zh-Hans" href="https://linw-dev.github.io/pixel-helper/replay.html?lang=zh">
+<link rel="alternate" hreflang="x-default" href="https://linw-dev.github.io/pixel-helper/replay.html">
 <meta property="og:title" content="Pixel Helper Replay · Pixel 助手离线回放">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://linw-dev.github.io/pixel-helper/replay.html">
@@ -15,7 +18,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Five-minute simulation with 35 seconds without a visible default network between mobile and Wi-Fi.">
-<title>Pixel 助手 · 采集回放</title>
+<title>Pixel 助手 · 网络切换和 Wi-Fi 通话离线回放</title>
 <style>
 :root {
   color-scheme:light dark;
@@ -92,6 +95,13 @@ fieldset legend { padding:0; font-size:14px; font-weight:650; margin-bottom:8px 
 .modes input:checked + span { background:var(--teal); color:var(--surface) }
 .modes input:focus-visible + span { outline:3px solid var(--nr) }
 fieldset output { display:block; margin-top:10px; color:var(--ink) }
+#walk-changes { margin-top:12px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
+#walk-changes h2 { font-size:16px }
+#walk-changes dl { display:grid; grid-template-columns:auto 1fr; gap:7px 12px; margin:12px 0; font-size:14px }
+#walk-changes dt { color:var(--muted) }
+#walk-changes time { margin-right:10px }
+#walk-changes b { color:var(--teal) }
+#walk-changes a { display:inline-block; margin-top:10px; font-size:14px; font-weight:650 }
 .panels { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:18px; align-items:start; margin-top:18px }
 .panel,dialog { background:var(--surface); color:var(--ink); border-radius:22px; padding:var(--pad); border:1px solid var(--line) }
 .panel { min-width:0 }
@@ -104,6 +114,8 @@ h2 { font-size:18px; line-height:1.3; letter-spacing:-.015em }
 #status div:only-child { grid-column:1 / -1 }
 #status dt { color:var(--muted); font-size:13px }
 #status dd { font-weight:650; margin-top:2px; overflow-wrap:anywhere }
+#cross { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:-8px 0 18px; padding-top:9px; border-top:1px solid var(--line); font-size:14px }
+#cross-rates { display:flex; flex-wrap:wrap; gap:4px 14px }
 figure { --rail:48px }
 #plot { position:relative; margin-left:var(--rail); touch-action:pan-y; cursor:crosshair; user-select:none }
 #plot svg { display:block; width:100%; overflow:hidden }
@@ -245,6 +257,21 @@ dialog .actions { margin-bottom:18px }
       <label><input type="radio" name="walk" value="minute"><span data-en="Every 60 s">每 60 秒</span></label>
     </div>
     <output id="walk-result"></output>
+    <section id="walk-changes" hidden>
+      <h2 data-en="Between two readings · Simulated changes">两次定时读数之间 · 模拟补记</h2>
+      <dl>
+        <dt><time>08:01:00</time><span data-en="Scheduled">定时</span></dt>
+        <dd data-en="Mobile · Validated">移动网络 · 已验证</dd>
+        <dt><time>08:01:15</time><b data-en="Notification">补记</b></dt>
+        <dd data-en="No default visible">未见默认网络</dd>
+        <dt><time>08:01:50</time><b data-en="Notification">补记</b></dt>
+        <dd data-en="Wi-Fi · Validated">Wi-Fi · 已验证</dd>
+        <dt><time>08:02:00</time><span data-en="Scheduled">定时</span></dt>
+        <dd data-en="Wi-Fi · Validated">Wi-Fi · 已验证</dd>
+      </dl>
+      <p class="note" data-en="Notification times show when the app received each update. Delays can occur, so these times cannot establish how long an outage lasted. On Android, “Log changes between readings” is off by default. Entries appear only in the app and full TXT report. Scheduled statistics and CSV files stay unchanged.">补记标注收到系统通知的时刻。通知可能延迟，无法据此确定实际断网时长。安卓端的「补记网络变化」默认关闭。补记只在应用和完整 TXT 报告中显示，不计入定时统计，也不写入 CSV。</p>
+      <a id="enable-changes" target="_blank" rel="noopener noreferrer" data-en="Find the change log switch on Android ↗">在安卓上找到补记开关 ↗</a>
+    </section>
   </fieldset>
   <fieldset id="experiment" hidden>
     <legend data-en="Simulate one minute from 08:04:30 to 08:05:30">模拟 08:04:30 至 08:05:30 这一分钟</legend>
@@ -279,6 +306,10 @@ dialog .actions { margin-bottom:18px }
         <span id="source"><span id="meta"></span><button class="link" id="edit-interval" data-en="Change interval" hidden>更改间隔</button></span>
       </div>
       <dl id="status" aria-live="polite"></dl>
+      <div id="cross" hidden>
+        <span id="cross-reading" aria-live="polite"><span data-en="Cross-SIM voice">跨卡语音</span> · <strong id="cross-now"></strong></span>
+        <small id="cross-rates"></small>
+      </div>
       <figure>
         <div id="plot" aria-hidden="true">
           <div class="labels"><span id="upper"></span><span id="lower"></span><span id="high"></span><span id="low"></span></div>
@@ -336,7 +367,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的 CSV。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.4.1 · Report on GitHub ↗">回放页 4.4.1 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.5 · Report on GitHub ↗">回放页 4.5 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="options" aria-labelledby="interval-title">
@@ -478,6 +509,8 @@ const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 let summary, baseline;
 const fiveMinutes = 300000;
+const walks = {all:"#five-minutes",skip:"#skip-seven",minute:"#between"};
+const walkMode = () => Object.keys(walks).find(mode => walks[mode] === location.hash);
 let zoomed = false, from, to;
 const keys = ["LTE", "NR"];
 const knownRoutes = new Map([["Wi-Fi","Wi-Fi"],["移动网络","Mobile"],["VPN","VPN"],["无默认网络","No default"],
@@ -797,6 +830,8 @@ function showBounds(titles) {
 function sessionTotals(points, firstUnvalidated) {
   const totals = [[0,0],[0,0]], routes = new Map(), unvalidated = new Map();
   const network = !!points[0].validation;
+  // Even a single final reading can report a state without contributing time.
+  const cross = !network && points.some(p => p.cross != null) ? [0,0] : null;
   let longest = 0, gaps = 0, gapTime = 0;
   function add(pair, flag, dt) {
     if (flag == null) return;
@@ -815,6 +850,7 @@ function sessionTotals(points, firstUnvalidated) {
     const second = network ? prev.validated : prev.wifi;
     add(totals[0],first,dt);
     add(totals[1],second,dt);
+    if (cross) add(cross,prev.cross,dt);
     if (network && second === false) {
       const state = prev.validation;
       if (!unvalidated.has(state)) firstUnvalidated?.set(state,prev.ms);
@@ -826,7 +862,7 @@ function sessionTotals(points, firstUnvalidated) {
     }
   }
   totals.push(routes.get("Wi-Fi") || [0,0]);
-  return {totals,routes,unvalidated,interval,duration:points.at(-1).ms,count:points.length,
+  return {totals,routes,unvalidated,cross,interval,duration:points.at(-1).ms,count:points.length,
           first:points[0].ms,longest,gaps,gapTime};
 }
 
@@ -1104,6 +1140,18 @@ function summarize() {
     part.append(element("dt",titles[i]),dd);
     $("totals").append(part);
   });
+  $("cross").hidden = !summary.cross && !baseline?.cross;
+  const crossRates = $("cross-rates");
+  crossRates.replaceChildren();
+  if (!$("cross").hidden) {
+    function describeCross(pair) {
+      if (!pair) return say("未上报","Not reported");
+      return pair[1] ? rate(...pair)+" ("+times(...pair)+")" : times(...pair);
+    }
+    if (baseline) crossRates.append(element("span",say("基准 ","Baseline ")+describeCross(baseline.cross)));
+    crossRates.append(element("span",say("本次可用率 ","Current availability ")+describeCross(summary.cross)));
+    if (summary.cross && baseline?.cross) crossRates.append(element("strong",difference(...summary.cross,...baseline.cross)));
+  }
   $("comparison").hidden = demo && !baseline;
   $("compare").hidden = demo;
   $("compare").textContent = baseline ? say("结束对比","End comparison") : say("对比另一份 CSV","Compare another CSV");
@@ -1270,7 +1318,10 @@ function select(ms) {
       detail(say("WLAN 语音","Wi-Fi voice"),available(p.wifi));
     }
   }
-  $("scrub").setAttribute("aria-valuetext",$("stamp").textContent+" · "+Array.from(status.children,div=>div.children[1].textContent).join(" · "));
+  const values = Array.from(status.children,div=>div.children[1].textContent);
+  $("cross-now").textContent = $("cross").hidden ? "" : available(gap ? null : p.cross);
+  if (!$("cross").hidden) values.push($("cross-reading").textContent);
+  $("scrub").setAttribute("aria-valuetext",$("stamp").textContent+" · "+values.join(" · "));
   $("levels").replaceChildren(...keys.map(rat => {
     const dbm = gap ? null : p[rat]?.dbm;
     return element("span",rat+" RSRP  "+(dbm == null ? "—" : dbm+" dBm"));
@@ -1282,30 +1333,32 @@ function render() {
   duration = readings.at(-1).ms;
   networkOnly = !!readings[0].validation;
   document.documentElement.lang = chinese ? "zh-CN" : "en";
-  document.title = say("Pixel 助手 · 采集回放","Pixel Helper · Session replay");
+  document.title = say("Pixel 助手 · 网络切换和 Wi-Fi 通话离线回放","Pixel Helper · Offline network and Wi-Fi Calling replay");
   document.querySelectorAll("[data-en]").forEach(node => {
     node.dataset.zh ??= node.textContent;
     node.textContent = say(node.dataset.zh,node.dataset.en);
   });
   $("language").textContent = say("English","中文");
   $("recorder").search = say("?lang=zh","?lang=en");
+  $("enable-changes").href = $("recorder").href+"#start";
   $("heading").textContent = !demo ? say("回看本机采集","Your session") : networkOnly
     ? say("连上 Wi-Fi 就能上网吗？","Wi-Fi connected. Internet ready?")
     : say("Wi-Fi 连回来了，通话呢？","Wi-Fi is back. Is Wi-Fi Calling ready?");
   const experiment = demo && location.hash === "#compare";
   const mix = demo && location.hash === "#mix";
-  const walk = demo && location.hash === "#five-minutes";
+  const walk = demo && walkMode();
   $("experiment").hidden = !experiment;
   $("mix-options").hidden = !mix;
   $("walk-options").hidden = !walk;
+  $("walk-changes").hidden = !walk || interval !== 60;
   if (walk) {
     $("heading").textContent = say("未见网络，还是漏采？","No network or no readings?");
     $("story").textContent = say("这段五分钟模拟回放取自模拟器的网络切换顺序。08:01:15 至 08:01:50，有 35 秒未见默认网络。",
       "This five-minute simulation follows an emulator run. No default network was visible for 35 seconds, from 08:01:15 to 08:01:50.");
     const mode = $("walk-options").querySelector(":checked").value;
     $("walk-result").textContent = mode === "minute"
-      ? say("6 次读数都按时到达。08:01 和 08:02 都通过了验证，中间的 35 秒一次也没采到。即使空档为零，100% 也可能漏掉短暂中断。",
-        "All six readings arrived on time. Android reported validation at 08:01 and 08:02. The 35 seconds fell between them, so the rate is 100% with no sampling gaps.")
+      ? say("6 次定时读数都按时到达，验证率 100%，空档 0 次。模拟的 35 秒中断落在 08:01 和 08:02 两次读数之间。",
+        "All six scheduled readings arrived on time, with 100% validation and no sampling gaps. The simulated 35-second interruption fell between the 08:01 and 08:02 readings.")
       : mode === "skip" ? say("每 5 秒采一次，漏掉 7 次后，08:01:10 到 08:01:50 之间相隔 40 秒。100% 只代表剩下的 4 分 20 秒。",
         "At five-second intervals, skipping seven readings leaves a 40-second gap from 08:01:10 to 08:01:50. The 100% rate covers only the remaining 4 minutes and 20 seconds.")
       : say("61 次读数中，连续 7 次未见默认网络。系统验证通过了 4 分 25 秒，占 5 分钟的 88.3%。",
@@ -1355,7 +1408,7 @@ function render() {
   $("alternate").href = networkOnly ? "#calling" : "#network";
   $("alternate").textContent = networkOnly ? say("体验通话回放 →","Try Wi-Fi Calling replay →") : say("体验免 Root 网络采集 →","Try network replay without root →");
   $("walk-demo").hidden = !demo;
-  $("walk-demo").href = walk ? "#network" : "#five-minutes";
+  $("walk-demo").href = walk ? "#network" : "#skip-seven";
   $("walk-demo").textContent = walk ? say("体验 Wi-Fi 登录验证 →","Try Wi-Fi sign-in →") : say("试试漏采 7 次 →","Try skipping seven readings →");
   $("compare-demo").hidden = !demo;
   $("compare-demo").href = experiment ? "#network" : "#compare";
@@ -1520,6 +1573,7 @@ function recorderExample(mode) {
 }
 $("walk-options").onchange = e => {
   if (!demo) return;
+  if (location.protocol !== "file:") history.replaceState(null,"",walks[e.target.value]);
   recorderExample(e.target.value);
   $("kind").value = "";
   render();
@@ -1559,9 +1613,10 @@ function reset() {
   const network = location.hash === "#network" || location.hash === "#channels";
   $("by-network").open = location.hash === "#mix";
   cursor = network ? 45000 : 300000;
-  if (location.hash === "#five-minutes") {
-    $("walk-options").querySelector('[value="all"]').checked = true;
-    recorderExample("all");
+  const mode = walkMode();
+  if (mode) {
+    $("walk-options").querySelector('[value="'+mode+'"]').checked = true;
+    recorderExample(mode);
   } else if (location.hash === "#mix") {
     $("mix-options").querySelector('[value="2"]').checked = true;
     baseline = sessionTotals(mixExample("base"));

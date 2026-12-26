@@ -1,10 +1,10 @@
 # Pixel Helper · Pixel 助手
 
-[中文说明](README.zh-CN.md) · [Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
+[中文说明](README.zh-CN.md) · [Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
 
-Record the default network Android shows this app, replay the switch to mobile data and see how long Wi-Fi took to pass Android’s internet check when you came back.
+Record the default network Android shows this app. Replay switches between Wi-Fi, mobile and VPN, and see what Android reported between two successful checks.
 
-**[Download Pixel Helper Recorder 4.4.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.4.0/pixel-helper-recorder-4.4.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.4.0)
+**[Download Pixel Helper Recorder 4.5.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.5.0/pixel-helper-recorder-4.5.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.5.0)
 
 <details>
 <summary>On a computer? Scan to open the installation guide on your phone.</summary>
@@ -13,14 +13,14 @@ Record the default network Android shows this app, replay the switch to mobile d
 
 </details>
 
-[![Replay a five-minute simulation with Wi-Fi, mobile and 35 seconds without a visible default network](docs/network-preview.png)](https://linw-dev.github.io/pixel-helper/replay.html#five-minutes)
+[![Replay a five-minute simulation with Wi-Fi, mobile and 35 seconds without a visible default network](docs/network-preview.png)](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes)
 
 | Edition | What you can do |
 | --- | --- |
 | [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
 | [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
-**Updating Recorder 4.3 from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. [See the upgrade test](docs/validation.md#recorder-440). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
+**Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. [See the upgrade test](docs/validation.md#recorder-450). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
 
 Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
 
@@ -32,21 +32,31 @@ Recorder installs alongside the full app. Each keeps its own history. Keep the f
 
 The recorder reads Android’s network state without sending probes or saving Wi-Fi names or IP addresses. Android can hide a default network from a restricted app. Validation cannot guarantee access to any particular site.
 
+### What happened between two checks?
+
+[Try the one-minute example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Android reported a validated connection at **08:01** and **08:02**. In between, two simulated updates show no visible default network at **08:01:15** and validated Wi-Fi at **08:01:50**. You can also try this in **Try a replay → Network demo**.
+
+Turn on **Log changes between readings** when starting a network recording. In the results, open **Network change log** to see each update alongside the surrounding scheduled readings. Android can delay or omit updates. The timestamps show when the app heard about a change and cannot establish the exact duration of an outage.
+
+This option starts off for each session. Up to 1,000 changes appear on the device and in the full TXT report. Scheduled counts, gaps, rates and CSV exports stay unchanged.
+
+[Watch the 16-second emulator recording](https://linw-dev.github.io/pixel-helper/media/changes-en.mp4). The five-minute run had all six planned readings and a 100% validation rate. Open the change log to see three updates between readings two and three.
+
 ### Explore simulated recordings in a browser
 
 [No network or no readings?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes) In this five-minute simulation, no default network is visible for 35 seconds. The timing follows [an emulator recording](docs/validation.md#recorder-430), rounded to five-second intervals. Try three ways of sampling the same events or [watch the 24-second video](https://linw-dev.github.io/pixel-helper/media/sampling-en.mp4).
 
 | Setting | Readings | Android validated | What happened |
 | --- | ---: | ---: | --- |
-| Every 5 s | 61 | 88.3% | Seven consecutive readings showed no default network. |
-| Skip seven | 54 | 100% | A 40-second gap left 4 minutes and 20 seconds of known time. |
-| Every 60 s | 6 | 100% | All six readings arrived on time. The entire interruption fell between two of them. |
+| [Every 5 s](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#five-minutes) | 61 | 88.3% | Seven consecutive readings showed no default network. |
+| [Skip seven](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#skip-seven) | 54 | 100% | A 40-second gap left 4 minutes and 20 seconds of known time. |
+| [Every 60 s](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) | 6 | 100% | All six readings arrived on time. The entire interruption fell between two of them. |
 
 Expand **Sampling details** below the timeline to see where time went. The viewer separates the wait for the first reading, gaps between readings and time with an unknown state. Compare two CSVs to see both sets of timings side by side. CSVs omit the planned duration, so check the full target in the Android app.
 
 [Where did the 75 unvalidated seconds go?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) Expand **Time without Android validation** under the timeline. In this simulation, Android required sign-in for **60 seconds** starting at **08:00:45**. At **08:03:15** the app lost sight of the default network for **15 seconds**. Select either time to jump there. The upper track shows the network and the lower track shows validation.
 
-The [web viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) (4.4.1) also compares the time in each state across two network CSVs. Percentages use each recording’s known time. Choose **Download offline viewer** on that page for the updated HTML. The 4.4.0 release includes the earlier viewer.
+Open two network CSVs to compare time in each state. Percentages use each recording’s known time. If the intervals differ, the longer one can miss brief changes.
 
 [Does 100% beat 95%?](https://linw-dev.github.io/pixel-helper/replay.html#compare) In the second recording, Android validated all nine known minutes. Try changing the missing minute. The full rate could be as low as 90%, five percentage points below the baseline. The controls affect only this example.
 
@@ -61,6 +71,7 @@ Expand **Wi-Fi to Android validation** below the graph to jump to both ends of t
 - **On Android**, open **Try a replay → Voice demo** in Recorder. Simulated examples leave no history. Tap **Wi-Fi to voice availability** to inspect the first Wi-Fi reading and the first sign of voice availability. The actual transition may have happened earlier. Live IMS recording requires the full app and direct root.
 - **In a browser**, open [the viewer](docs/replay.html) locally or use the hosted version. Choose **Open local CSV** and select a file from **Export session → Export sample CSV**. The viewer reads the interval from filenames made by 4.1 or later. For older or renamed files, choose the original interval when prompted. Use **Change interval** to correct it. The file stays in the tab.
 - **Compare two sessions** by opening the first CSV, then choosing **Compare another CSV**. Use two network-only recordings or two IMS recordings. The graph follows the second session. The cards show both sessions’ known times and the difference in percentage points. The first file is reduced to totals in memory. Different observation conditions can affect the result.
+- **Cross-SIM voice.** If an IMS CSV reports this field, the viewer shows the selected reading and availability over known time, even if the state never changed. A blank field stays unknown.
 - **Offline**, open the [hosted viewer](https://linw-dev.github.io/pixel-helper/replay.html#network) online once. When the footer says **Ready offline**, you can reopen it without a connection. Choose **Install viewer** if your browser offers it, or **Download offline viewer** to keep a single HTML file. Both include all six examples. Neither stores imported CSVs. The browser viewer cannot record your phone’s network.
 
 ### Why the overall rate can fall
@@ -79,7 +90,7 @@ In the full app, open **主服务对比 → 预览 CSV** and save the file. Choo
 
 ## Screenshots
 
-[Set up a five-minute recording](docs/screens/recorder-start-en-4.3.png) · [Replay the result](docs/screens/recorder-result-en-4.3.png) · [Check sampling gaps](docs/screens/recorder-timing-en-4.3.png) · [Compare at the same split](docs/screens/recorder-mix-en-4.4.png)
+[Start a recording](docs/screens/recorder-start-en-4.5.png) · [See changes between readings](docs/screens/recorder-changes-en-4.5.png) · [Check sampling gaps](docs/screens/recorder-timing-en-4.5.png) · [Replay a session](docs/screens/recorder-result-en-4.3.png) · [Compare at the same split](docs/screens/recorder-mix-en-4.4.png)
 
 | Record without root | Compare two recordings | Wi-Fi sign-in | Wi-Fi Calling |
 | :---: | :---: | :---: | :---: |
@@ -126,8 +137,8 @@ The build runs offline once the tools are installed. Pick the edition you need.
 
 | Command | Output | Signing key |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.4.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.4.0.apk` | `.signing/local-debug.p12` by default |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.5.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.5.0.apk` | `.signing/local-debug.p12` by default |
 
 Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the release recorder and the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 
