@@ -21,6 +21,12 @@
 
 到时自动结束。结束后终止应用的后台进程，再点完成通知，新进程打开了对应记录。**定时读数 6 / 6，系统验证率 100.0%，采样空档 0 次，标记 2 次，补记 3 条。** 首末读数在第 0.012 和 300.092 秒，按导出的毫秒时间计算，最长间隔 60.079 秒。
 
+## 30 分钟内标记 4 次，跨过第 5 分钟
+
+同一台模拟器上使用正式签名的 4.6.0，每 15 秒一次，关闭补记。每次在应用内点「标记此刻」后熄屏。标记分别落在 +00:00:05.023、+00:03:42.088、+00:05:35.157、+00:07:14.020。到时自动停止，确认服务已结束时模拟器仍然熄屏。
+
+重新启动应用后，从历史记录打开这次采集，定时读数 **121 / 121**，空档 0 次，标记 4 次。「回看最集中的 5 分钟」找到了[08:43:22 至 08:48:22 的 3 个标记](screens/recorder-window-en-4.6.png)，覆盖第 5 分钟前后的三个时刻。点中间的圆点，打开[原记录的第 3 个标记](screens/recorder-window-mark-en-4.6.png)，前后两次定时读数在 +00:05:30.003 与 +00:05:45.122。全程未切换网络。
+
 ## 从 4.5.0 升级，回看前一晚的 8 小时
 
 4.5.0 熄屏采集 8 小时并自动结束后，直接覆盖安装 4.6.0。[采样详情](screens/recorder-upgrade-en-4.6.png)显示采集版本 4.5.0、查看版本 4.6.0。旧记录保留 **481 / 481 次定时读数、1 条补记、0 次空档**。最长间隔仍为 60.182 秒。
@@ -51,6 +57,8 @@ On 26 December 2026 UTC, we tested the release-signed APK (40600) on an Android 
 [My marks](screens/recorder-marks-en-4.6.png) shows both adjacent readings and the closest update on each side within that interval. The [timeline](screens/recorder-changes-en-4.6.png) opens the full change log. The app timestamps updates on receipt. Updates may arrive late or be missed, so they cannot establish outage duration or the cause of a stall.
 
 Recording stopped at the time limit. We terminated the background app process and tapped the completion notification. A new process opened the correct recording with **6/6 scheduled readings, 100.0% Android validation, zero gaps, two marks and three updates**. First and last readings arrived at 0.012 and 300.092 seconds. The longest interval calculated from the exported timestamps was 60.079 seconds.
+
+**Four marks across a five-minute boundary.** In a separate 30-minute test on the same emulator we set a 15-second interval, left the change log off and turned the screen off after each mark. We kept the network unchanged. The marks fell at +00:00:05.023, +00:03:42.088, +00:05:35.157 and +00:07:14.020. The service had stopped at the limit while the screen was still off. Relaunching the app showed **121/121 readings**, zero gaps and all four marks. The [busiest window, 08:43:22 to 08:48:22](screens/recorder-window-en-4.6.png), included the last three marks. Tapping its middle dot [opened mark 3 of 4](screens/recorder-window-mark-en-4.6.png), between readings at +00:05:30.003 and +00:05:45.122.
 
 **Upgrade from 4.5.0.** We installed 4.6.0 over 4.5.0 after an eight-hour screen-off recording. [Sampling details](screens/recorder-upgrade-en-4.6.png) identified both versions and retained 481 of 481 scheduled readings, one update, zero gaps and a longest interval of 60.182 seconds. Choosing **Find the busiest five minutes → Network change log** [zoomed to 03:52:02–03:57:02](screens/recorder-long-en-4.6.png). The range held after switching tabs. Tapping the purple tick opened the update at +04:01:10.454, about 50 seconds before the next scheduled reading.
 
