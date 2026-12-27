@@ -67,6 +67,26 @@ figure{text-align:center}
 .phone{display:block;max-width:286px;margin:auto;border-radius:35px;border:6px solid #12383a;overflow:hidden;box-shadow:0 14px 40px #003d3421;cursor:zoom-in}
 .phone img{display:block;width:100%;height:auto}
 figcaption{margin-top:18px}
+#sampling{display:grid;grid-template-columns:2fr 3fr;gap:20px clamp(32px,5vw,62px);align-items:center;margin-top:26px;padding:clamp(24px,4vw,44px);border-radius:28px;background:var(--card);border:1px solid var(--line);scroll-margin-top:12px;font-variant-numeric:tabular-nums}
+#sampling h2{margin:8px 0 12px;line-height:1.2}
+#sampling label{display:flex;justify-content:space-between;font-size:15px;font-weight:620;margin-top:14px}
+#sampling output,#sampling button{font-weight:680;color:var(--green)}
+#sampling input{display:block;width:100%;margin:0;height:36px;cursor:pointer;accent-color:var(--green)}
+#sampling button{font-size:14px;min-height:34px;text-decoration:underline;text-underline-offset:4px}
+#sampling table{border-collapse:collapse;width:100%;font-size:15px}
+#sampling th{text-align:left;font-weight:640}
+#sampling td,#sampling th{padding:11px 0;white-space:nowrap}
+#sampling td:last-child,#sampling th:last-child{text-align:right}
+#sampling tr>*:nth-child(2){width:100%;padding-inline:16px}
+#sampling thead th{font-size:13px;color:var(--muted);font-weight:550}
+.scale{display:flex;justify-content:space-between}
+.strip{position:relative;height:17px;background:var(--bg);border-radius:5px;overflow:hidden}
+.strip i{display:block;position:absolute;height:100%;background:#e78a33}
+.strip:after{position:absolute;content:"";inset:0;border-right:1px solid var(--muted);background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px var(--step));opacity:.45}
+#simulated .strip i{background:#9172da}
+#simulated .strip:after{display:none}
+#simulated{border-bottom:1px solid var(--line)}
+#sampling .small{margin-top:12px}
 .lower{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,70px);padding:48px clamp(6px,3vw,38px)}
 h2{font-size:28px;margin-bottom:20px}
 details{border-top:1px solid var(--line);padding:15px 0}
@@ -77,6 +97,7 @@ details a,.evidence a{display:inline-block;margin-top:10px;font-size:15px}
 footer{border-top:1px solid var(--line);flex-wrap:wrap;justify-content:start;padding-block:20px 40px}
 footer span{margin-right:auto}
 @media(max-width:800px){
+  #sampling{grid-template-columns:1fr;gap:8px}
   .hero{grid-template-columns:minmax(0,1fr) 230px;gap:25px;padding:24px}
   header{padding-block:16px}
   .steps{margin-top:22px}
@@ -86,6 +107,9 @@ footer span{margin-right:auto}
   .phone{border-radius:28px}
 }
 @media(max-width:660px){
+  #sampling{padding:22px 16px}
+  #sampling table{font-size:14px}
+  #sampling tr>*:nth-child(2){padding-inline:10px}
   .hero,.lower{display:block}
   .hero{padding:24px 18px;border-radius:22px}
   .lower{padding:36px 6px}
@@ -168,6 +192,28 @@ footer span{margin-right:auto}
       <figcaption aria-live="polite"><span id="position">2 / 6</span>　<span data-zh="模拟器截图 · 点图放大">Emulator · Tap to enlarge</span></figcaption>
     </figure>
   </section>
+  <section id="sampling" aria-labelledby="sampling-title">
+    <div>
+      <p class="eyebrow" data-zh="2 分钟模拟 · 拖动试试">Two-minute simulation</p>
+      <h2 id="sampling-title" data-zh="采样间隔怎么选？">How often should I sample?</h2>
+      <p data-zh="假设有 35 秒未通过系统验证。把起点从第 15 秒拖到第 30 秒，看看每分钟采一次会记下多久。">Suppose Android loses validation for 35 seconds. Move the start from 15 to 30 seconds and watch the 60-second row.</p>
+      <label for="sample-start"><span data-zh="变化起点">Change starts at</span><output for="sample-start" id="sample-at"></output></label>
+      <input id="sample-start" type="range" min="0" max="60" value="15">
+      <label for="sample-length"><span data-zh="持续时长">Duration</span><output for="sample-length" id="sample-duration"></output></label>
+      <input id="sample-length" type="range" min="1" max="60" value="35">
+      <button id="sample-reset" data-zh="恢复示例">Reset example</button>
+    </div>
+    <div>
+      <table aria-labelledby="sampling-title">
+        <thead><tr><th data-zh="间隔">Interval</th><th><div class="scale"><span>0:00</span><span>1:00</span><span>2:00</span></div></th><th data-zh="未验证时长">Unvalidated</th></tr></thead>
+        <tbody id="estimates">
+          <tr id="simulated"><th scope="row" data-zh="模拟">Input</th><td><div class="strip"><i></i></div></td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="small" data-zh="竖线代表定时读数。紫色为模拟变化，橙色为估算时长。每次读到未验证，按一个间隔估算。变化结束时已恢复。">Ticks mark readings. Purple shows the simulated change. Orange shows the estimate. Each unvalidated reading counts for one interval. Validation returns at the end of the change.</p>
+      <p class="small" data-zh="模拟假设读数都准时。实际休眠可能漏采。短间隔更耗电，也可能错过更短的变化。">The simulation assumes on-time readings. Sleep can delay sampling. Shorter intervals use more power and can still miss brief changes.</p>
+    </div>
+  </section>
   <div class="lower">
     <section>
       <h2 data-zh="安装与使用">Installation and privacy</h2>
@@ -193,6 +239,7 @@ footer span{margin-right:auto}
         <summary data-zh="怎样在浏览器里回看自己的记录？">How do I replay my own recording?</summary>
         <p data-zh="打开「导出采集结果」。有补记时可选「导出含补记的回放 JSON」，自带采样间隔。只看定时读数可导出 CSV，请保留原文件名。回放页点「打开 CSV 或 JSON」。文件只在当前标签页解析。">Open Export session. For recordings with updates, choose Export replay JSON with updates to include the interval and change log. For scheduled readings, export CSV and keep the filename. Choose Open CSV or JSON in the viewer. Your file stays in that tab.</p>
         <p data-zh="点「按时间定位」，填入手机历史记录里的开始时间和想查的时刻。可再填结束时刻，仅统计选中时段。如果整段都落在两次定时读数之间，页面会说明估算所用的前一次读数。">Choose Go to time and enter the start time from History and the moment to inspect. Add an end time for a range. If the range falls between regular readings, the viewer names the earlier reading used for the estimate.</p>
+        <p data-zh="连续复测了几次？打开第一份后点「对比另一份记录」。再点「沿用基准，换一份」，就能把第三份和第一份比。网页只保留第一份的汇总，点「结束对比」即可清除。">Comparing several runs? Open the first file and choose Compare another recording. Use Keep baseline, open next to compare the third against the first. The tab keeps only the first file’s totals. End comparison clears them.</p>
         <a href="replay.html#network" data-zh="打开回放页 →">Open the viewer →</a>
       </details>
       <details>
@@ -250,9 +297,48 @@ const byId=id=>document.getElementById(id);
 const steps=Array.from(document.querySelectorAll(".steps button"));
 const picture=document.querySelector(".phone");
 let zh=(new URLSearchParams(location.search).get("lang")||navigator.language).startsWith("zh");
-const initial=steps.findIndex(step=>"#"+step.dataset.image===location.hash);
-let current=initial<0?1:initial;
-function show(index) {
+const startInput=byId("sample-start"), lengthInput=byId("sample-length");
+const estimates=byId("estimates");
+for(const interval of [5,15,30,60]) {
+  const row=estimates.insertRow();
+  row.dataset.interval=interval;
+  const label=document.createElement("th");
+  label.scope="row";
+  row.append(label);
+  const strip=byId("simulated").querySelector(".strip").cloneNode(true);
+  strip.style.setProperty("--step",interval/120*100+"%");
+  row.insertCell().append(strip);
+  row.insertCell();
+}
+function simulate() {
+  const at=startInput.valueAsNumber, span=lengthInput.valueAsNumber;
+  const unit=zh?" 秒":" s";
+  byId("sample-at").value=at+unit;
+  byId("sample-duration").value=span+unit;
+  function bar(row,first,seconds,label) {
+    const fill=row.querySelector("i");
+    fill.style.left=first/120*100+"%";
+    fill.style.width=seconds/120*100+"%";
+    row.cells[2].textContent=label;
+  }
+  bar(byId("simulated"),at,span,span+unit);
+  for(const row of estimates.querySelectorAll("[data-interval]")) {
+    const interval=Number(row.dataset.interval);
+    const first=Math.ceil(at/interval)*interval;
+    // A reading at the exact recovery time is already validated.
+    const count=Math.max(0,Math.ceil((at+span-first)/interval));
+    row.cells[0].textContent=interval+unit;
+    bar(row,first,count*interval,count+" × "+interval+" = "+count*interval+unit);
+  }
+}
+startInput.oninput=lengthInput.oninput=simulate;
+byId("sample-reset").onclick=()=>{
+  startInput.value=startInput.defaultValue;
+  lengthInput.value=lengthInput.defaultValue;
+  simulate();
+};
+let current;
+function show(index,reveal=false) {
   current=index;
   steps.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
   const step=steps[index];
@@ -261,6 +347,11 @@ function show(index) {
   picture.firstElementChild.src=name;
   picture.firstElementChild.alt=step.querySelector("strong").textContent;
   byId("position").textContent=(index+1)+" / "+steps.length;
+  if(reveal&&matchMedia("(max-width:660px)").matches) step.parentElement.scrollIntoView({block:"start"});
+}
+function openStep() {
+  const index=steps.findIndex(step=>"#"+step.dataset.image===location.hash);
+  show(index<0?1:index,index>=0);
 }
 function translate() {
   document.documentElement.lang=zh?"zh-CN":"en";
@@ -277,12 +368,11 @@ function translate() {
   byId("build").href=repo+(zh?"/blob/main/README.zh-CN.md#从源码构建":"#build");
   byId("full").href=repo+(zh?"/blob/main/README.zh-CN.md#设备与权限":"#device-support");
   byId("results").hash=zh?"":"recorder-470";
-  show(current);
+  simulate();
 }
 steps.forEach((step,index)=>step.onclick=()=>{
   if(location.protocol!=="file:") history.replaceState(null,"","#"+step.dataset.image);
-  show(index);
-  if(matchMedia("(max-width:660px)").matches) step.parentElement.scrollIntoView({block:"start"});
+  show(index,true);
 });
 byId("language").onclick=()=>{
   zh=!zh;
@@ -292,8 +382,11 @@ byId("language").onclick=()=>{
     history.replaceState(null,"",url);
   }
   translate();
+  show(current);
 };
 translate();
+openStep();
+window.addEventListener("hashchange",openStep);
 </script>
 </body>
 </html>
