@@ -49,6 +49,8 @@
 
 定时读数都通过了验证，[怎样从 6 条模拟补记中找出 2 个值得复查的时段？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#review) 手机上点「网络变化补记 → 可复查」。前后两次定时读数均已验证，中间收到未验证状态的补记，就算一段。同一区间只算一次，采集空档除外。打开自己的记录，点「回看这段」可定位到第一条相关补记。
 
+在网页示例里选「关键时刻 → 可复查」，连点两次「下一处」，分别跳到 **08:01:15** 和 **08:03:45**。第二段有两条未验证补记，关键时刻只列第一条。
+
 **想在电脑上看补记**，打开含补记的记录，点「导出采集结果 → 导出含补记的回放 JSON」。在[离线回放页](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)选择「打开 CSV 或 JSON」，点紫色短线对照补记和定时读数。JSON 自带采样间隔，只有相对时间，不含采集开始时间和手动标记。网络变化仍可能透露使用习惯，请勿公开上传。对比两份回放 JSON，可查看各自有几段值得复查。CSV 不含补记。
 
 [看 24 秒模拟回放](https://linw-dev.github.io/pixel-helper/media/review-zh.mp4)，或[看 16 秒模拟器实录](https://linw-dev.github.io/pixel-helper/media/changes-zh.mp4)。实录中的 6 条定时读数都通过了验证，第 2 条和第 3 条之间收到了 3 次变化。

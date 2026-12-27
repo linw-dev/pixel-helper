@@ -49,6 +49,8 @@ This option starts off for each session and saves up to 1,000 updates. Scheduled
 
 [See why six simulated updates flag two intervals for review](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) even though every scheduled reading passed validation. On Android, open **Network change log → Intervals to review**. Each pair of validated readings with an unvalidated update in between counts once. Sampling gaps are excluded. In your recording, tap **Replay this interval** to jump to the first such update.
 
+In the web example, choose **Key moments → Intervals to review**. Press **Next** twice to visit **08:01:15** and **08:03:45**. The second interval has two unvalidated updates. Only the first appears in Key moments.
+
 **On a computer**, use **Export session → Export replay JSON with updates** when the recording contains updates. Choose **Open CSV or JSON** in the [offline viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Tap a purple tick to see an update next to its scheduled readings. JSON carries the interval and elapsed times, omitting the start time and your marks. Keep the file private. Compare two replay JSON files to see how many intervals each flags. A CSV omits the change log.
 
 [Watch the 24-second simulated replay](https://linw-dev.github.io/pixel-helper/media/review-en.mp4) or [see a real emulator recording](https://linw-dev.github.io/pixel-helper/media/changes-en.mp4). In the emulator run, all six scheduled readings passed validation and Android sent three updates between readings two and three.

@@ -419,6 +419,7 @@ dialog .actions { margin-bottom:18px }
           <option value="call" data-en="Voice">通话</option>
           <option value="network" data-en="Network">网络</option>
           <option value="validation" data-en="Validation">验证</option>
+          <option value="review" data-en="Intervals to review">可复查</option>
           <option value="cell" data-en="Cell">小区</option>
           <option value="gap" data-en="Gaps">空档</option>
         </select>
@@ -1418,6 +1419,10 @@ function summarize() {
       moments.push({ms:prev.ms, target:prev.ms+Math.floor(dt/2), kinds:["gap"], text:say("采集空档","Sampling gap")+" · "+lengthLabel(dt)});
       continue;
     }
+    // A flagged update falls strictly between the two readings. Keep it ahead of the later reading.
+    const review = reviewUpdates.get(i-1);
+    if (review) moments.push({ms:review.ms, target:review.ms, kinds:["review"],
+      text:say("补记","Update")+" · "+networkCaption(review)});
     const changes = [], kinds = [];
     const change = (kind, label) => { kinds.push(kind); changes.push(label); };
     if (prev.route !== p.route) change("network",routeName(prev.route)+" → "+routeName(p.route));
@@ -1746,7 +1751,7 @@ function eventList() {
     if (!events.length) list.append(element("p",say("定时读数未见变化。","No changes in scheduled readings.")));
     for (const event of events.slice(first,first+6)) {
       const button = element("button");
-      button.append(element("time",clock(event.ms)),element("span",event.text));
+      button.append(element("time",event.kinds.includes("review") ? preciseTime(event.ms) : clock(event.ms)),element("span",event.text));
       button.onclick = () => jump(event);
       list.append(button);
     }
@@ -1963,6 +1968,7 @@ function render(center = cursor,followUpdate = false) {
 }
 
 function jump(event) {
+  if (event.kinds?.includes("review")) sought = event.target;
   select(event.target,true);
   if ($("stamp").getBoundingClientRect().top < 0) $("stamp").scrollIntoView({block:"start"});
 }
