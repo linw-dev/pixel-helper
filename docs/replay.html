@@ -206,7 +206,10 @@ dialog .actions { margin-bottom:18px }
 #study header { position:sticky; top:calc(-1 * var(--pad)); z-index:1; background:var(--surface); gap:12px;
   min-height:0; margin-top:calc(-1 * var(--pad)); padding:var(--pad) 0 14px }
 #study h2 { margin-right:auto }
-#study-open { margin-top:14px }
+#study-open,#study-feedback { margin-top:14px }
+#feedback-text { white-space:pre-wrap; text-wrap:balance; word-break:keep-all; overflow-wrap:anywhere;
+  background:var(--bg); border-radius:12px; padding:14px; font:inherit; font-size:14px }
+#feedback-status { display:block; margin-bottom:12px; color:var(--teal) }
 #study header button { color:var(--teal); font-size:14px; font-weight:620; white-space:nowrap }
 #study select { padding:10px; font-size:15px; max-width:100% }
 #study-note { color:var(--muted); margin:15px 0 }
@@ -438,7 +441,8 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.8.0 · Report on GitHub ↗">回放页 4.8.0 · 在 GitHub 反馈 ↗</a>
+    <span><span id="viewer-version" data-en="Viewer 4.8.1">回放页 4.8.1</span> · <button id="preview" class="link" data-en="Preview feedback">预览反馈摘要</button></span>
+    <a id="report" href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Report on GitHub ↗">在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
@@ -478,6 +482,18 @@ dialog .actions { margin-bottom:18px }
   <p class="note" data-en="Lines span the observed minimum to maximum. Dots show means. Changes compare current minus baseline. Blank readings are excluded. The same channel can serve different cells. These numbers do not measure speed.">横线表示最小值到最大值，圆点表示均值。变化为本次均值减去基准均值，缺失值不参与计算。同一频点可能对应不同小区，信号指标不能直接说明网速。</p>
   <button id="study-open" class="open" data-en="Open signal CSV">打开信号 CSV</button>
   <input type="file" id="study-file" accept=".csv,text/csv" hidden>
+  <button id="study-feedback" class="link" data-en="Preview feedback">预览反馈摘要</button>
+</dialog>
+<dialog id="feedback" aria-labelledby="feedback-title">
+  <h2 id="feedback-title" data-en="Preview feedback">预览反馈摘要</h2>
+  <pre id="feedback-text"></pre>
+  <p data-en="GitHub issues are public. Review the text and paste only what you want to share. Opening the form sends no summary. Keep the original file private.">GitHub 问题公开可见。请先核对，只粘贴愿意公开的内容。打开表单不会附带摘要，请勿上传原文件。</p>
+  <div class="actions">
+    <button id="copy-feedback" data-en="Copy summary">复制摘要</button>
+    <button id="feedback-close" data-en="Close">关闭</button>
+  </div>
+  <small id="feedback-status" role="status"></small>
+  <a id="feedback-link" target="_blank" rel="noopener noreferrer" data-en="Report on GitHub ↗">在 GitHub 反馈 ↗</a>
 </dialog>
 <!-- Synthetic observations from SignalComparisonTest.channelFilterAndCsv. -->
 <script id="signal-sample" type="text/plain">
@@ -745,6 +761,9 @@ function openStudy(rows,example = false) {
     showSignalStats(selected,series);
   };
   $("study-language").onclick = () => { changeLanguage(); describe(picker.selectedIndex); };
+  $("study-feedback").onclick = () => previewFeedback($("study-error"), [
+    say("主服务信号","Serving cell signals")+" · "+(example ? say("示例","Example") : "CSV")+" · "+say(rows.length+" 行",rows.length+" rows")
+  ]);
   $("study-error").hidden = true;
   describe(0);
   if (!dialog.open) dialog.showModal();
@@ -753,7 +772,7 @@ function openStudy(rows,example = false) {
 $("study-back").onclick = () => $("study").close();
 $("study-open").onclick = () => $("study-file").click();
 $("study").onclose = () => {
-  $("study-channel").onchange = $("study-language").onclick = null;
+  $("study-channel").onchange = $("study-language").onclick = $("study-feedback").onclick = null;
   $("study-channel").replaceChildren();
   $("study-results").replaceChildren();
   $("study-count").textContent = "";
@@ -1134,6 +1153,40 @@ function showTiming() {
   note.className = "note";
   panel.append(table,note);
 }
+
+// Only fixed labels and sampling counts. Never copy file contents or the page URL.
+$("preview").onclick = () => {
+  const type = networkOnly ? say("网络采集","Network") : "IMS";
+  const lines = [type+" · "+(demo ? say("示例","Example") : say("本机文件","Local file"))];
+  if (demo) lines.push($("heading").textContent);
+  function describe(label,s) {
+    const parts = [label];
+    if (!demo) parts.push(s.updateCount ? "JSON" : "CSV");
+    parts.push(s.interval+say(" 秒"," s"),say("读数 ","Readings ")+s.count,say("空档 ","Gaps ")+(s.count < 2 ? "—" : s.gaps));
+    if (s.updateCount) parts.push(say("补记 ","Updates ")+s.updateCount);
+    lines.push(parts.join(" · "));
+  }
+  if (baseline) describe(say("基准","Baseline"),baseline);
+  describe(say("本次","Current"),summary);
+  previewFeedback($("error"),lines);
+};
+function previewFeedback(error,lines) {
+  if (!error.hidden) lines = [say("导入失败，已省略上次打开的内容。","Import failed. Previous data omitted.")];
+  $("feedback-text").textContent = [$("viewer-version").textContent,...lines].join("\n");
+  $("feedback-link").href = $("report").href;
+  $("feedback-status").textContent = "";
+  $("feedback").showModal();
+}
+$("copy-feedback").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("feedback-text").textContent);
+    $("feedback-status").textContent = say("已复制摘要。","Summary copied.");
+  } catch {
+    $("feedback-status").textContent = say("浏览器未允许复制，请选中上方文字手动复制。","Select the text above and copy it manually.");
+  }
+};
+$("feedback-close").onclick = () => $("feedback").close();
+$("feedback").onclose = () => { $("feedback-text").textContent = ""; };
 
 function byNetwork() {
   const panel = $("by-network");

@@ -83,7 +83,7 @@
 
 **在手机上**，打开一条记录，点「回放 → 按时间定位」。填 `08:03:22` 或 `080322` 可查一个时刻。再填「结束时刻」，可单独统计这段时间，支持跨午夜。若整段都在两次定时读数之间，页面会[注明估算依据](docs/screens/recorder-range-zh-4.7.png)。采集空档仍按未知处理。点「查看全程」返回。
 
-打开[回放页 4.8.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)，点「在时间轴定位 08:01:15」。此时没有定时读数，紫色短线标出系统补记。点前后读数分别查看。也可以点「下载示例 JSON」，再用「打开 CSV 或 JSON」导入，试着查第 82 秒（`00:01:22`）。只填一个时刻时，长记录会自动放大到附近 5 分钟。
+打开[回放页 4.8.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)，点「在时间轴定位 08:01:15」。此时没有定时读数，紫色短线标出系统补记。点前后读数分别查看。也可以点「下载示例 JSON」，再用「打开 CSV 或 JSON」导入，试着查第 82 秒（`00:01:22`）。只填一个时刻时，长记录会自动放大到附近 5 分钟。
 
 [一次 45 秒，还是三次 20 秒？](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#bursts) 在这段 30 分钟的模拟记录里，点「回看最集中的 5 分钟 → 未通过系统验证」。08:07:55 到 08:12:55 之间有三次短暂中断，合计 60 秒。这 5 分钟的验证率为 80.0%，全程按已知时长计算为 93.9%。另有 90 秒采集空档，单独列出。打开自己的长记录，也能找到补记最多的连续 5 分钟。
 
@@ -253,6 +253,8 @@ cd pixel-helper
 欢迎[提功能建议](https://github.com/linw-dev/pixel-helper/issues/new?template=feature.yml)，说说你想解决的问题。想动手改进项目，可以先看[参与开发](CONTRIBUTING.md)，按功能找到源文件和无需手机即可运行的定向检查。
 
 [报告问题](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml)时，请说明操作步骤、预期和实际结果。也欢迎[分享设备兼容性](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml)，只读观察就有帮助，无需为反馈而修改基带。可能涉及安全漏洞时，请[私下报告](SECURITY.md)。
+
+在[网页回放](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#review)底部点「预览反馈摘要」，核对每份记录的采样间隔和各项计数后再复制。摘要不含文件名、具体时刻、联网结果或频点。打开 GitHub 表单不会附带摘要。想更新以前保存的 HTML，可点「下载离线回放页」。
 
 采集版点「关于与反馈」，完整版点「设置 → 设备与权限 → 问题反馈」。打开一条记录，点「查看采样详情」可预览机型、系统、采样设置、读数次数、末次读数相对时间、最长间隔与空档。预览不含具体时刻、网络类型、联网结果或 SIM 信息。
 

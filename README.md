@@ -83,7 +83,7 @@ In the Android timeline, tap a blue dot for a mark or a purple tick for an updat
 
 **On Android**, open a recording and choose **Replay → Find time**. Enter `08:03:22` or `080322` for a single moment. Add an end time to measure a range, even across midnight. If it falls between readings, the [estimate identifies the earlier reading](docs/screens/recorder-range-en-4.7.png). Gaps stay unknown. Choose **Full session** to zoom out.
 
-Open [Viewer 4.8.0](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
+Open [Viewer 4.8.1](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) and select **Find 08:01:15 on the timeline**. A purple tick shows the Android update. Choose either adjacent scheduled reading to inspect it. Try **Download sample JSON**, reopen it with **Open CSV or JSON** and look up the 82nd second (`00:01:22`). Looking up a single time in a long session shows the surrounding five minutes.
 
 [One 45-second interruption or three lasting 20 seconds?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#bursts) In this 30-minute example, open **Find the busiest five minutes → No Android validation**. Three short interruptions between 08:07:55 and 08:12:55 add up to 60 seconds. Android validation covers 80.0% of those five minutes and 93.9% of known time across the full session. A 90-second gap appears separately. Longer recordings with Android updates also show the five minutes with the most updates.
 
@@ -201,6 +201,8 @@ Open **Sampling details** to review the model, OS, settings, number of readings,
 In the full app, external probes require confirmation each time. The selected services may see your public IP. Session exports omit coordinates, SIM identifiers and actual cell IDs. Timestamps and radio channels can still reveal where you were. **Export session → Preview statistics** gives you aggregate connection results without clock times, SIM slots, channels or individual readings.
 
 [Suggest a feature](https://github.com/linw-dev/pixel-helper/issues/new?template=feature.yml), [report a problem](https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml) or [share a device compatibility observation](https://github.com/linw-dev/pixel-helper/issues/new?template=compatibility.yml). Read-only observations are useful. Please do not change modem settings to fill out a report. For security concerns, [report privately](SECURITY.md).
+
+In the [web viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review), choose **Preview feedback** at the bottom. Review the interval and counts for each file before copying. The summary omits filenames, clock times, network results and radio channels. Opening the GitHub form leaves it blank. Choose **Download offline viewer** to refresh an older saved copy.
 
 Open **About and feedback** in Recorder, or **设置 → 设备与权限 → 问题反馈** in the full app. Opening GitHub sends none of the preview fields. Paste only what you want to share. Keep raw logs, phone numbers, SIM identifiers, IP addresses, locations, credentials and backups out of public issues.
 
