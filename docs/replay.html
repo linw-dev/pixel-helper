@@ -85,6 +85,8 @@ tbody tr { border-top:1px solid var(--line) }
 .range span { background:var(--good) }
 .range span + span { background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--gap) 2px 5px) }
 #comparison { display:flex; gap:8px 16px; justify-content:space-between; align-items:center; margin:12px 3px 0 }
+#compare-updates { margin-top:12px; padding:12px 16px; background:var(--mint); border-radius:14px; font-size:14px }
+#compare-updates strong { display:block; margin-bottom:4px }
 #compare { flex:none; color:var(--teal); font-size:14px; font-weight:650; background:var(--mint); padding:9px 15px; border-radius:24px }
 #periods summary { text-wrap:balance }
 #periods button { color:var(--teal); font-weight:650; min-height:40px; margin-top:5px }
@@ -351,6 +353,7 @@ dialog .actions { margin-bottom:18px }
     <button id="compare"></button>
     <input type="file" id="compare-file" accept=".csv,text/csv,.json,application/json" hidden>
   </div>
+  <p id="compare-updates" hidden></p>
   <details id="periods" hidden></details>
   <details id="by-network" hidden></details>
   <div class="panels">
@@ -1026,6 +1029,23 @@ function comparePeriods(current) {
   }
 }
 
+function compareUpdates() {
+  const panel = $("compare-updates");
+  panel.replaceChildren();
+  panel.hidden = !baseline || !(baseline.updateCount || summary.updateCount);
+  if (panel.hidden) return;
+  function describe(session) {
+    if (!session.updateCount) return say("CSV 未含补记","CSV has no change log");
+    const count = session.reviewCount;
+    const limit = session.updateCount === 1000 ? say("（补记已达上限）"," (log limit reached)") : "";
+    return say(count+" 段",count+(count === 1 ? " interval" : " intervals"))+limit;
+  }
+  panel.append(element("strong",say("补记复查 · 基准 ","Intervals to review · Baseline ")+describe(baseline)+
+    say(" → 本次 "," → Current ")+describe(summary)),
+    say("两端定时读数均已验证，中间收到未验证补记。同一区间只算一次，排除采集空档。无法据此确定断网次数。",
+      "Each pair of validated readings with an unvalidated update in between counts once. Gaps are excluded. These counts cannot establish how many outages occurred."));
+}
+
 function showUnvalidated(first) {
   const panel = $("unvalidated");
   panel.replaceChildren();
@@ -1366,8 +1386,11 @@ function summarize() {
   // Keep just these aggregate counters when replacing a recording for comparison.
   const firstUnvalidated = new Map();
   summary = sessionTotals(readings,firstUnvalidated,runs);
+  summary.updateCount = updates.length;
+  summary.reviewCount = reviewUpdates.size;
   showInterruptions(runs);
   comparePeriods(runs[1]);
+  compareUpdates();
   showBounds(titles);
   showUnvalidated(firstUnvalidated);
   showTiming();
@@ -1676,7 +1699,7 @@ function eventList() {
   $("count").textContent = events.length > 6 ? (first+1)+"–"+(first+6)+" / "+events.length : events.length;
 }
 
-function select(ms) {
+function select(ms,followUpdate = false) {
   cursor = Math.max(0,Math.min(ms,duration));
   if (cursor < from || cursor > to) draw();
   if (cursor !== sought) sought = null;
@@ -1726,8 +1749,10 @@ function select(ms) {
         : u.ms < sought ? say("前一条补记","Earlier update") : say("后一条补记","Later update");
       detail(label+" · "+preciseTime(u.ms),networkCaption(u),"nearby-update");
     }
-    const closest = nearby.sort((a,b) => Math.abs(a.ms-sought)-Math.abs(b.ms-sought))[0];
-    if (closest && closest.page !== updatePage) displayUpdates(closest.page);
+    if (followUpdate) {
+      const closest = nearby.sort((a,b) => Math.abs(a.ms-sought)-Math.abs(b.ms-sought))[0];
+      if (closest && !updatePages[updatePage].entries.some(u => u.ms === closest.ms)) displayUpdates(closest.page);
+    }
   }
   const adjacent = $("adjacent");
   adjacent.hidden = !between;
@@ -1756,7 +1781,7 @@ function select(ms) {
   eventList();
 }
 
-function render(center = cursor) {
+function render(center = cursor,followUpdate = false) {
   duration = readings.at(-1).ms;
   networkOnly = !!readings[0].validation;
   document.documentElement.lang = chinese ? "zh-CN" : "en";
@@ -1875,11 +1900,11 @@ function render(center = cursor) {
   }
   wifiWait();
   draw(center);
-  select(cursor);
+  select(cursor,followUpdate);
 }
 
 function jump(event) {
-  select(event.target);
+  select(event.target,true);
   if ($("stamp").getBoundingClientRect().top < 0) $("stamp").scrollIntoView({block:"start"});
 }
 $("find-time").onclick = () => {
@@ -1922,7 +1947,7 @@ $("locate").querySelector("form").onsubmit = event => {
 function goToTime(target,end,focus = target) {
   sought = cursor = focus;
   viewSpan = end !== undefined ? end-target : canZoom() ? fiveMinutes : 0;
-  render(end !== undefined ? (target+end)/2 : target);
+  render(end !== undefined ? (target+end)/2 : target,true);
   $("stamp").scrollIntoView({block:"center"});
 }
 $("between-jump").onclick = () => goToTime(75000);
@@ -1952,7 +1977,7 @@ function inspect(e) {
         .sort((a,b) => Math.abs(a.ms-ms)-Math.abs(b.ms-ms))[0];
       if (nearest && Math.abs(nearest.ms-ms)*box.width <= 12*(to-from)) {
         sought = nearest.ms;
-        select(sought);
+        select(sought,true);
         return;
       }
     }
