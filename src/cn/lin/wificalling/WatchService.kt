@@ -225,8 +225,8 @@ class WatchService : Service() {
                     json.put("x", fix.second.east).put("y", fix.second.north)
                 val point = WatchPoint(json)
                 if (!stopped) {
-                    if (first) archive.start(config)
-                    archive.append(config, json)
+                    if (first) archive.start(config, json, keptWatch)
+                    else archive.append(config, json)
                 }
                 point
             }

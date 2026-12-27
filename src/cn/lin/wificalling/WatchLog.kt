@@ -106,10 +106,12 @@ internal class NetworkOverview(log: WatchLog) {
     val config = log.config
     val rate = log.validated.rate(log.duration)
     val periods = log.validated.interruptions.size
+    val longest = log.validated.longestUnavailable
     val gaps = log.gapCount
     val early = log.endsEarly
     val marks = log.marks.size
     val updates = if (config.changes) log.words.updateSummary(log) else null
+    val reviewCount = if (config.changes && !log.changesUnavailable) log.changeWindows().count { it.betweenValidations } else null
 }
 
 /** The default network visible to the app is independent of the IMS registration path. */

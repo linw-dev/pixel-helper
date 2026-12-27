@@ -70,8 +70,12 @@ internal fun elapsedStamp(ms: Long) = String.format(Locale.ROOT, "+%02d:%02d:%02
 
 internal data class ChangeWindow(val before: WatchPoint?, val after: WatchPoint?,
                                 val updates: List<WatchUpdate>, val gap: Boolean) {
-    val betweenValidations = !gap && before?.validated == true && after?.validated == true &&
-        updates.any { it.state != Connection.VALID && it.state != Connection.BLOCKED && it.state != Connection.PENDING }
+    val reviewUpdate = if (gap || before?.validated != true || after?.validated != true) null
+        else updates.firstOrNull {
+            it.elapsed > before.elapsed && it.elapsed < after.elapsed &&
+                it.state != Connection.VALID && it.state != Connection.BLOCKED && it.state != Connection.PENDING
+        }
+    val betweenValidations get() = reviewUpdate != null
 }
 
 // Use receipt times, not file order. The sampling thread may be finishing a write during a callback.

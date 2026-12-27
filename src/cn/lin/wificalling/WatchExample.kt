@@ -10,13 +10,19 @@ private fun exampleStart() = Calendar.getInstance().apply {
     set(2026, Calendar.JANUARY, 1, 8, 0)
 }.timeInMillis
 
-/** One interval from the viewer's simulated five-minute walk. */
+/** The six updates from the viewer's simulated review example. */
 internal fun changesExample(words: WatchText): WatchLog {
     val log = WatchLog(WatchConfig(exampleStart(), WatchConfig.NETWORK_ONLY, 60, 5, false, false, changes = true), words)
-    log.add(WatchPoint(JSONObject().put("ms", 60_000).put("network", "移动网络").put("validation", "VALID")))
+    for (minute in 0..5) {
+        val network = if (minute == 1 || minute == 3) "移动网络" else "Wi-Fi"
+        log.add(WatchPoint(JSONObject().put("ms", minute * 60_000).put("network", network).put("validation", "VALID")))
+    }
     log.updates.add(WatchUpdate(75_000, "无默认网络", Connection.OFFLINE))
     log.updates.add(WatchUpdate(110_000, "Wi-Fi", Connection.VALID))
-    log.add(WatchPoint(JSONObject().put("ms", 120_000).put("network", "Wi-Fi").put("validation", "VALID")))
+    log.updates.add(WatchUpdate(170_000, "移动网络", Connection.VALID))
+    log.updates.add(WatchUpdate(225_000, "Wi-Fi", Connection.WAITING))
+    log.updates.add(WatchUpdate(227_000, "Wi-Fi", Connection.PORTAL))
+    log.updates.add(WatchUpdate(230_000, "Wi-Fi", Connection.VALID))
     return log
 }
 

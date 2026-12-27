@@ -12,8 +12,8 @@ body:
       label: What would you like to do? · 你想做什么？
       description: Tell us where you got stuck in Recorder, the full app or the web viewer. 请说说你使用采集版、完整版或网页回放时遇到的困难。
       placeholder: |
-        I record every evening. I want to keep one session as a baseline for the next month.
-        我每天晚上都采集，想把其中一条留到下个月作对比基准。
+        I record my commute twice a day. I want to compare the morning trips from the past week.
+        我上下班都会采集，想把过去一周早上那几次放在一起对比。
     validations:
       required: true
   - type: textarea

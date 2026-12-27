@@ -1,3 +1,86 @@
+# Pixel 助手 4.8.0 · 验证率 100% 时，核对两次读数之间的变化
+
+[English results](#recorder-480) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#review) · [24 秒模拟回放](https://linw-dev.github.io/pixel-helper/media/review-zh.mp4)
+
+以下为 2026 年 12 月 27 日 UTC 的 Android 16 AOSP ARM64 模拟器实测。截图采用模拟器本地时间（太平洋时间）。模拟器允许通知，关闭了模拟移动数据，开始前 Wi-Fi 已通过 Android 验证。本文只描述独立采集版。
+
+## 两次短暂变化都发生在定时读数之间
+
+用正式签名的 4.7.0 从 12-26 21:19:59 开始，选择 5 分钟、每 60 秒一次，并开启补记。在第 70 秒和第 190 秒关闭模拟器 Wi-Fi，各约 15 秒后重新打开，两次都在期间点「标记此刻」。到时自动结束，**6 次定时读数、100.0% 系统验证率、2 个标记、6 条补记**。
+
+| 从开始算起 | 前一次已验证读数 | 未见默认网络 | Wi-Fi 尚未验证 | Wi-Fi 已验证 | 后一次已验证读数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 第一段 | 01:00.010 | 01:10.513 | 01:30.165 | 01:36.145 | 02:00.049 |
+| 第二段 | 03:00.039 | 03:10.559 | 03:29.963 | 03:35.690 | 04:00.018 |
+
+中间三列是应用收到 Android 通知的时刻。Wi-Fi 开关、网络重新连接、Android 验证和通知送达可能发生在不同时间。不能用两条补记的时间差推算实际断网时长。
+
+## 从 4.7.0 覆盖升级
+
+在同一台模拟器上用同一签名的 4.8.0（40800）覆盖安装。三条记录及四次标记都保留了。打开 21:19:59 的记录，点「[网络变化补记 → 可复查 2 段](screens/recorder-review-zh-4.8.png)」，翻到第二页，点「[回看这段](screens/recorder-jump-zh-4.8.png)」。时间轴放大到 21:22:59–21:23:59，定位在 21:23:10 收到的「未见默认网络」。这段有 1 个标记和 3 条补记，定时验证率仍为 100.0%。
+
+## 用同一条旧记录做基准
+
+点「[保留为基准](screens/recorder-baseline-zh-4.8.png)」，重启采集版。这条最早的记录排在历史、[网络记录一览](screens/recorder-overview-zh-4.8.png)和同类对比列表第一位。打开 21:27:53 的记录，选择这条基准。[两次采集对比](screens/recorder-compare-zh-4.8.png)显示了两类信息。
+
+| 采集开始 | 定时读数 | 系统验证率 | 定时读数估算的未验证时段 | 系统补记 |
+| --- | ---: | ---: | --- | --- |
+| 21:19:59 | 6 / 6 | 100.0% | 0 段 | 6 条，可复查 2 段 |
+| 21:27:53 | 61 / 61 | 86.7% | 1 段，最长和合计均为 40 秒 | 未开启 |
+
+两次已知时长都是 5 分钟，采样空档均为 0。第二次每 5 秒采一次，在第 63 秒关闭模拟器 Wi-Fi，第 90 秒打开。定时读数估算出 35 秒未见默认网络、40 秒未通过系统验证。两次切网时机和采样间隔都不同，13.3 个百分点的差值无法说明网络变差。
+
+## 历史已满，取消后会怎样？
+
+升级前还留了一条 21:27:02 的短记录，带 1 个标记。升级后又录了 5 条短记录。此时名额已满，从基准打开「[按原计划复测](screens/recorder-repeat-zh-4.8.png)」选中 60 秒和 5 分钟，补记默认关闭。中英文都预告下一次会移除 21:27:02 那条，而最早的基准会留下。取消后仍有 8 条，服务没有启动。
+
+另在独立的 `.local` 自测版中检查了改选基准、取消更换、解除保留和删除已保留记录。更换前列出新旧两条记录的时间。手动删除已保留的基准需要确认，提示中包含开始日期和时间。
+
+## 第九次采集，手动结束
+
+用 4.8.0 在 12-26 21:45:24 再次开始采集。设为每 15 秒一次，计划上限 8 小时，打开补记。收到首条已验证的 Wi-Fi 读数后返回桌面、熄屏，期间未主动切换网络。唤醒前服务仍在运行。我们手动结束采集，[历史记录](screens/recorder-history-zh-4.8.png)仍有 8 条。最早的基准与两次标记仍在，清理的是预告的 21:27:02 那条。
+
+[采样详情](screens/recorder-timing-zh-4.8.png)显示 **531 次定时读数、2 小时 12 分 30 秒、0 次空档**。首末读数在第 0.014 秒和 7,950.014 秒，最长间隔 15.156 秒。系统验证率 100.0%，补记 0 条。界面标出末次读数早于上限。1,921 次是 8 小时的计划值。这次只验证了提前结束和保留记录，未验证 4.8.0 的 8 小时自动停止。模拟器无法代表实体手机的深度休眠或耗电。
+
+## 把三份记录带到离线回放页
+
+用 4.8.0 将最早的旧记录导出为回放 JSON，另外两次分别导出 CSV。在离线 Chrome 中打开本版的独立 HTML，用 JSON 作基准，第二段定位在 +00:03:10.559。打开 61 次读数的 CSV，系统验证率是 86.7%。点「沿用基准，换一份」，选择 531 次读数的 CSV。基准仍有 6 次定时读数和 2 段可复查，本次显示「CSV 未含补记」，最长间隔为 15.156 秒。三次导入期间未观察到外部 HTTP 请求。没有公开导出文件。
+
+## 与网页示例的区别
+
+[网页示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#review)是独立编写的模拟数据，同样有 6 条补记。中间的 08:02:50 只是切换到已验证的移动网络，另两个区间各算一段。浏览器只在本页读取导入的文件。示例不包含本次模拟器的采集文件。
+
+在离线 Chrome 中，先打开该示例 JSON 作基准，再与[两条补记的示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)对比，可复查段数为 2 → 1。误选通话 CSV 或取消间隔选择，原对比保持不变。点「沿用基准，换一份」，选一份 5 秒间隔的模拟网络 CSV，仍以第一份为基准，本次显示「CSV 未含补记」。结束对比后可用这份 CSV 作新基准。
+
+## Recorder 4.8.0
+
+[Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#review) · [24-second simulation](https://linw-dev.github.io/pixel-helper/media/review-en.mp4)
+
+**Upgrade.** On December 27, 2026 UTC, we installed the release-signed Recorder 4.8.0 (40800) over 4.7.0 on the same Android 16 AOSP ARM64 emulator. Notifications were allowed and mobile data was off. The screenshots use Pacific time. All three recordings and four marks survived the upgrade.
+
+**Six readings, six updates.** In the 21:19:59 run on 4.7.0, we sampled once a minute with change logging enabled. We turned the emulator’s Wi-Fi off 70 and 190 seconds into the run, marked both moments and turned Wi-Fi back on after about 15 seconds each time. All six scheduled readings showed validated Wi-Fi. The table above gives the receipt times of all six Android updates. Delivery can lag, so differences between these times cannot establish outage duration.
+
+In 4.8.0, [Intervals to review](screens/recorder-review-en-4.8.png) showed two intervals. On the second page, [Replay this interval](screens/recorder-jump-en-4.8.png) zoomed to 21:22:59–21:23:59 and selected the first update at 21:23:10, when the app could see no default network. The timeline showed one mark and three updates. Scheduled validation stayed at 100.0%.
+
+**Comparing sessions.** After [Keep as baseline](screens/recorder-baseline-en-4.8.png) and an app restart, the oldest recording appeared first in History, [Network overview](screens/recorder-overview-en-4.8.png) and the baseline picker. We [compared it with the 21:27:53 recording](screens/recorder-compare-en-4.8.png). Each had five minutes of known time and no sampling gaps.
+
+| Start | Readings | Android validated | Unvalidated periods from scheduled readings | Change log |
+| --- | ---: | ---: | --- | --- |
+| 21:19:59 | 6 / 6 | 100.0% | None | 6 updates, 2 intervals to review |
+| 21:27:53 | 61 / 61 | 86.7% | 1, longest and total both 40 s | Off |
+
+For the second recording we sampled every five seconds, turned Wi-Fi off at 63 seconds and back on at 90. Scheduled readings suggested 35 seconds without a visible default network and 40 seconds without validation. Both the sampling interval and the timing of the network changes differed. The 13.3 percentage point difference does not establish a decline in network quality.
+
+**A full history.** We added five short recordings. [Repeat this plan](screens/recorder-repeat-en-4.8.png) on the pinned recording selected a 60-second interval and a five-minute limit with change logging off. Both languages identified the 21:27:02 session with one mark as next to go. Cancelling left all eight sessions in place. In a separate `.local` build, we switched, unpinned and deleted test baselines. The switch prompt showed both start times and the delete prompt identified the pinned session by date and time.
+
+**The ninth recording.** At 21:45:24 we started Recorder 4.8.0 with a 15-second interval, an eight-hour limit and change logging on. After the first validated Wi-Fi reading we went home, turned the display off and left the network untouched. The service was still running before we woke the display. We stopped the run manually. [History](screens/recorder-history-en-4.8.png) still contained eight sessions. The oldest recording and both its marks survived. The 21:27:02 session named in the warning was gone.
+
+[Sampling details](screens/recorder-timing-en-4.8.png) showed **531 readings over 2 h 12 min 30 s with zero gaps**. The first and last readings were at 0.014 and 7,950.014 seconds. The longest interval was 15.156 seconds. Android validation was 100.0% with zero updates. The app flagged the early finish. The full eight-hour target was 1,921 readings. This run did not test automatic stopping at eight hours, deep sleep on a phone or battery use.
+
+**Three exported files.** We exported the earliest session as replay JSON and the other two runs as CSVs using 4.8.0. In offline Chrome, the standalone viewer located the second interval’s first unvalidated update at +00:03:10.559. The 61-reading CSV showed 86.7% validation. **Keep baseline, open next** brought up the 531-reading CSV with a 15.156-second longest interval. The JSON baseline retained six readings and two intervals to review. Both CSVs were identified as lacking updates. We observed no external HTTP requests and kept the files private.
+
+**Simulated comparison.** The [viewer example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) uses six synthetic updates. The switch to validated mobile data at 08:02:50 leaves two intervals to review. In offline Chrome we compared that JSON with the [two-update example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between), yielding two intervals versus one. Selecting an IMS CSV by mistake or cancelling interval selection left the comparison intact. **Keep baseline, open next** retained the original totals for a third file, a simulated five-second network CSV without updates. After ending the comparison, we could use that CSV as the new baseline.
+
 # Pixel 助手 4.7.0 · 找到一段旧记录，回看标记，按原计划复测
 
 [English results](#recorder-470) · [安装指南](https://linw-dev.github.io/pixel-helper/recorder.html?lang=zh#overview) · [看 24 秒操作实录](https://linw-dev.github.io/pixel-helper/media/history-zh.mp4)

@@ -1,5 +1,7 @@
 package cn.lin.wificalling;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.HashMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -52,6 +54,8 @@ public final class WatchLogTest {
         defaultNetworks();
         networkOnly();
         changesBetweenReadings();
+        reviewIntervals();
+        archiveRotation();
         localMarks();
         fiveMinuteWindows();
         findTime();
@@ -96,6 +100,9 @@ public final class WatchLogTest {
             log.getNetworks().get("Wi-Fi").getUnvalidated().get(Connection.PORTAL)!=5000 ||
             !log.getEvents().get(1).getKinds().contains(WatchChange.VALIDATION))
             throw new AssertionError("A default route and Android validation are separate signals");
+        NetworkOverview overview = new NetworkOverview(log);
+        if (overview.getPeriods()!=2 || overview.getLongest()!=10000 || overview.getReviewCount()!=null)
+            throw new AssertionError("The two scheduled periods last 10 s and 5 s. A disabled log has no review count");
         WifiTransitions transitions = log.getReturns();
         if (transitions.getTotal()!=1 || transitions.getDelayed()!=1 ||
             transitions.getLongestStart()!=5000 || transitions.getLongest()!=5000)
@@ -147,6 +154,55 @@ public final class WatchLogTest {
             throw new AssertionError("Only the full report may include extra network observations");
         log.readRecord(row.put("ms",300003));
         if (log.getEndsEarly()) throw new AssertionError("The scheduled endpoint was reached");
+    }
+
+    private static void reviewIntervals() throws Exception {
+        WatchLog log = new WatchLog(new WatchConfig(0,-1,60,5,false,false,true));
+        JSONObject row = new JSONObject("{network:'Wi-Fi',validation:'VALID'}");
+        for (int ms : new int[]{0,60000,120000}) log.readRecord(row.put("ms",ms));
+        log.readRecord(new WatchUpdate(0,"Wi-Fi",Connection.WAITING).json());
+        log.readRecord(new WatchUpdate(1000,"Wi-Fi",Connection.BLOCKED).json());
+        log.readRecord(new WatchUpdate(2000,"未知",Connection.PENDING).json());
+        log.readRecord(new WatchUpdate(3000,"移动网络",Connection.VALID).json());
+        // Two unvalidated updates on different pages, but just one pair of scheduled readings.
+        log.readRecord(new WatchUpdate(60000,"Wi-Fi",Connection.LOCAL).json());
+        log.readRecord(new WatchUpdate(61000,"Wi-Fi",Connection.WAITING).json());
+        for (int i=1; i<=4; i++) log.readRecord(new WatchUpdate(61000+i*1000,"Wi-Fi",Connection.VALID).json());
+        log.readRecord(new WatchUpdate(66000,"Wi-Fi",Connection.PORTAL).json());
+        java.util.List<ChangeWindow> windows = WatchChangesKt.changeWindows(log);
+        if (windows.get(0).getBetweenValidations() || windows.get(1).getReviewUpdate().getElapsed()!=61000 ||
+            new NetworkOverview(log).getReviewCount()!=1)
+            throw new AssertionError("Count the interval once and focus the first unvalidated update strictly inside it");
+    }
+
+    private static void archiveRotation() throws Exception {
+        File dir = Files.createTempDirectory("watch-archive").toFile();
+        try {
+            WatchArchive archive = new WatchArchive(dir, WatchText.EN);
+            JSONObject row = new JSONObject("{ms:23,network:'Wi-Fi',validation:'VALID'}");
+            long kept = 1700000000000L;
+            for (int i=0; i<8; i++) archive.start(new WatchConfig(kept+i,-1,5,5,false,false),row,null);
+            if (archive.nextRemovals(null).get(0).getConfig().getAt()!=kept ||
+                archive.nextRemovals(kept).get(0).getConfig().getAt()!=kept+1)
+                throw new AssertionError("Preview must skip the pinned baseline");
+            try {
+                archive.start(new WatchConfig(kept,-1,60,5,false,false),row,kept);
+                throw new AssertionError("A duplicate start time overwrote an existing session");
+            } catch (Exception failure) {
+                if (!(failure instanceof java.nio.file.FileAlreadyExistsException)) throw failure;
+            }
+            if (archive.sessions(kept).size()!=8 || archive.read(kept).getConfig().getInterval()!=5)
+                throw new AssertionError("A failed start must leave all previous sessions intact");
+            WatchConfig backdated = new WatchConfig(kept-1000,-1,60,5,false,false);
+            archive.start(backdated,row,kept);
+            archive.append(backdated,row.put("ms",60000));
+            if (archive.read(kept+1)!=null || archive.sessions(kept).size()!=8 ||
+                archive.sessions(kept).get(0).getConfig().getAt()!=kept || archive.read(kept-1000).getPoints().size()!=2)
+                throw new AssertionError("Keep the baseline, configuration and first reading after a clock rollback");
+        } finally {
+            for (File file : dir.listFiles()) Files.delete(file.toPath());
+            Files.delete(dir.toPath());
+        }
     }
 
     private static void localMarks() throws Exception {

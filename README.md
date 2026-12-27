@@ -1,10 +1,10 @@
 # Pixel Helper · Pixel 助手
 
-[中文说明](README.zh-CN.md) · [Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
+[中文说明](README.zh-CN.md) · [Installation guide](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · [Try a replay](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) · [Screenshots](#screenshots) · [Device support](#device-support) · [Build](#build)
 
 When a video stalls or a call cuts out, tap **Mark now**. Replay the Wi-Fi, mobile and VPN readings around that moment and see what Android reported in between.
 
-**[Download Pixel Helper Recorder 4.7.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.7.0/pixel-helper-recorder-4.7.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.7.0)
+**[Download Pixel Helper Recorder 4.8.0 for Android 13+](https://github.com/linw-dev/pixel-helper/releases/download/v4.8.0/pixel-helper-recorder-4.8.0.apk)** · [Release notes and offline viewer](https://github.com/linw-dev/pixel-helper/releases/tag/v4.8.0)
 
 <details>
 <summary>On a computer? Scan to open the installation guide on your phone.</summary>
@@ -20,7 +20,7 @@ When a video stalls or a call cuts out, tap **Mark now**. Replay the Wi-Fi, mobi
 | [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
 | [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
-**Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. The new overview works with earlier network recordings. [See the upgrade test](docs/validation.md#recorder-470). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
+**Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. You can pin an older recording as a baseline. [See the upgrade test](docs/validation.md#recorder-480). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
 
 Recorder installs alongside the full app. Each keeps its own history. Keep the full app installed if it holds recovery records. Pixel Helper is an independent open-source project.
 
@@ -31,7 +31,9 @@ Recorder installs alongside the full app. Each keeps its own history. Keep the f
 3. Tap the completion notification or **View results → My marks**. Choose **Replay up to 1 min on each side** to check the timeline around your tap. [Watch the 24-second walkthrough](https://linw-dev.github.io/pixel-helper/media/history-en.mp4).
 4. Choose **[Repeat this plan](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#repeat)** to reuse the interval and time limit. Adjust either before starting. The optional change log starts off each time. Open the second recording and choose **Compare sessions** to use the first as a baseline.
 
-**Which session should I open?** With at least two finished network recordings, open **[History → Network overview](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#overview)**. Look for the mark count, sampling gaps and time covered. Check the interval before comparing rates. **Sampling details** shows the last reading and longest interval. At eight sessions, the next setup screen names the oldest recording that starting will remove.
+**Which session should I open?** Once two network recordings finish, open **[History → Network overview](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#overview)**. Check your marks, intervals to review and sampling gaps. **Sampling details** shows the last reading and longest interval.
+
+**Want to use the same baseline next week?** Open a finished session and tap **[Keep as baseline](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#baseline)**. It appears first in History and in compatible comparisons. It takes one of eight slots. Once full, Recorder names the oldest unpinned session before you start and removes it after saving the first reading. You can unpin the baseline or choose a different one at any time.
 
 Marks work even when the change log is off. Each stores only the elapsed time on this device. Marking takes no new reading and adds nothing to exports or feedback. To try it without recording, open **Try a replay → Network demo → Example marks**.
 
@@ -39,17 +41,17 @@ The recorder reads Android’s network state without sending probes or saving Wi
 
 ### What happened between two checks?
 
-[Try the one-minute example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Android reported a validated connection at **08:01** and **08:02**. In between, two simulated updates show no visible default network at **08:01:15** and validated Wi-Fi at **08:01:50**. You can also try this in **Try a replay → Network demo**.
+[Try the one-minute example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Android reported a validated connection at **08:01** and **08:02**. In between, two simulated updates show no visible default network at **08:01:15** and validated Wi-Fi at **08:01:50**. Open **Try a replay → Network demo → What happened between two checks?** on Android for this interval and two more.
 
 Turn on **Log changes between readings** when starting a network recording. In the results, open **Network change log** to see each update alongside the surrounding scheduled readings. Android can delay or omit updates. The timestamps show when the app heard about a change and cannot establish the exact duration of an outage.
 
 This option starts off for each session and saves up to 1,000 updates. Scheduled counts, gaps, rates and CSV exports stay unchanged. The full TXT report includes updates.
 
-[See why six simulated updates flag two intervals for review](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) even though every scheduled reading passed validation.
+[See why six simulated updates flag two intervals for review](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) even though every scheduled reading passed validation. On Android, open **Network change log → Intervals to review**. Each pair of validated readings with an unvalidated update in between counts once. Sampling gaps are excluded. In your recording, tap **Replay this interval** to jump to the first such update.
 
-**On a computer**, use **Export session → Export replay JSON with updates** when the recording contains updates. Choose **Open CSV or JSON** in the [offline viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Tap a purple tick to see an update next to its scheduled readings. JSON carries the interval and elapsed times, omitting the start time and your marks. Keep the file private.
+**On a computer**, use **Export session → Export replay JSON with updates** when the recording contains updates. Choose **Open CSV or JSON** in the [offline viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Tap a purple tick to see an update next to its scheduled readings. JSON carries the interval and elapsed times, omitting the start time and your marks. Keep the file private. Compare two replay JSON files to see how many intervals each flags. A CSV omits the change log.
 
-[Watch the 16-second emulator recording](https://linw-dev.github.io/pixel-helper/media/changes-en.mp4). The five-minute run had all six planned readings and a 100% validation rate. Open the change log to see three updates between readings two and three.
+[Watch the 24-second simulated replay](https://linw-dev.github.io/pixel-helper/media/review-en.mp4) or [see a real emulator recording](https://linw-dev.github.io/pixel-helper/media/changes-en.mp4). In the emulator run, all six scheduled readings passed validation and Android sent three updates between readings two and three.
 
 ### Explore simulated recordings in a browser
 
@@ -67,7 +69,7 @@ Expand **Sampling details** below the timeline to see where time went. The viewe
 
 [Where did the 75 unvalidated seconds go?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#network) Expand **Time without Android validation** under the timeline. In this simulation, Android required sign-in for **60 seconds** starting at **08:00:45**. At **08:03:15** the app lost sight of the default network for **15 seconds**. Select either time to jump there. The upper track shows the network and the lower track shows validation.
 
-[One minute or six 10-second stretches?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#patterns) Both simulated recordings have 90% Android validation. Split the same minute into shorter stretches and select **Replay the longest current period** to inspect one on the timeline.
+[One minute or six 10-second stretches?](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#patterns) Both simulated recordings have 90% Android validation. Split the same minute into shorter stretches and select **Replay the longest current period** to inspect one on the timeline. In Recorder, **Compare sessions** shows the count, longest stretch and total time when either session has unvalidated periods. It lists intervals flagged by Android updates separately.
 
 For your files, open a network CSV or replay JSON, then choose **Compare another recording**. Expand **No Android validation** for the count, longest stretch and total time in each recording. Gaps and unknown states separate periods. Short changes can fall between readings, so these counts cannot establish the number of outages.
 
@@ -117,11 +119,11 @@ In the full app, open **主服务对比 → 预览 CSV** and save the file. Choo
 
 ## Screenshots
 
-| Network overview | Open a mark | Replay two minutes | Repeat the plan |
+| Pinned baseline | Review updates | Find the first change | Compare sessions |
 | :---: | :---: | :---: | :---: |
-| ![Five recordings and their sampling intervals, marks and gaps](docs/screens/recorder-overview-en-4.7.png) | ![A mark with nearby readings and updates](docs/screens/recorder-marks-en-4.7.png) | ![A two-minute timeline with one mark and three Android updates](docs/screens/recorder-around-en-4.7.png) | ![An eight-hour plan with 60-second intervals ready to review](docs/screens/recorder-repeat-en-4.7.png) |
+| ![The pinned recording appears first in a history of three](docs/screens/recorder-overview-en-4.8.png) | ![Three updates between two validated readings](docs/screens/recorder-review-en-4.8.png) | ![One mark and three updates with the cursor on the first, showing no visible network](docs/screens/recorder-jump-en-4.8.png) | ![Unvalidated periods and intervals to review appear separately](docs/screens/recorder-compare-en-4.8.png) |
 
-[Watch the replay](https://linw-dev.github.io/pixel-helper/media/history-en.mp4). These screens show Recorder 4.7 on an Android 16 emulator. [See how the upgrade kept five recordings](docs/validation.md#recorder-470).
+Recorder 4.8 opened recordings from 4.7 on an Android 16 emulator. Why did Android report no default network between two validated readings? [See the test results](docs/validation.md#recorder-480) · [Watch the 4.7 walkthrough](https://linw-dev.github.io/pixel-helper/media/history-en.mp4)
 
 <details>
 <summary>Earlier recordings, comparisons and Wi-Fi Calling examples</summary>
@@ -175,8 +177,8 @@ The build runs offline once the tools are installed. Pick the edition you need.
 
 | Command | Output | Signing key |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.7.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.7.0.apk` | `.signing/local-debug.p12` by default |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.8.0.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.8.0.apk` | `.signing/local-debug.p12` by default |
 
 Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the release recorder and the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 
@@ -192,7 +194,7 @@ Run `./compile.sh` or build the full app first. The shared tests use both networ
 
 [Contributing](CONTRIBUTING.md) maps the replay, diagnostics and privacy code to focused checks you can run without a phone.
 
-Recording starts after confirmation and can run for up to eight hours. Each installation keeps its latest eight sessions. The app takes no wake lock, so sleep can leave gaps. Refresh an open snapshot after recording stops. Network-only CSV files contain elapsed time, network type and Android validation state.
+Recording starts after confirmation and can run for up to eight hours. Each installation keeps up to eight sessions, including one optional pinned baseline. The app takes no wake lock, so sleep can leave gaps. Refresh an open snapshot after recording stops. Network-only CSV files contain elapsed time, network type and Android validation state.
 
 Open **Sampling details** to review the model, OS, settings, number of readings, last reading, longest interval and gaps. The preview leaves out network types, connection results, SIM details and clock times. A five-minute network session at five-second intervals targets **61 readings**, including both endpoints. One skipped reading can leave a ten-second interval. Only intervals longer than 12.5 seconds count as gaps at this setting. Rates cover the time up to the last reading, even if the session stopped early.
 
