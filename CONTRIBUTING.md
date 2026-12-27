@@ -29,6 +29,8 @@ For a selected range, check each original interval for gaps before clipping it. 
 
 [Changes between readings](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) record when the app received a network callback. In the archive, only scheduled rows use `ms`. Entries with `observed_ms` stay out of rates, gap detection and the three-column CSV. Keep the first and last scheduled readings unchanged even when the user stops after an update.
 
+In the [six-update example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review), only 08:01–08:02 and 08:03–08:04 qualify for review. Count a pair of validated readings once if it contains a strictly intervening `OFFLINE`, `WAITING`, `PORTAL` or `LOCAL` update. Exclude sampling gaps. The two example JSON files have identical scheduled readings and flag one and two intervals respectively. A CSV has no change log. [Watch the interval selection](https://linw-dev.github.io/pixel-helper/media/review-en.mp4) in the 24-second simulation.
+
 User marks use `marked_ms` and stay in the local archive. For network sessions with updates, `WatchLog.networkReplay()` writes a separate `pixel-helper-network-v1` JSON object with `interval_s`, `readings` (`ms`) and `updates` (`observed_ms`). Both arrays contain only elapsed times, network types and validation states. Exclude start times, marks and SIM data. Check [the one-minute example](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between) by selecting a purple tick.
 
 The [missing-minute example](https://linw-dev.github.io/pixel-helper/replay.html#compare) gives a quick check for changes to comparison math. Nine validated minutes out of nine known minutes can mean 90% to 100% over ten minutes. Android and the viewer should agree. When translating the recorder, change the two `watch.xml` resource files and display labels in `WatchText.kt` or `WatchLog.kt`. Keep stored values and CSV fields stable so older recordings still open.
@@ -48,6 +50,8 @@ When reporting a problem or opening a pull request, explain what you expected, w
 局部回放先按原始读数间隔判断空档，再计算与所选时段重叠的部分。上例第 12 到 17 秒中，前 3 秒已知，后 2 秒属于原来的 50 秒空档。如果整段都在两次正常读数之间，应说明估算所用的前一次读数。
 
 [网络变化补记](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)保存收到系统回调的相对时刻。历史文件用 `ms` 标记定时读数，用 `observed_ms` 标记补记。补记不参与占比、空档和三列 CSV，即使最后一次补记发生在末次定时读数之后也一样。
+
+[六条补记示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#review)中，只有 08:01–08:02 和 08:03–08:04 可复查。两端读数都已验证，严格介于两者之间的补记出现 `OFFLINE`、`WAITING`、`PORTAL` 或 `LOCAL` 即算一段。同一区间只计一次，排除采集空档。对比这两个示例 JSON，定时读数相同，可复查时段分别为 1 段和 2 段。CSV 不包含补记。 [看 24 秒模拟演示](https://linw-dev.github.io/pixel-helper/media/review-zh.mp4)。
 
 手动标记使用 `marked_ms`，仅留在本机历史内。含补记的网络记录可用 `WatchLog.networkReplay()` 导出 `pixel-helper-network-v1` 格式的 JSON。`interval_s` 是采样间隔，`readings` 和 `updates` 数组分别使用 `ms` 与 `observed_ms`，只保留相对时间、网络类型和验证状态。请勿加入开始时间、标记或 SIM 信息。可点[一分钟示例](https://linw-dev.github.io/pixel-helper/replay.html?lang=zh#between)里的紫色短线检查回放。
 
