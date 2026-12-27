@@ -26,7 +26,7 @@ Recorder installs alongside the full app. Each keeps its own history. Keep the f
 
 ## Start without root
 
-1. Open **Pixel Helper Recorder** and choose **Record network**. Keep **5 s** and **5 min**, then tap **Start recording**. You can leave the app.
+1. Open **Pixel Helper Recorder** and choose **Record network**. Keep **5 s** and **5 min**. **Mark now** works with these defaults. To also save network changes reported by Android, turn on **Log changes between readings** (off by default each time). Tap **Start recording**. You can leave the app.
 2. Tap **Mark now** when you notice a problem. If you allow notifications, you can mark a time without leaving the app you are using.
 3. Tap the completion notification or **View results → My marks**. Choose **Replay up to 1 min on each side** to check the timeline around your tap. [Watch the 24-second walkthrough](https://linw-dev.github.io/pixel-helper/media/history-en.mp4).
 4. Choose **[Repeat this plan](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en#repeat)** to reuse the interval and time limit. Adjust either before starting. The optional change log starts off each time. Open the second recording and choose **Compare sessions** to use the first as a baseline.
@@ -44,6 +44,8 @@ The recorder reads Android’s network state without sending probes or saving Wi
 Turn on **Log changes between readings** when starting a network recording. In the results, open **Network change log** to see each update alongside the surrounding scheduled readings. Android can delay or omit updates. The timestamps show when the app heard about a change and cannot establish the exact duration of an outage.
 
 This option starts off for each session and saves up to 1,000 updates. Scheduled counts, gaps, rates and CSV exports stay unchanged. The full TXT report includes updates.
+
+[See why six simulated updates flag two intervals for review](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#review) even though every scheduled reading passed validation.
 
 **On a computer**, use **Export session → Export replay JSON with updates** when the recording contains updates. Choose **Open CSV or JSON** in the [offline viewer](https://linw-dev.github.io/pixel-helper/replay.html?lang=en#between). Tap a purple tick to see an update next to its scheduled readings. JSON carries the interval and elapsed times, omitting the start time and your marks. Keep the file private.
 

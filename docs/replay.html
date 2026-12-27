@@ -103,6 +103,9 @@ fieldset output { display:block; margin-top:10px; color:var(--ink) }
 #walk-range { min-height:40px; font-size:14px; text-decoration:underline; text-underline-offset:4px }
 #walk-changes { margin-bottom:17px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
 #walk-changes h2 { font-size:16px }
+#update-review { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:12px; padding:10px 12px; background:var(--mint); border-radius:12px; font-size:14px }
+#update-review p { flex:1 1 320px }
+#update-review select,#review-jump { max-width:100%; min-height:40px }
 #update-rows { margin:10px 0 }
 .reading { display:grid; grid-template-columns:110px 100px 1fr 14px; gap:0 8px; min-height:42px; padding:6px 8px;
   border-top:1px solid var(--line); width:100%; text-align:left; font-size:14px; align-items:center }
@@ -297,10 +300,16 @@ dialog .actions { margin-bottom:18px }
       <h2 id="update-title"></h2>
       <select id="update-window" hidden></select>
     </div>
+    <div id="update-review" hidden>
+      <p id="review-note"></p>
+      <select id="review-range"></select>
+      <button class="link" id="review-jump" data-en="Replay this interval ↓">回看这段 ↓</button>
+    </div>
     <div id="update-rows"></div>
     <p id="update-gap"></p>
     <p class="note" data-en="Updates show when Android notified the app and can arrive late. They do not establish outage duration or change scheduled statistics.">补记标注应用收到系统通知的时刻。通知可能延迟，无法据此确定实际断网时长，不影响定时统计。</p>
     <button class="link" id="between-jump" data-en="Find 08:01:15 on the timeline ↓">在时间轴定位 08:01:15 ↓</button>
+    <a id="review-demo" href="#review" data-en="Try finding two intervals in six updates →">试试从 6 条补记中找出 2 段 →</a>
     <a id="example-json" download="pixel-helper-network-example.json" data-en="Download sample JSON">下载示例 JSON</a>
     <a id="enable-changes" target="_blank" rel="noopener noreferrer" data-en="Find the change log switch on Android ↗">在安卓上找到补记开关 ↗</a>
   </section>
@@ -421,7 +430,7 @@ dialog .actions { margin-bottom:18px }
     <div><p id="privacy"></p><p id="offline" hidden data-en="Ready offline. Only the viewer and examples are cached.">回放页和示例已可离线使用，不缓存你打开的文件。</p></div>
     <a id="recorder" href="https://linw-dev.github.io/pixel-helper/recorder.html" target="_blank" rel="noopener noreferrer" data-en="Get the Android recorder ↗">获取安卓采集版 ↗</a>
     <a id="guide" href="index.html" target="_blank" rel="noopener noreferrer" data-en="Full guide (中文) ↗">完整版图文指南 ↗</a>
-    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.7.0 · Report on GitHub ↗">回放页 4.7.0 · 在 GitHub 反馈 ↗</a>
+    <a href="https://github.com/linw-dev/pixel-helper/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer" data-en="Viewer 4.8.0 · Report on GitHub ↗">回放页 4.8.0 · 在 GitHub 反馈 ↗</a>
   </footer>
 </main>
 <dialog id="locate" aria-labelledby="locate-title">
@@ -578,6 +587,7 @@ const signalSample = $("signal-sample").textContent.trim();
 let demo = true, networkOnly, interval = 15, readings, duration, moments, events, cursor, eventTime, page;
 let summary, baseline, visibleTotals;
 let updates = [], updatePages = [], updatePage = 0;
+const reviewUpdates = new Map();
 const fiveMinutes = 300000;
 const dayMs = 86400000;
 let startClock = 0, sought = null;
@@ -1557,20 +1567,46 @@ function networkCaption(point) {
 function showUpdates() {
   const menu = $("update-window");
   menu.replaceChildren();
+  const ranges = $("review-range");
+  ranges.replaceChildren();
+  reviewUpdates.clear();
+  $("update-review").hidden = true;
   updatePages = [];
   $("update-rows").replaceChildren();
   $("walk-changes").hidden = !updates.length;
   if (!updates.length) return;
-  $("update-title").textContent = demo ? say("两次定时读数之间 · 模拟补记","Between two readings · Simulated changes")
+  const reviewDemo = demo && location.hash === "#review";
+  $("update-title").textContent = reviewDemo ? say("模拟补记 · 6 条","Simulated updates · 6")
+    : demo ? say("两次定时读数之间 · 模拟补记","Between two readings · Simulated changes")
     : say("网络变化补记 · ","Network change log · ")+updates.length+
       (updates.length === 1000 ? say("（已达上限）"," (limit reached)") : "");
-  $("between-jump").hidden = $("example-json").hidden = $("enable-changes").hidden = !demo;
+  $("between-jump").hidden = $("review-demo").hidden = !demo || reviewDemo;
+  $("example-json").hidden = $("enable-changes").hidden = !demo;
   for (const update of updates) {
     const index = atOrBefore(readings,"ms",update.ms);
+    const before = readings[index], after = readings[index+1];
+    // One target per pair of readings, even if its updates span several pages.
+    if (!reviewUpdates.has(index) && before.validated && after?.validated && continuous(after.ms-before.ms) &&
+        before.ms < update.ms && update.ms < after.ms && !["VALID","PENDING","BLOCKED"].includes(update.validation)) {
+      reviewUpdates.set(index,update);
+      ranges.add(new Option(preciseTime(before.ms)+" – "+preciseTime(after.ms),index));
+    }
     const last = updatePages.at(-1);
     if (!last || last.index !== index || last.entries.length === 6) updatePages.push({index,entries:[]});
     update.page = updatePages.length-1;
     updatePages.at(-1).entries.push(update);
+  }
+  const count = reviewUpdates.size;
+  if (count) {
+    $("update-review").hidden = false;
+    $("review-note").textContent = say(
+      "可复查 "+count+" 段 · 两端定时读数均已验证，中间收到未验证状态的补记。已排除采集空档。",
+      count+(count === 1 ? " interval" : " intervals")+" to review · Android reported an unvalidated state between two validated readings. Sampling gaps are excluded.");
+    const label = say("选择复查时段","Choose an interval to review");
+    ranges.setAttribute("aria-label",label);
+    const prompt = new Option(label,"");
+    prompt.disabled = true;
+    ranges.prepend(prompt);
   }
   menu.hidden = updatePages.length === 1;
   menu.setAttribute("aria-label",say("选择补记时段","Choose updates by time"));
@@ -1583,6 +1619,9 @@ function displayUpdates(i) {
   const rows = $("update-rows");
   rows.replaceChildren();
   const {index,entries} = updatePages[i];
+  const review = reviewUpdates.has(index);
+  $("review-range").value = review ? index : "";
+  $("review-jump").hidden = !review;
   const before = readings[index], after = readings[index+1];
   function row(point,update) {
     const item = element(point.ms <= duration ? "button" : "div");
@@ -1601,6 +1640,11 @@ function displayUpdates(i) {
     : !continuous(after.ms-before.ms) ? say("这段采集空档内的状态仍未知。","The sampling gap remains unknown.") : "";
 }
 $("update-window").onchange = e => displayUpdates(e.target.selectedIndex);
+$("review-range").onchange = e => displayUpdates(reviewUpdates.get(Number(e.target.value)).page);
+$("review-jump").onclick = () => {
+  const index = Number($("review-range").value);
+  goToTime(readings[index].ms,readings[index+1].ms,reviewUpdates.get(index).ms);
+};
 
 function filterEvents() {
   const kind = $("kind").value;
@@ -1752,6 +1796,10 @@ function render(center = cursor) {
         "At five-second intervals, skipping seven readings leaves a 40-second gap from 08:01:10 to 08:01:50. The 100% rate covers only the remaining 4 minutes and 20 seconds.")
       : say("61 次读数中，连续 7 次未见默认网络。系统验证通过了 4 分 25 秒，占 5 分钟的 88.3%。",
         "Of 61 readings, seven in a row showed no default network. Android validation covered 4 minutes and 25 seconds out of five minutes, or 88.3%.");
+  } else if (demo && location.hash === "#review") {
+    $("heading").textContent = say("验证率 100%，哪些补记值得复查？","100% validated. Which updates deserve a closer look?");
+    $("story").textContent = say("这段模拟记录每分钟采一次。08:02:50 的补记显示切到了已验证的移动网络。选择 08:03 至 08:04，点「回看这段」，看看为什么两条未验证补记只算一段。",
+      "This example samples once a minute. The 08:02:50 update shows a switch to validated mobile data. Select 08:03 to 08:04 and choose Replay this interval to see why two unvalidated updates count as one interval.");
   } else if (demo && location.hash === "#bursts") {
     $("heading").textContent = say("一次 45 秒，还是三次 20 秒？","One 45-second interruption or three lasting 20 seconds?");
     $("story").textContent = say("这段 30 分钟模拟记录中，最长一次未通过验证持续了 45 秒。点下方「回看最集中的 5 分钟」里的「未通过系统验证」，找出累计 60 秒的三次短暂中断。另有 90 秒采集空档。",
@@ -1871,8 +1919,8 @@ $("locate").querySelector("form").onsubmit = event => {
   const point = readings[atOrBefore(readings,"ms",target+999)];
   goToTime(point?.ms >= target ? point.ms : target);
 };
-function goToTime(target,end) {
-  sought = cursor = target;
+function goToTime(target,end,focus = target) {
+  sought = cursor = focus;
   viewSpan = end !== undefined ? end-target : canZoom() ? fiveMinutes : 0;
   render(end !== undefined ? (target+end)/2 : target);
   $("stamp").scrollIntoView({block:"center"});
@@ -2017,7 +2065,7 @@ function networkWalk(sampleAt, seconds = 600, step = 15) {
   }
   return readSession(rows.join("\n"));
 }
-// Recreate only the rounded transitions from the emulator example in validation.md.
+// The scheduled readings follow the rounded transitions in validation.md.
 function recorderExample(mode) {
   interval = mode === "minute" ? 60 : 5;
   updatePage = 0;
@@ -2028,6 +2076,11 @@ function recorderExample(mode) {
     return "Wi-Fi,VALID";
   },300,interval);
   if (mode === "minute") {
+    if (location.hash === "#review") updates.push(
+      networkPoint(170000,"移动网络","VALID"),
+      networkPoint(225000,"Wi-Fi","WAITING"),
+      networkPoint(227000,"Wi-Fi","PORTAL"),
+      networkPoint(230000,"Wi-Fi","VALID"));
     // Build the download here, where both arrays are known to be simulated.
     const example = {
       format:"pixel-helper-network-v1", interval_s:interval,
@@ -2105,9 +2158,9 @@ function reset() {
   $("periods").open = location.hash === "#patterns";
   cursor = network ? 45000 : 300000;
   const mode = walkMode();
-  if (mode) {
-    $("walk-options").querySelector('[value="'+mode+'"]').checked = true;
-    recorderExample(mode);
+  if (mode || location.hash === "#review") {
+    if (mode) $("walk-options").querySelector('[value="'+mode+'"]').checked = true;
+    recorderExample(mode || "minute");
   } else if (location.hash === "#bursts") {
     interval = 5;
     readings = networkWalk(t => {
