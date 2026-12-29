@@ -8,11 +8,23 @@ import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.URL
 
-/** NetProxy v8 /api/v1. Only the privileged child reads the listener and the bearer token. */
-internal class NetProxyApi private constructor(private val endpoint: String, private val token: String) {
+/** NetProxy v8 and v9 share /api/v1. Credentials stay in the privileged child. */
+internal class NetProxyApi private constructor(
+    private val endpoint: String,
+    private val token: String,
+    val singBoxDirectory: File,
+    override val lifecycleLog: File?
+) : NetProxyControl {
     class Failure(val status: NetProxyStatus, message: String = "") : Exception(message)
 
-    fun service() = request("service", "service.status")
+    override fun service() = request("service", "service.status")
+
+    override fun changeService(action: String): JSONObject {
+        require(lifecycleLog != null && (action == "start" || action == "stop"))
+        val result = request("service/$action", "service.$action", "POST")
+        require(result.getString("action") == action)
+        return result.getJSONObject("status")
+    }
     fun policies() = request("policy-groups", "policy.groups")
     fun apps() = request(APP_PATH, "config.read")
 
@@ -38,14 +50,18 @@ internal class NetProxyApi private constructor(private val endpoint: String, pri
             http.instanceFollowRedirects = false
             http.useCaches = false
             http.connectTimeout = 1500
-            http.readTimeout = if (body == null) 2500 else 20_000
+            http.readTimeout = when {
+                method == "GET" -> 2500
+                path == "service/start" -> 40_000
+                else -> 20_000
+            }
             http.requestMethod = method
             if (token.isNotEmpty()) http.setRequestProperty("Authorization", "Bearer $token")
-            if (body != null) {
-                val content = body.toString().toByteArray()
+            if (method != "GET") {
+                val content = body?.toString()?.toByteArray() ?: ByteArray(0)
                 http.doOutput = true
                 http.setFixedLengthStreamingMode(content.size)
-                http.setRequestProperty("Content-Type", "application/json")
+                if (body != null) http.setRequestProperty("Content-Type", "application/json")
                 http.outputStream.use { it.write(content) }
             }
             when (http.responseCode) {
@@ -71,12 +87,16 @@ internal class NetProxyApi private constructor(private val endpoint: String, pri
 
     companion object {
         private const val APP_PATH = "configs/inbound%2Fapp"
-        private val config = File("/data/adb/modules/netproxy/config/api.json")
-
-        fun connect(): NetProxyApi {
-            if (!config.isFile) throw Failure(NetProxyStatus.NO_CONFIG)
+        fun connect(adbRoot: File = File("/data/adb")): NetProxyApi {
+            // Select one layout for the entire operation, including DNS and inbound reads.
+            // Never retry with old credentials if a v9 configuration exists but is invalid.
+            val modern = File(adbRoot, "netproxy/config/netproxy.json")
+            val config = if (modern.exists()) modern else File(adbRoot, "modules/netproxy/config/api.json")
+            if (!config.exists()) throw Failure(NetProxyStatus.NO_CONFIG)
             try {
-                val json = JSONObject(config.readText())
+                require(config.isFile)
+                val document = JSONObject(config.readText())
+                val json = if (config == modern) document.getJSONObject("api") else document
                 val listener = json.getString("listen")
                 val local = when (listener.substringBeforeLast(':')) {
                     "127.0.0.1", "0.0.0.0" -> "127.0.0.1"
@@ -85,7 +105,10 @@ internal class NetProxyApi private constructor(private val endpoint: String, pri
                 }
                 val port = listener.substringAfterLast(':').toInt()
                 require(port in 1..65535)
-                return NetProxyApi("$local:$port", json.optString("secret"))
+                val secret = json.opt("secret") ?: ""
+                require(secret is String && secret.none { it.isISOControl() })
+                val log = if (config == modern) File(adbRoot, "netproxy/logs/service.log") else null
+                return NetProxyApi("$local:$port", secret, File(config.parentFile, "singbox"), log)
             } catch (_: Exception) {
                 throw Failure(NetProxyStatus.INVALID_CONFIG)
             }

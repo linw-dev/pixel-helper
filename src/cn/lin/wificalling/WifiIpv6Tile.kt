@@ -16,13 +16,12 @@ class WifiIpv6Tile : TileService() {
         val mode = WifiIpv6Service.mode(this)
         val known = reading.enabled.takeIf { mode != WifiIpv6Mode.SYSTEM }
         val label = getString(R.string.shortcut_ipv6)
-        val source = if (mode == WifiIpv6Mode.LINKED) "联动" else "手动"
         val detail = when {
             reading.checking -> "核对中"
             reading.paused -> "已暂停"
             mode == WifiIpv6Mode.SYSTEM -> "跟随系统"
-            known == null -> if (reading.warning) "待确认" else "$source · 等待网卡"
-            else -> (if (reading.warning) "联动异常" else source) + if (known) " · 已开" else " · 已关"
+            known == null -> if (reading.warning) "待确认" else "手动 · 等待网卡"
+            else -> (if (reading.warning) "待确认" else "手动") + if (known) " · 已开" else " · 已关"
         }
         qsTile?.apply {
             state = if (known == true) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE

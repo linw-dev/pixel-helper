@@ -16,18 +16,19 @@ private enum class Tool(
     val title: String, val shortTitle: String, val icon: Int, val keywords: String,
     val screen: Screen? = null
 ) {
-    WIFI("Wi-Fi IPv6", "IPv6", R.drawable.ic_wifi, "NetProxy 代理 联动 仅ipv4 手动 磁贴 下拉 快捷设置 WebRTC", Screen.IPV6),
+    WIFI("Wi-Fi IPv6", "IPv6", R.drawable.ic_wifi, "NetProxy 代理 仅ipv4 手动 磁贴 下拉 快捷设置 WebRTC", Screen.IPV6),
     CHECK("连接检查", "连接检查", R.drawable.ic_pulse, "自检 前后 对照 对比 状态 网络 SIM 代理 变化 排查", Screen.CHECK),
     NETWORK("网络详情", "网络详情", R.drawable.ic_network, "连接 DNS 私人DNS 解析 地址 路由 最近变化 VPN WebRTC MTU NAT64", Screen.NETWORK),
-    PROXY("NetProxy 检查", "代理检查", R.drawable.ic_shield, "代理 仅ipv4 出站模式 联动 root 状态 WebRTC Google"),
+    PROXY("NetProxy 检查", "代理检查", R.drawable.ic_shield, "代理 仅ipv4 出站模式 root 状态 WebRTC Google"),
     HEALTH("网络体检", "网络体检", R.drawable.ic_pulse, "Google DNS HTTPS WebRTC STUN 泄露 出口 IP 隐私 诊断 测试", Screen.HEALTH),
-    SCENES("网络场景", "场景", R.drawable.ic_clock, "NetProxy 自动 触发 WiFi 漫游 时段 手动 恢复 代理", Screen.SCENES),
+    SCENES("网络场景", "场景", R.drawable.ic_clock, "NetProxy 手动 预设 组合 模式 节点 代理", Screen.SCENES),
     WATCH("长期采集", "长期采集", R.drawable.ic_nav_cells, "网络采集 本机网络 默认网络 系统验证 网络切换 断网 热力图 覆盖 IMS 漫游 注册 时长 跨卡 ePDG 记录 时间轴 基站 频段 驻留 载波聚合 免Root 采集对比 CSV network recorder", Screen.WATCH),
     EXAMPLE("采集示例", "示例回放", R.drawable.ic_clock, "演示 体验 免授权 离线 免Root 回放 覆盖 IMS VoWiFi 网络示例 通话示例 demo replay examples", Screen.EXAMPLE),
     TRAFFIC("应用网络", "应用网络", R.drawable.ic_nav_apn, "App 流量 分应用 黑名单 白名单 绕过 代理 蜂窝 WiFi", Screen.TRAFFIC),
-    TAIL("Tailscale 出口", "Tailscale", R.drawable.ic_shield, "VPN 组网 出口节点 分流 局域网 exit node", Screen.TAIL),
+    TAIL("Tailscale", "Tailscale", R.drawable.ic_shield, "NetProxy VPN 组网 出口节点 分流 局域网 MagicDNS exit node", Screen.TAIL),
     DEVICE("设备维护", "设备维护", R.drawable.ic_settings, "OTA 升级 基带 兼容性 检查 Root 模块 状态 电池 充电 耗电 温度", Screen.DEVICE),
     CONTROLS("NetProxy 控制", "代理控制", R.drawable.ic_tune, "节点 策略组 模式 DNS 代理 仅IPv4 分组 选择 切换", Screen.PROXY),
+    VPN_FALLBACK("Google VPN 兜底", "VPN 兜底", R.drawable.ic_shield, "NetProxy 自动切换 断线 备用 代理 谷歌 VPN by Google", Screen.VPN_FALLBACK),
     JOURNAL("网络操作记录", "网络记录", R.drawable.ic_history, "恢复 撤销 代理 场景 变化 记录", Screen.JOURNAL),
     COMPARE_IP("核对 WebRTC 地址", "地址核对", R.drawable.ic_shield, "IPv6 归属 泄露 泄漏 候选 ICE 本地 匹配"),
     CALL("WLAN 通话", "通话", R.drawable.ic_phone, "VoWiFi IMS VoLTE Wi-Fi Calling WFC 名称 漫游 配置", Screen.CALLS),
@@ -53,7 +54,7 @@ private enum class Tool(
 
     val lookup by lazy { normalize("$title $shortTitle $keywords") }
     val section get() = when (this) {
-        WIFI, CHECK, NETWORK, COMPARE_IP, PROXY, CONTROLS, JOURNAL, HEALTH, SCENES, TRAFFIC, TAIL -> "网络与隐私"
+        WIFI, CHECK, NETWORK, COMPARE_IP, PROXY, CONTROLS, VPN_FALLBACK, JOURNAL, HEALTH, SCENES, TRAFFIC, TAIL -> "网络与隐私"
         CALL, NAME, DIAGNOSIS, APN, LOGS -> "通话与 SIM"
         CELL, BANDS, CHANNEL, SCAN, CALC, BAND_LOOKUP, PRESETS, WATCH, EXAMPLE -> "信号与无线电"
         BACKUP, HISTORY, KEEP, ACCESS, SUPPORT, FEEDBACK, WIDGET, SETTINGS, DEVICE -> "设备与配置"
@@ -232,7 +233,7 @@ private fun MainActivity.openFinder(withKeyboard: Boolean) {
             val detail = when (tool) {
                 Tool.NAME, Tool.DIAGNOSIS -> if (selected == null) "需连接 SIM" else "SIM ${selected.optInt("slot") + 1}"
                 Tool.CALC, Tool.BAND_LOOKUP, Tool.NETWORK, Tool.COMPARE_IP, Tool.PRESETS -> "无需授权"
-                Tool.WIFI -> "需直接 Root"
+                Tool.WIFI, Tool.VPN_FALLBACK -> "需直接 Root"
                 else -> ""
             }
             rows[tool] = listRow(results, tool.icon, toolLabel(tool), detail) { select(tool) }.apply {

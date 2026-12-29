@@ -1,7 +1,6 @@
 package cn.lin.wificalling
 
 import android.app.AlertDialog
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -63,7 +62,6 @@ internal fun MainActivity.renderWifiIpv6() {
         options[mode] = entry to selected
     }
     option(WifiIpv6Mode.SYSTEM, "跟随系统", "释放助手的控制，恢复同一网卡的原值")
-    option(WifiIpv6Mode.LINKED, "NetProxy 联动", "仅在「代理（仅 IPv4）」模式下关闭")
     option(WifiIpv6Mode.ON, "手动开启", "持续开启，不跟随代理模式")
     option(WifiIpv6Mode.OFF, "手动关闭", "持续关闭，不跟随代理模式")
     separator(controls)
@@ -71,14 +69,9 @@ internal fun MainActivity.renderWifiIpv6() {
     listRow(controls, R.drawable.ic_shield, "NetProxy 检查", "只读本机状态", this::showNetProxyCheck)
     page.addView(controls)
 
-    val fallback = card()
-    val protect = toggle(fallback, "联动异常时关闭 IPv6", service.protect(this))
-    val protectionSummary = paragraph(fallback, "")
-    page.addView(fallback)
-
     val tile = card()
     listRow(tile, R.drawable.ic_tune, "添加到快捷设置", "Wi-Fi IPv6", this::requestWifiTile)
-    paragraph(tile, "手动或联动期间，已读到网卡状态时点按磁贴即可确认切换。长按进入此页。")
+    paragraph(tile, "手动控制期间，已读到网卡状态时点按磁贴即可确认切换。长按进入此页。")
     listRow(tile, R.drawable.ic_overview, "添加桌面小组件", "网络与 IPv6", this::requestNetworkWidget)
     paragraph(tile, "显示控制方式和上次状态时间。点右侧检查连接，拉高后可使用更多工具。")
     page.addView(tile)
@@ -91,7 +84,7 @@ internal fun MainActivity.renderWifiIpv6() {
     page.addView(privacy)
     val behavior = card()
     heading(behavior, "后台运行")
-    paragraph(behavior, "手动和联动模式会在重启首次解锁后继续。Wi-Fi 连接变化时重新核对，联动约每 4 秒检查代理，手动约每 15 秒复查网卡。没有 wlan0 时跳过代理查询。网络切换时仍可能短暂暴露地址。")
+    paragraph(behavior, "手动设置会在重启首次解锁后继续生效。助手在 Wi-Fi 连接变化时核对网卡，并约每 15 秒复查一次。切换代理不会改变你的选择。")
     val notices = listRow(behavior, R.drawable.ic_info, "状态通知", "") { configureNotifications() }
     val noticeState = text("", 13, MUTED)
     notices.addView(noticeState, notices.childCount - 1)
@@ -106,20 +99,6 @@ internal fun MainActivity.renderWifiIpv6() {
         binding = false
         if (service.wifiEnabled != null && enabled != service.wifiEnabled && !busy)
             confirmWifiMode(if (enabled) WifiIpv6Mode.ON else WifiIpv6Mode.OFF)
-    }
-    protect.setOnCheckedChangeListener { _, enabled ->
-        if (binding) return@setOnCheckedChangeListener
-        binding = true
-        protect.isChecked = service.protect(this)
-        binding = false
-        val description = if (enabled)
-            "只要无法确认 NetProxy 状态，就关闭 Wi-Fi IPv6。即使本次还没有成功连接代理，也可能影响 Wi-Fi 通话或仅支持 IPv6 的网络。"
-        else "暂时无法读取时维持上次选择。持续至少 8 秒且连续 3 次无法确认后，助手会恢复网卡原值，可能再次出现公网 IPv6。"
-        AlertDialog.Builder(this).setTitle(if (enabled) "异常时关闭 IPv6？" else "恢复默认联动行为？")
-            .setMessage(description).setNegativeButton("取消", null).setPositiveButton("确认") { _, _ ->
-                service.setProtection(this, enabled)
-                bindWifi?.invoke()
-            }.show()
     }
     bindWifi = {
         binding = true
@@ -168,11 +147,6 @@ internal fun MainActivity.renderWifiIpv6() {
             entry.alpha = if (entry.isEnabled || chosen) 1f else .52f
             indicator.isChecked = chosen
         }
-        fallback.visibility = if (selected == WifiIpv6Mode.LINKED) View.VISIBLE else View.GONE
-        protect.isChecked = service.protect(this)
-        protect.isEnabled = canChange && verified
-        protectionSummary.text = if (protect.isChecked) "无法确认代理状态时也关闭 IPv6。明确停止代理或切到其他模式后恢复原值。"
-            else "短暂重载时保持上次状态。连续 3 次读取失败且持续至少 8 秒后，暂停联动并恢复网卡原值。"
         noticeState.text = if (WifiNotifications.enabled(this)) "已允许" else "未允许"
         binding = false
     }
@@ -203,22 +177,15 @@ internal fun MainActivity.confirmWifiMode(mode: WifiIpv6Mode) {
     val action = when (mode) {
         WifiIpv6Mode.ON -> "手动开启"
         WifiIpv6Mode.OFF -> "手动关闭"
-        WifiIpv6Mode.LINKED -> "开启联动"
         WifiIpv6Mode.SYSTEM -> "跟随系统"
     }
     val explanation = when (mode) {
         WifiIpv6Mode.ON, WifiIpv6Mode.OFF -> {
-            val stop = if (current == WifiIpv6Mode.LINKED) "这会退出 NetProxy 联动。" else ""
             val impact = if (mode == WifiIpv6Mode.ON) "浏览器可能再次通过 WebRTC 获取 Wi-Fi 公网 IPv6 地址。"
                 else "可能中断 Wi-Fi 通话，或使仅支持 IPv6 的网络无法连接。"
-            stop + "切换代理、重连 Wi-Fi 或重启解锁后仍保持手动选择，直到你重新开启联动或选择跟随系统。\n\n" + impact
+            "切换代理、重连 Wi-Fi 或重启解锁后仍保持手动选择，直到你更改设置或选择跟随系统。\n\n" + impact
         }
-        WifiIpv6Mode.LINKED -> {
-            val failure = if (WifiIpv6Service.protect(this)) "无法确认代理状态时也关闭 IPv6。"
-                else "连续 3 次读取失败且持续至少 8 秒后恢复原值。"
-            "结束手动保持。NetProxy 处于「代理（仅 IPv4）」时关闭 IPv6，明确停止或切换模式后恢复原值。$failure\n\n可能中断 Wi-Fi 通话或仅支持 IPv6 的连接。"
-        }
-        WifiIpv6Mode.SYSTEM -> "结束手动保持或联动，停止后台控制。助手会尝试恢复接管前同一网卡的原值。若原先已关闭，IPv6 将维持关闭。"
+        WifiIpv6Mode.SYSTEM -> "结束手动保持，停止后台控制。助手会尝试恢复接管前同一网卡的原值。若原先已关闭，IPv6 将维持关闭。"
     }
     AlertDialog.Builder(this).setTitle("$action · Wi-Fi IPv6")
         .setMessage("$explanation\n\n仅作用于 wlan0，影响该 Wi-Fi 上的所有应用。")

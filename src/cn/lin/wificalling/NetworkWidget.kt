@@ -48,7 +48,6 @@ class NetworkWidget : AppWidgetProvider() {
             val state = WifiIpv6Service.reading
             val short = when (mode) {
                 WifiIpv6Mode.SYSTEM -> "系统"
-                WifiIpv6Mode.LINKED -> "联动"
                 WifiIpv6Mode.ON, WifiIpv6Mode.OFF -> "手动"
             }
             val detail = when {

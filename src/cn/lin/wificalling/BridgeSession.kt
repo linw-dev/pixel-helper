@@ -67,6 +67,18 @@ internal class BridgeSession private constructor(builder: ProcessBuilder) : Clos
             return BridgeSession(ProcessBuilder("su", "0", "-c", command))
         }
 
+        fun netProxyControl(apkPath: String): BridgeSession {
+            val command = "CLASSPATH=${RootRunner.quote(apkPath)} exec /system/bin/app_process " +
+                "/system/bin cn.lin.wificalling.NetProxyLifecycle"
+            return BridgeSession(ProcessBuilder("su", "0", "-c", command))
+        }
+
+        fun googleVpn(apkPath: String): BridgeSession {
+            val command = "CLASSPATH=${RootRunner.quote(apkPath)} exec /system/bin/app_process " +
+                "/system/bin cn.lin.wificalling.GoogleVpnBridge"
+            return BridgeSession(ProcessBuilder("su", "0", "-c", command))
+        }
+
         fun wifi(apkPath: String): BridgeSession {
             val command = "CLASSPATH=${RootRunner.quote(apkPath)} exec /system/bin/app_process " +
                 "/system/bin cn.lin.wificalling.WifiIpv6Bridge"

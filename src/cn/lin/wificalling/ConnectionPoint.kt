@@ -133,7 +133,6 @@ private val LinkFacts.dnsCount get() = "v4 × $dns4 / v6 × $dns6"
 
 internal val WifiIpv6Mode.label get() = when (this) {
     WifiIpv6Mode.SYSTEM -> "跟随系统"
-    WifiIpv6Mode.LINKED -> "NetProxy 联动"
     WifiIpv6Mode.ON -> "手动保持开启"
     WifiIpv6Mode.OFF -> "手动保持关闭"
 }

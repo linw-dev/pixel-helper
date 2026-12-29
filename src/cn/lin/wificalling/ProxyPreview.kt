@@ -30,7 +30,9 @@ internal fun MainActivity.previewProxyChange(change: JSONObject, undo: Boolean =
     val body = column()
     heading(body, title)
     paragraph(body, detail, INK)
-    when (kind) {
+    if (!app && change.optLong("core", -1) == 0L) {
+        paragraph(body, "仅保存${if (kind == "mode") "基础模式" else "策略组默认成员"}，下次启动代理时生效。")
+    } else when (kind) {
         "mode" -> paragraph(body, "修改 NetProxy 保存的基础模式，Wi-Fi 策略可能继续覆盖它。")
         "group" -> paragraph(body, "切换运行中策略组的成员，使用这个组的连接可能断开。")
         "policy", "list" -> {
@@ -61,25 +63,21 @@ internal fun MainActivity.previewProxyChange(change: JSONObject, undo: Boolean =
             })
         }
     }
-    val wifi = WifiIpv6Service.mode(this)
-    paragraph(body, if (wifi == WifiIpv6Mode.LINKED)
-        "已开启 IPv6 联动，切换后会按实际出站模式核对网卡。"
-    else "保留 Wi-Fi IPv6 的「${wifi.label}」设置。")
-    if (SceneService.running) paragraph(body, "手动修改将暂停本次自动场景。", WARN)
+    paragraph(body, "保留 Wi-Fi IPv6 的「${WifiIpv6Service.mode(this).label}」设置。")
     paragraph(body, "将先检查通话状态并保存撤销记录。需要直接 Root。", WARN)
     addButton(body, if (undo) "确认撤销" else "确认应用", true) {
-        SceneService.pause()
         runTask("核对当前选择并应用…", {
             RootRunner(this).bridge("check-no-call")
             applyProxyChange(change, title, detail)
         }, { result ->
             if (app) appPolicy = result else proxyState = result
-            if (WifiIpv6Service.mode(this) == WifiIpv6Mode.LINKED) WifiIpv6Service.refresh(this)
-            val different = kind == "mode" && result.optString("active") != change.getString("after")
+            val stopped = result.optString("status") == "STOPPED"
+            val different = !stopped && kind == "mode" && result.optString("active") != change.getString("after")
             val lost = result.optBoolean("responseLost")
             val message = when {
                 different -> "基础模式已保存，实际出站为 ${result.optString("active", "未知")}，请核对网络策略。"
                 lost -> "目标值已读回，接口响应异常，请核对实际使用情况。"
+                stopped -> "$title 已保存，代理仍处于停止状态。"
                 else -> "$title 已读回，可在网络操作记录中撤销。"
             }
             message(message, different || lost)

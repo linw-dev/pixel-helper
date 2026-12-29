@@ -12,30 +12,18 @@ public final class WifiIpv6PolicyTest {
         equal(NetProxyStatus.OTHER, WifiIpv6Bridge.proxyStatus(api.put("outbound_mode", "Proxy")));
         equal(NetProxyStatus.STOPPED, WifiIpv6Bridge.proxyStatus(api.put("state", "stopped")));
 
-        equal(ProxyState.IPV4_ONLY, NetProxyStatus.IPV4_ONLY.getPolicy());
-        equal(ProxyState.OTHER, NetProxyStatus.OTHER.getPolicy());
-        equal(ProxyState.STOPPED, NetProxyStatus.STOPPED.getPolicy());
-        for (NetProxyStatus status : new NetProxyStatus[]{NetProxyStatus.RELOADING, NetProxyStatus.UNKNOWN_MODE,
-                NetProxyStatus.NO_CONFIG, NetProxyStatus.DENIED, NetProxyStatus.INVALID_CONFIG,
-                NetProxyStatus.UNREACHABLE, NetProxyStatus.INVALID_REPLY}) equal(ProxyState.UNAVAILABLE, status.getPolicy());
-
-        WifiIpv6Policy controls = new WifiIpv6Policy();
-        for (ProxyState state : ProxyState.values()) {
-            equal(true, controls.decide(WifiIpv6Mode.ON, state, true, 0).getEnabled());
-            equal(false, controls.decide(WifiIpv6Mode.OFF, state, false, 0).getEnabled());
-        }
-        equal(null, controls.decide(WifiIpv6Mode.SYSTEM, null, true, 0).getEnabled());
-        WifiIpv6Mode link = WifiIpv6Mode.LINKED;
-        equal(false, controls.decide(link, ProxyState.IPV4_ONLY, false, 0).getEnabled());
-        equal(false, controls.decide(link, ProxyState.UNAVAILABLE, false, 100).getEnabled());
-        equal(false, controls.decide(link, ProxyState.UNAVAILABLE, false, 120).getEnabled());
-        equal(false, controls.decide(link, ProxyState.UNAVAILABLE, false, 160).getEnabled());
-        equal(false, controls.decide(link, ProxyState.UNAVAILABLE, false, 4100).getEnabled());
-        equal(null, controls.decide(link, ProxyState.UNAVAILABLE, false, 8100).getEnabled());
-        equal(null, controls.decide(link, ProxyState.OTHER, true, 0).getEnabled());
-        equal(false, controls.decide(link, ProxyState.UNAVAILABLE, true, 0).getEnabled());
-        equal(null, controls.decide(link, ProxyState.STOPPED, true, 0).getEnabled());
-        System.out.println("Wi-Fi IPv6 policy: manual persistence, NetProxy reload, timeout and confirmed stop passed");
+        WifiIpv6Mode.Companion modes = WifiIpv6Mode.Companion;
+        equal(WifiIpv6Mode.SYSTEM, modes.restored(true, null));
+        equal(WifiIpv6Mode.SYSTEM, modes.restored(true, false));
+        equal(WifiIpv6Mode.SYSTEM, modes.restored(false, null));
+        equal(WifiIpv6Mode.ON, modes.restored(false, true));
+        equal(WifiIpv6Mode.OFF, modes.restored(false, false));
+        equal(null, modes.recorded("LINKED"));
+        equal(null, modes.recorded("LINKED_GUARD"));
+        equal(null, modes.recorded("SYSTEM").getEnabled());
+        equal(true, modes.recorded("ON").getEnabled());
+        equal(false, modes.recorded("OFF").getEnabled());
+        System.out.println("Wi-Fi IPv6: manual preferences, retired commands and read-only proxy status passed");
     }
 
     private static void equal(Object expected, Object actual) {

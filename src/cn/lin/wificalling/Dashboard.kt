@@ -22,22 +22,15 @@ internal fun MainActivity.renderHome() {
     page.addView(hero.view)
     addWifiSummary()
     val capture = WatchService.current
-    val scenes = SceneService.running
     var live: TextView? = null
-    if (capture != null || scenes) {
+    if (capture != null) {
         val running = card()
-        if (capture != null) {
-            toolSectionHeader(running, getString(R.string.watch_recording, watchText.label(capture)), getString(R.string.watch_view)) { open(Screen.WATCH) }
-            live = paragraph(running, WatchService.summary(this), GREEN)
-        }
-        if (scenes) {
-            toolSectionHeader(running, "自动场景已开启", "管理") { open(Screen.SCENES) }
-            paragraph(running, SceneService.description, GREEN)
-        }
+        toolSectionHeader(running, getString(R.string.watch_recording, watchText.label(capture)), getString(R.string.watch_view)) { open(Screen.WATCH) }
+        live = paragraph(running, WatchService.summary(this), GREEN)
         page.addView(running)
     }
     bindWatch = {
-        if (capture != WatchService.current || scenes != SceneService.running) render()
+        if (capture != WatchService.current) render()
         else live?.setIfChanged(WatchService.summary(this))
     }
     renderShortcuts()
@@ -65,7 +58,7 @@ internal fun MainActivity.renderLockedPage() {
     paragraph(tools, description)
     if (tab.isRadio || tab == Screen.CELLS)
         listRow(tools, R.drawable.ic_calculator, "频点查询", "无需授权") { open(Screen.CALCULATOR) }
-    if (tab == Screen.CALLS) listRow(tools, R.drawable.ic_wifi, "Wi-Fi IPv6", "NetProxy 联动") { open(Screen.IPV6) }
+    if (tab == Screen.CALLS) listRow(tools, R.drawable.ic_wifi, "Wi-Fi IPv6", "手动控制") { open(Screen.IPV6) }
     listRow(tools, R.drawable.ic_network, "网络详情", "无需授权") { open(Screen.NETWORK) }
     page.addView(tools)
 }
@@ -258,9 +251,10 @@ internal fun MainActivity.renderSettings() {
     heading(net, "网络与隐私")
     listRow(net, R.drawable.ic_pulse, "网络体检", "Google、DNS 与 WebRTC") { open(Screen.HEALTH) }
     listRow(net, R.drawable.ic_tune, "NetProxy 控制", "节点与模式") { open(Screen.PROXY) }
+    listRow(net, R.drawable.ic_shield, "Google VPN 兜底", "自动切换") { open(Screen.VPN_FALLBACK) }
     listRow(net, R.drawable.ic_wifi, "Wi-Fi IPv6", WifiIpv6Service.mode(this).label) { open(Screen.IPV6) }
-    listRow(net, R.drawable.ic_clock, "网络场景", if (SceneService.running) "运行中" else "自动与手动") { open(Screen.SCENES) }
-    listRow(net, R.drawable.ic_shield, "Tailscale 出口", "VPN 与节点") { open(Screen.TAIL) }
+    listRow(net, R.drawable.ic_clock, "网络场景", "手动应用") { open(Screen.SCENES) }
+    listRow(net, R.drawable.ic_shield, "Tailscale", "组网与出口") { open(Screen.TAIL) }
     listRow(net, R.drawable.ic_nav_apn, "应用网络", "流量与名单") { open(Screen.TRAFFIC) }
     listRow(net, R.drawable.ic_history, "网络操作记录", "核对与撤销") { open(Screen.JOURNAL) }
     page.addView(net)

@@ -144,6 +144,8 @@ class MainActivity : PixelActivity() {
     internal var appPolicy: JSONObject? = null
     internal var connectionMark: ConnectionPoint? = null
     internal var bindNetwork: ((NetworkStatus) -> Unit)? = null
+    internal var bindFallback: (() -> Unit)? = null
+    private val fallbackListener: () -> Unit = { bindFallback?.invoke() }
     internal var bindWifi: (() -> Unit)? = null
     private val wifiListener: () -> Unit = { bindWifi?.invoke() }
     internal val channelQuery by lazy { ChannelQuery() }
@@ -166,8 +168,9 @@ class MainActivity : PixelActivity() {
 
     private fun shortcut(intent: Intent): Screen? = when (intent.action) {
         OPEN_IPV6, WifiIpv6Tile.REQUEST_SWITCH, android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES -> Screen.IPV6
+        VpnFallbackService.OPEN -> Screen.VPN_FALLBACK
         WatchService.OPEN -> Screen.WATCH
-        SceneService.OPEN -> Screen.SCENES
+        "cn.lin.wificalling.OPEN_SCENES" -> Screen.SCENES
         NetworkWidget.HOME -> Screen.HOME
         NetworkWidget.CALLS -> Screen.CALLS
         NetworkWidget.CHECK -> Screen.CHECK
@@ -328,6 +331,7 @@ class MainActivity : PixelActivity() {
         bindWatch = null
         bindServices = null
         bindWifi = null
+        bindFallback = null
         bindNetwork = null
         page.removeAllViews()
 
@@ -371,6 +375,7 @@ class MainActivity : PixelActivity() {
             }
             tab == Screen.TAIL -> renderTail()
             tab == Screen.DEVICE -> renderDevice()
+            tab == Screen.VPN_FALLBACK -> renderVpnFallback()
             tab == Screen.PROXY -> renderProxy()
             tab == Screen.JOURNAL -> renderJournal()
             tab == Screen.IPV6 -> renderWifiIpv6()
@@ -858,6 +863,7 @@ class MainActivity : PixelActivity() {
             }
             Screen.CHECK -> bindServices?.invoke()
             Screen.IPV6 -> bindWifi?.invoke()
+            Screen.VPN_FALLBACK -> bindFallback?.invoke()
             Screen.CALCULATOR, Screen.NETWORK, Screen.HEALTH, Screen.PROXY, Screen.JOURNAL,
             Screen.SCENES, Screen.TRAFFIC, Screen.TAIL, Screen.DEVICE -> Unit
             else -> render()
@@ -1006,17 +1012,16 @@ class MainActivity : PixelActivity() {
     override fun onResume() {
         super.onResume()
         network.start()
+        VpnFallbackService.listeners.add(fallbackListener)
+        VpnFallbackService.resume(this)
+        bindFallback?.invoke()
         WifiIpv6Service.listeners.add(wifiListener)
         WifiIpv6Service.resume(this)
         bindWifi?.invoke()
         foreground = true
         WatchService.updates = { if (foreground && !busy) bindWatch?.invoke() }
         if (resumedBefore && !busy) bindWatch?.invoke()
-        SceneService.changed = {
-            if (foreground && tab in listOf(Screen.SCENES, Screen.HOME) && detailPanel == null && !busy) render()
-        }
-        if (resumedBefore && (tab == Screen.SCENES || tab == Screen.TRAFFIC ||
-                tab == Screen.HOME && SceneService.running) && detailPanel == null && !busy) render()
+        if (resumedBefore && tab == Screen.TRAFFIC && detailPanel == null && !busy) render()
         resumedBefore = true
         scheduleCellPoll()
         if (diagnosisPending) {
@@ -1035,10 +1040,10 @@ class MainActivity : PixelActivity() {
             render()
         }
         network.stop()
+        VpnFallbackService.listeners.remove(fallbackListener)
         WifiIpv6Service.listeners.remove(wifiListener)
         foreground = false
         WatchService.updates = null
-        SceneService.changed = null
         if (tab == Screen.CELLS) stopCellSession()
         super.onPause()
     }

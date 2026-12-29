@@ -22,12 +22,23 @@ private fun MainActivity.tailIntent(action: String): Intent? {
 
 internal fun MainActivity.renderTail() {
     val installed = runCatching { packageManager.getPackageInfo(TAIL, PackageManager.PackageInfoFlags.of(0)) }.getOrNull()
-    val top = card(0)
+    val manager = "com.fanjv.netproxy"
+    val showManager = packageManager.getLaunchIntentForPackage(manager) != null
+    if (showManager) {
+        val mesh = card(0)
+        toolSectionHeader(mesh, "NetProxy 内置组网", "打开 NetProxy") { launchClient(manager) }
+        paragraph(mesh, "访问同一 Tailscale 网络的电脑或 NAS，普通网站仍按原规则分流。")
+        listRow(mesh, R.drawable.ic_info, "如何连接", "NetProxy 9.2 及以上") {
+            showHelp("在 NetProxy 中组网", "打开「设置 → 高级配置 → Tailscale」，启用组网并启动服务，按提示用浏览器单独登录。\n\n建议使用 Rule 模式，确保访问内网的应用由 NetProxy 接管。访问远端局域网还需接收已获批的子网路由。\n\n如果手机上的 Tailscale VPN 已连接，建议先断开，以免路由冲突。")
+        }
+        page.addView(mesh)
+    }
+    val top = if (showManager) card() else card(0)
     if (installed == null) {
-        heading(top, "未找到 Tailscale")
+        heading(top, "未安装 Tailscale 客户端")
         paragraph(top, "安装并登录官方客户端后，可请求连接 VPN 和切换出口节点。")
     } else {
-        toolSectionHeader(top, "Tailscale · ${installed.versionName}", "打开应用") { launchClient(TAIL) }
+        toolSectionHeader(top, "Tailscale 客户端", "打开应用") { launchClient(TAIL) }
     }
     val status = bold("", 21)
     top.addView(status, fill(3, 5))
@@ -63,7 +74,7 @@ internal fun MainActivity.renderTail() {
 
 private fun MainActivity.tailExits() {
     val card = card()
-    heading(card, "使用出口节点")
+    heading(card, "通过客户端使用出口节点")
     if (tailIntent(EXIT) == null) {
         paragraph(card, "当前客户端没有提供可用的出口切换入口。请直接打开 Tailscale 选择。", WARN)
         page.addView(card)
@@ -115,12 +126,10 @@ private fun MainActivity.confirmTail(action: String, node: String = "", lan: Boo
         append("请求交给 Tailscale 处理。此操作可能改变默认路由、DNS 和现有连接。")
         if (action == CONNECT) append("首次授权请在 Tailscale 中完成，其他 VPN 可能断开。")
         if (action == EXIT && node.isEmpty()) append("同时取消允许本地局域网的出口选项。")
-        if (SceneService.running) append("助手将暂停自动场景。")
         append("\n\nNetProxy 仍按自己的设置运行。切换后请打开 Tailscale 确认结果。")
     }
     AlertDialog.Builder(this).setTitle(label).setMessage(message).setNegativeButton("取消", null)
         .setPositiveButton("发送请求") { _, _ ->
-            SceneService.pause()
             try {
                 sendBroadcast(intent)
                 if (node.isNotEmpty()) {

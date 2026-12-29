@@ -12,29 +12,39 @@ internal object ProxySnapshot {
         !address.containsMatchIn(value)
 
     fun extract(service: JSONObject, policy: JSONObject?): JSONObject {
-        val id = service.optLong("core_started_at_millis")
+        val stopped = service.optString("state") == "stopped"
+        val id = service.optLong("core_started_at_millis", -1)
+        val backend = if (stopped) "configured_backend" else "active_backend"
         val result = JSONObject().put("status", WifiIpv6Bridge.proxyStatus(service).name)
             .put("core", id).put("uptime", service.optLong("uptime_seconds"))
-            .put("backend", (service.opt("active_backend") as? String)?.takeIf { it == "tun" || it == "ebpf" })
+            .put("backend", (service.opt(backend) as? String)?.takeIf { it == "tun" || it == "ebpf" })
         fun mode(key: String) = (service.opt(key) as? String)?.takeIf { it != "unknown" && label(it) }
-        result.put("active", mode("outbound_mode")).put("saved", mode("configured_outbound_mode"))
+        if (!stopped) result.put("active", mode("outbound_mode"))
+        result.put("saved", mode("configured_outbound_mode"))
         val modes = service.optJSONArray("available_outbound_modes")?.strings().orEmpty().filter(::label)
         result.put("modes", JSONArray(modes))
-        if (id <= 0 || policy == null || !policy.optBoolean("live") || policy.optLong("core_started_at_millis") != id)
-            return result
+        if (policy == null || policy.optLong("core_started_at_millis", -1) != id) return result
+        // Stopped cores expose configured defaults, not live selections. Require explicit support.
+        if (stopped) {
+            if (id != 0L || policy.opt("live") != false || policy.opt("can_select_offline") != true) return result
+        } else if (service.optString("state") != "ready" || id <= 0 || !policy.optBoolean("live")) return result
         val groups = JSONArray()
         for (source in policy.getJSONArray("groups").objects()) {
+            if (stopped && source.optString("type") != "selector") continue
             val group = source.optString("tag")
             if (!label(group)) continue
             val items = JSONArray()
             for (item in source.getJSONArray("items").objects()) {
                 val tag = item.optString("tag")
-                if (!label(tag)) continue
+                if (!label(tag) || (stopped && (item.opt("type") as? String).isNullOrBlank())) continue
                 val name = item.optString("display_name").takeIf(::label)
                 items.put(JSONObject().put("tag", tag).put("name", name).put("delay", item.optInt("url_test_delay")))
             }
-            groups.put(JSONObject().put("tag", group).put("selectable", source.optBoolean("selectable"))
-                .put("selected", source.optString("selected").takeIf(::label)).put("items", items))
+            val selected = source.optString(if (stopped) "configured_default" else "selected").takeIf(::label)
+            val selectable = if (stopped) items.objects().any { it.optString("tag") == selected }
+                else source.optBoolean("selectable")
+            groups.put(JSONObject().put("tag", group).put("selectable", selectable)
+                .put("selected", selected).put("items", items))
         }
         return result.put("groups", groups)
     }
@@ -42,8 +52,10 @@ internal object ProxySnapshot {
     fun confirm(snapshot: JSONObject, operation: JSONObject) {
         val before = operation.getString("before")
         val after = operation.getString("after")
-        require(before != after && snapshot.getLong("core") > 0 && snapshot.getLong("core") == operation.getLong("core"))
-        require(snapshot.getString("status") in setOf("IPV4_ONLY", "OTHER"))
+        val core = snapshot.getLong("core")
+        require(before != after && core == operation.getLong("core"))
+        require(if (core == 0L) snapshot.getString("status") == "STOPPED"
+            else core > 0 && snapshot.getString("status") in setOf("IPV4_ONLY", "OTHER"))
         when (operation.getString("kind")) {
             "mode" -> {
                 val available = snapshot.getJSONArray("modes").strings()

@@ -31,13 +31,14 @@ internal enum class Screen(val title: String) {
     CHECK("连接检查"),
     PRESETS("预设管理"),
     PROXY("NetProxy 控制"),
+    VPN_FALLBACK("Google VPN 兜底"),
     JOURNAL("网络操作记录"),
     HEALTH("网络体检"),
     SCENES("网络场景"),
     WATCH("长期采集"),
     EXAMPLE("采集示例"),
     TRAFFIC("应用网络"),
-    TAIL("Tailscale 出口"),
+    TAIL("Tailscale"),
     DEVICE("设备维护");
 
     val showsCalls get() = this == HOME || this == CALLS || this == CHECK

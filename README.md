@@ -18,7 +18,7 @@ When a video stalls or a call cuts out, tap **Mark now**. Replay the Wi-Fi, mobi
 | Edition | What you can do |
 | --- | --- |
 | [Recorder APK](https://linw-dev.github.io/pixel-helper/recorder.html?lang=en) · English and Chinese | Record, compare and export network changes. No internet, location or phone permission. No root or SIM required. |
-| [Full app](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, and run advanced tools. Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
+| [Full app 4.8.1](#build) · build from source | Use the same recorder, check each SIM’s Wi-Fi Calling switch and IMS registration, or set up [Google VPN fallback](#google-vpn-fallback). Most advanced screens are in Chinese. [Access requirements vary](#device-support). |
 
 **Updating Recorder from GitHub?** Finish your recording, then install the new APK over the existing version to keep history. You can pin an older recording as a baseline. [See the upgrade test](docs/validation.md#recorder-480). For future releases, choose **Watch → Custom → Releases** on GitHub or follow the [Atom feed](https://github.com/linw-dev/pixel-helper/releases.atom).
 
@@ -145,7 +145,19 @@ The first two screens show five-minute emulator tests with different periods off
 - **Wi-Fi Calling (VoWiFi).** With two active SIMs, open **SIM 与通话 → 双卡通话差异** on the home screen. This read-only view compares nine fields from the last refresh, including registration, voice availability and roaming preferences. Unknown values stay separate. IMS paths are compared only when both SIMs are registered and both paths are known. The [diagnostic report](src/cn/lin/wificalling/WfcDiagnosis.kt) separates current observations from earlier gateway and call errors.
 - **Signal history.** Compare two samples at the same spot or record up to eight hours. The [timeline](src/cn/lin/wificalling/WatchLog.kt) separates unknown time from outages. Jump to the longest loss of IMS registration, filter events or zoom in on five minutes around the cursor. Channels outside the reported band’s known downlink range stay visible and are excluded from time spent on that band.
 - **Network privacy.** Inspect local WebRTC candidates, then choose whether to run external DNS, HTTPS and STUN probes. Compare the results before and after switching networks.
-- **Configuration and recovery.** Preview Wi-Fi Calling settings, review APN changes, control Wi-Fi IPv6 and set up NetProxy rules. Review saved values before restoring them.
+- **Configuration and recovery.** Preview Wi-Fi Calling settings, review APN changes, control Wi-Fi IPv6 manually and apply saved NetProxy modes and policy groups. Review saved values before restoring them.
+
+**Upgrading to 4.8.1?** Saved network scenes now run manually. Wi-Fi IPv6 keeps your manual setting. If it used to follow NetProxy, it returns to system control. NetProxy 8 and 9 both support manual configuration.
+
+### Google VPN fallback
+
+This option starts off. It requires direct root, VPN by Google on a Pixel and NetProxy 9 with the eBPF backend. Save a working proxy mode such as Rule, then open **设置 → 网络与隐私 → Google VPN 兜底** in the full app.
+
+- On a validated network the helper waits 15 seconds without a VPN, or 60 seconds of Google VPN retrying without a tunnel, before starting NetProxy. **Pausing Google VPN counts as a disconnect. Traffic may go directly during the delay.**
+- Once Google VPN has been connected and validated for 10 seconds, the helper checks that the running NetProxy instance is the one it started before stopping it. It waits during calls, when another VPN is active or when the network state is unclear.
+- Pause fallback from the notification or settings to keep the current connection. Manually starting, stopping or replacing NetProxy also pauses fallback. Stopping NetProxy also stops its built-in Tailscale connection.
+
+Standby was checked on a Pixel with Google VPN connected. The [switching tests](tests/VpnFallbackPolicyTest.java) use simulated network transitions. A live VPN outage and recovery have yet to be tested.
 
 ## Device support
 
@@ -155,7 +167,7 @@ Recorder uses its own package, `io.github.linw_dev.pixelhelper.recorder`. The fu
 | --- | --- |
 | Record default network changes and Android validation | Android 13+. No root, Shizuku, SIM or location access required. |
 | Read per-SIM status and cell data | Root or Shizuku 13+. Shell access has system restrictions. |
-| Record IMS and radio sessions, manage Wi-Fi IPv6 or run NetProxy rules | Direct root. The coverage grid and named Wi-Fi rules also require precise location. |
+| Record IMS and radio sessions, manage Wi-Fi IPv6 or apply NetProxy settings | Direct root. The coverage grid also requires precise location. |
 | Edit carrier settings | Direct root or root-backed Shizuku. Your carrier must support and provision the service. |
 | Change Android scan ranges | Pixel 9 Pro (`caiman`) only, subject to system support. |
 | Write modem bands or channels **(experimental)** | Root privileges, Pixel 9 Pro and baseband `g5400c-260604-260807-B-16035863`. LTE edits also require SKU `GR83Y`. |
@@ -179,8 +191,8 @@ The build runs offline once the tools are installed. Pick the edition you need.
 
 | Command | Output | Signing key |
 | --- | --- | --- |
-| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.8.0.apk` | `.signing/recorder-local.p12` |
-| `./build.sh` | `build/pixel-helper-4.8.0.apk` | `.signing/local-debug.p12` by default |
+| `./build.sh recorder` | `build/recorder/pixel-helper-recorder-4.8.1.apk` | `.signing/recorder-local.p12` |
+| `./build.sh` | `build/pixel-helper-4.8.1.apk` | `.signing/local-debug.p12` by default |
 
 Both commands create a local key if needed and verify the signed APK. Local Recorder builds use the package suffix `.local` and have their own history. They can coexist with the release recorder and the full app. Keep your keys private and reuse them for updates. Finish any calls and stop recordings before updating. A different signature cannot update an existing installation. See [how the two builds are separated](CONTRIBUTING.md#android-editions).
 

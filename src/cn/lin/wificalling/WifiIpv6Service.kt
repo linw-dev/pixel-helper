@@ -33,7 +33,6 @@ class WifiIpv6Service : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var session: BridgeSession? = null // Worker only. Preserve the same interface baseline across switches.
     private var active: WifiIpv6Mode? = null
-    private var guard = false
     private var generation = 0
     private var stopping = false
     private var inFlight = false
@@ -62,9 +61,8 @@ class WifiIpv6Service : Service() {
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
-        val changed = requested != active || guard != protect(this)
+        val changed = requested != active
         active = requested
-        guard = protect(this)
         generation = startId
         if (changed || intent?.action == REFRESH) {
             val message = if (requested == WifiIpv6Mode.SYSTEM) "正在恢复网卡原值…" else "正在核对 Wi-Fi IPv6…"
@@ -90,13 +88,12 @@ class WifiIpv6Service : Service() {
             return
         }
         val startId = generation
-        val command = if (requested == WifiIpv6Mode.LINKED && guard) "LINKED_GUARD" else requested.name
         inFlight = true
         pendingSync = false
         worker.execute {
             val result = try {
                 val pipe = session ?: BridgeSession.wifi(applicationInfo.sourceDir).also { session = it }
-                val response = pipe.request(command, 20)
+                val response = pipe.request(requested.name, 20)
                 if (requested == WifiIpv6Mode.SYSTEM) closeSession()
                 Reading(response.getString("reason"), response.opt("enabled") as? Boolean, response.optBoolean("warning"))
             } catch (_: Exception) {
@@ -123,7 +120,7 @@ class WifiIpv6Service : Service() {
                 if (result != reading) publish(result)
                 val delay = when {
                     pendingSync -> 200L
-                    requested == WifiIpv6Mode.LINKED || result.warning -> 4_000L
+                    result.warning -> 4_000L
                     else -> 15_000L
                 }
                 main.removeCallbacks(poll)
@@ -176,16 +173,14 @@ class WifiIpv6Service : Service() {
 
         fun mode(context: Context): WifiIpv6Mode {
             val settings = prefs(context)
-            if (settings.getBoolean("enabled", false)) return WifiIpv6Mode.LINKED
-            if (!settings.contains("manual")) return WifiIpv6Mode.SYSTEM
-            return if (settings.getBoolean("manual", false)) WifiIpv6Mode.ON else WifiIpv6Mode.OFF
-        }
-
-        fun protect(context: Context) = prefs(context).getBoolean("protectOnUnknown", false)
-
-        fun setProtection(context: Context, enabled: Boolean) {
-            prefs(context).edit().putBoolean("protectOnUnknown", enabled).apply()
-            if (mode(context) == WifiIpv6Mode.LINKED) refresh(context)
+            val linked = settings.getBoolean("enabled", false)
+            val manual = if (settings.contains("manual")) settings.getBoolean("manual", false) else null
+            if (settings.contains("enabled") || settings.contains("protectOnUnknown")) {
+                val edit = settings.edit().remove("enabled").remove("protectOnUnknown")
+                if (linked) edit.remove("manual")
+                edit.apply()
+            }
+            return WifiIpv6Mode.restored(linked, manual)
         }
 
         fun systemReading(context: Context, enabled: Boolean?, failed: Boolean = false) {
@@ -219,7 +214,7 @@ class WifiIpv6Service : Service() {
         }
 
         fun setMode(context: Context, requested: WifiIpv6Mode) {
-            val edit = prefs(context).edit().putBoolean("enabled", requested == WifiIpv6Mode.LINKED)
+            val edit = prefs(context).edit().remove("enabled").remove("protectOnUnknown")
             if (requested == WifiIpv6Mode.ON || requested == WifiIpv6Mode.OFF)
                 edit.putBoolean("manual", requested == WifiIpv6Mode.ON)
             else edit.remove("manual")

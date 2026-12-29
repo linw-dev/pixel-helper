@@ -100,7 +100,7 @@ internal fun MainActivity.renderHealth() {
     heading(tools, "继续排查")
     listRow(tools, R.drawable.ic_tune, "NetProxy 控制", "模式、节点与 DNS") { open(Screen.PROXY) }
     listRow(tools, R.drawable.ic_nav_apn, "应用网络", "核对分应用名单") { open(Screen.TRAFFIC) }
-    listRow(tools, R.drawable.ic_wifi, "Wi-Fi IPv6", "联动与手动") { open(Screen.IPV6) }
+    listRow(tools, R.drawable.ic_wifi, "Wi-Fi IPv6", "手动控制") { open(Screen.IPV6) }
     listRow(tools, R.drawable.ic_shield, "核对浏览器候选", "粘贴 IPv6", this::showAddressCheck)
     listRow(tools, R.drawable.ic_network, "连接前后对比", "离线检查") { open(Screen.CHECK) }
     page.addView(tools)

@@ -7,7 +7,6 @@ import java.io.File
 
 /** One operation per child. The request is sent on stdin, never in the shell command. */
 object ProxyBridge {
-    private val directory = File("/data/adb/modules/netproxy/config/singbox")
     private fun stale() = JSONObject().put("skipped", true).put("problem", "上次读取后配置、节点或服务已变化，请重新读取。")
 
     @JvmStatic fun main(args: Array<String>) {
@@ -32,11 +31,18 @@ object ProxyBridge {
 
     private fun overview(api: NetProxyApi): JSONObject {
         val service = api.service()
-        val policies = if (service.optString("state") == "ready") runCatching { api.policies() }.getOrNull() else null
+        val stopped = service.optString("state") == "stopped"
+        val policies = if (stopped || service.optString("state") == "ready")
+            runCatching { api.policies() }.getOrNull() else null
         val value = ProxySnapshot.extract(service, policies)
         val dns = runCatching {
-            ProxySnapshot.dns(JSONObject(File(directory, "config.json").readText()),
-                JSONObject(File(directory, "inbound.json").readText()), value.optString("active"), value.optString("backend"))
+            val directory = api.singBoxDirectory
+            val mode = value.optString(if (stopped) "saved" else "active")
+            val config = JSONObject(File(directory, "config.json").readText())
+            val endpoints = config.optJSONArray("endpoints")?.objects().orEmpty()
+            value.put("tailnetConfigured", endpoints.any { it.optString("type") == "tailscale" })
+            ProxySnapshot.dns(config, JSONObject(File(directory, "inbound.json").readText()),
+                mode, value.optString("backend"))
         }.getOrNull()
         return WifiIpv6Bridge.withFlag(value.put("dns", dns))
     }

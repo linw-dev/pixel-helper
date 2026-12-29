@@ -15,9 +15,10 @@ internal fun MainActivity.launchClient(id: String) {
 internal fun MainActivity.renderProxy() {
     val top = card(0)
     val data = proxyState
+    val stopped = data?.optString("status") == "STOPPED"
     toolSectionHeader(top, "NetProxy", "打开应用") { launchClient("com.fanjv.netproxy") }
     if (data == null) {
-        paragraph(top, "通过直接 Root 读取本机的实际出站、策略组和 DNS 设置。节点名称只在手机上显示。")
+        paragraph(top, "通过直接 Root 读取模式、策略组和 DNS。代理停止时可编辑已保存的配置。节点名称只在手机上显示。")
         addButton(top, "读取当前状态", true, this::readProxy)
     } else {
         val status = NetProxyStatus.valueOf(data.getString("status"))
@@ -25,9 +26,13 @@ internal fun MainActivity.renderProxy() {
         val ready = status == NetProxyStatus.OTHER || status == NetProxyStatus.IPV4_ONLY
         val saved = data.optString("saved")
         val modes = data.getJSONArray("modes").strings()
-        top.addView(bold(if (ready) live else status.label, 24, if (ready) GREEN else WARN), fill(top = 3))
-        paragraph(top, "读取于 ${displayTime(data.getLong("at"))}  ·  ${data.optString("backend", "后端未知")}  ·  运行 ${data.optLong("uptime") / 60} 分钟")
-        if (ready && saved in modes && modes.size > 1) {
+        val tone = when { ready -> GREEN; stopped -> INK; else -> WARN }
+        top.addView(bold(if (ready) live else status.label, 24, tone), fill(top = 3))
+        val age = if (ready) "  ·  运行 ${data.optLong("uptime") / 60} 分钟" else ""
+        paragraph(top, "读取于 ${displayTime(data.getLong("at"))}  ·  ${data.optString("backend", "后端未知")}$age")
+        if (stopped) paragraph(top, "以下为已保存的设置。修改后下次启动代理时生效。")
+        val core = data.getLong("core")
+        if (((ready && core > 0) || (stopped && core == 0L)) && saved in modes && modes.size > 1) {
             clickableRow(top, "基础模式", saved) {
                 chooseProxyLabel("基础模式", modes.map { it to it }, saved) {
                     previewProxyChange(JSONObject().put("kind", "mode").put("core", data.getLong("core"))
@@ -47,7 +52,7 @@ internal fun MainActivity.renderProxy() {
             val flag = when (ipv6) { true -> "开" ; false -> "关" ; null -> "未知" }
             clickableRow(wifi, "Wi-Fi IPv6", "${mode.label} · $flag") { open(Screen.IPV6) }
             if (status == NetProxyStatus.IPV4_ONLY && ipv6 == true)
-                paragraph(wifi, "仅 IPv4 出站下网卡仍开启 IPv6，请检查联动或手动设置。", WARN)
+                paragraph(wifi, "仅 IPv4 出站下网卡仍开启 IPv6，请核对手动设置。", WARN)
         }
         bindWifi?.invoke()
         addButton(top, "刷新本机状态", false, this::readProxy)
@@ -56,8 +61,9 @@ internal fun MainActivity.renderProxy() {
     if (data != null) {
         val list = data.optJSONArray("groups")?.objects().orEmpty()
         val body = card()
-        heading(body, "策略组")
-        if (list.isEmpty()) paragraph(body, "未取得运行中的策略组，请确认服务已就绪后刷新。")
+        heading(body, if (stopped) "默认策略组成员" else "策略组")
+        if (list.isEmpty()) paragraph(body, if (stopped) "没有可离线配置的策略组。"
+            else "未取得运行中的策略组，请确认服务已就绪后刷新。")
         for (group in list) {
             val tag = group.getString("tag")
             val selected = group.optString("selected")
@@ -77,18 +83,24 @@ internal fun MainActivity.renderProxy() {
                 }
             } else value(body, tag, selectedName ?: selected.ifBlank { "未返回" })
         }
-        if (list.isNotEmpty()) paragraph(body, "点可选组切换成员。延迟来自 NetProxy 上次测速，可能已过期。")
+        if (!stopped && list.isNotEmpty()) paragraph(body, "点可选组切换成员。延迟来自 NetProxy 上次测速，可能已过期。")
         page.addView(body)
         page.addView(proxyDnsCard(data.optJSONObject("dns")))
     }
     val related = card()
-    listRow(related, R.drawable.ic_shield, "Tailscale 出口", "VPN 与节点") { open(Screen.TAIL) }
+    listRow(related, R.drawable.ic_shield, "Google VPN 兜底", "自动切换") { open(Screen.VPN_FALLBACK) }
+    val tail = when (data?.opt("tailnetConfigured")) {
+        true -> "已有组网配置"
+        false -> "未配置内置组网"
+        else -> "组网与出口"
+    }
+    listRow(related, R.drawable.ic_shield, "Tailscale", tail) { open(Screen.TAIL) }
     listRow(related, R.drawable.ic_nav_apn, "应用网络", "流量与名单") { open(Screen.TRAFFIC) }
-    listRow(related, R.drawable.ic_clock, "网络场景", "按条件切换") { open(Screen.SCENES) }
+    listRow(related, R.drawable.ic_clock, "网络场景", "手动应用") { open(Screen.SCENES) }
     listRow(related, R.drawable.ic_network, "网络体检", "DNS 与 WebRTC") { open(Screen.HEALTH) }
     listRow(related, R.drawable.ic_pulse, "对比切换前后", "单次检查", this::showNetProxyCheck)
     listRow(related, R.drawable.ic_history, "网络操作记录", "核对与撤销") { open(Screen.JOURNAL) }
-    listRow(related, R.drawable.ic_wifi, "Wi-Fi IPv6", "联动与手动") { open(Screen.IPV6) }
+    listRow(related, R.drawable.ic_wifi, "Wi-Fi IPv6", "手动控制") { open(Screen.IPV6) }
     page.addView(related)
 }
 

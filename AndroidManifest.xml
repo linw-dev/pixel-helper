@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cn.lin.wificalling.kotlin"
-    android:versionCode="40800"
-    android:versionName="4.8.0">
+    android:versionCode="40801"
+    android:versionName="4.8.1">
 
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -55,15 +55,15 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Bounded default network, IMS and radio observations requested and stopped by the device owner" />
         </service>
-        <service android:name="cn.lin.wificalling.SceneService"
-            android:foregroundServiceType="specialUse|location" android:exported="false">
+        <service android:name="cn.lin.wificalling.VpnFallbackService"
+            android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Apply user-selected network scenes while an explicitly started session is active" />
+                android:value="Monitor Google VPN connectivity and manage the user-enabled NetProxy fallback" />
         </service>
         <service android:name="cn.lin.wificalling.WifiIpv6Service"
             android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Maintain the Wi-Fi IPv6 setting selected by the user or follow their NetProxy mode" />
+                android:value="Maintain the Wi-Fi IPv6 setting selected by the user" />
         </service>
         <service android:name="cn.lin.wificalling.WifiIpv6Tile"
             android:icon="@drawable/ic_wifi" android:label="@string/shortcut_ipv6"

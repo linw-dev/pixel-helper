@@ -12,6 +12,7 @@ class BootConfigReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             schedule(context)
             WifiIpv6Service.resume(context)
+            VpnFallbackService.resume(context, intent.action == Intent.ACTION_BOOT_COMPLETED)
         }
     }
 

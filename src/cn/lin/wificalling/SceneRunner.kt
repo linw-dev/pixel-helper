@@ -3,13 +3,8 @@ package cn.lin.wificalling
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.net.wifi.WifiManager
-import android.telephony.TelephonyManager
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.LocalTime
 
 internal object Scenes {
     private fun prefs(context: Context) = context.getSharedPreferences("network-scenes", Context.MODE_PRIVATE)
@@ -24,30 +19,6 @@ internal object Scenes {
     fun canLocate(context: Context) =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    @Suppress("DEPRECATION")
-    fun ssid(context: Context): String? {
-        if (!canLocate(context)) return null
-        val raw = runCatching { context.applicationContext.getSystemService(WifiManager::class.java)
-            .connectionInfo.ssid }.getOrNull() ?: return null
-        return raw.removeSurrounding("\"").takeIf { it.isNotBlank() && it != "<unknown ssid>" }
-    }
-
-    fun observe(context: Context, rules: List<SceneRule>): SceneContext? {
-        val cm = context.getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return null
-        val transport = when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
-            else -> "other"
-        }
-        val ssid = if (transport == "wifi" && rules.any { it.ssid.isNotEmpty() }) ssid(context) ?: return null else null
-        val roaming = if (rules.any { it.roaming })
-            runCatching { context.getSystemService(TelephonyManager::class.java).isNetworkRoaming }.getOrNull() ?: return null
-        else null
-        return SceneContext(transport, ssid, roaming, LocalTime.now().toSecondOfDay() / 60)
-    }
-
     fun verify(current: JSONObject, changes: List<ProxyDelta>) {
         check(changes.all { delta ->
             runCatching { ProxySnapshot.confirm(current, delta.command(current.getLong("core"))) }.isSuccess
@@ -55,20 +26,21 @@ internal object Scenes {
     }
 
     /** On failure, reverse only fields still holding the value this run applied. */
-    fun run(context: Context, title: String, source: JSONObject, changes: List<ProxyDelta>,
-            checkCondition: () -> Unit = {}): JSONObject {
+    fun run(context: Context, title: String, source: JSONObject, changes: List<ProxyDelta>): JSONObject {
         if (changes.isEmpty()) return source
         verify(source, changes)
         RootRunner(context).bridge("check-no-call")
         val applied = mutableListOf<ProxyDelta>()
+        // Stopped groups edit the saved default. Running groups edit the current selection.
+        val stopped = source.getLong("core") == 0L
         var current = source
         try {
             for (delta in changes) {
-                checkCondition()
                 val command = delta.command(current.getLong("core"))
                 current = context.applyProxyChange(command, "$title · ${delta.title}", delta.detail)
                 applied += delta
             }
+            if (applied.any { it.group.isNotEmpty() }) check((current.getLong("core") == 0L) == stopped)
             check(applied.all { current.selections()[it.group] == it.after })
             return current
         } catch (failure: Exception) {
@@ -76,6 +48,7 @@ internal object Scenes {
             val restored = runCatching {
                 current = context.proxyRequest(JSONObject().put("kind", "read"))
                 for (delta in applied.asReversed()) {
+                    if (delta.group.isNotEmpty()) check((current.getLong("core") == 0L) == stopped)
                     val reverse = delta.reversed()
                     val command = reverse.command(current.getLong("core"))
                     ProxySnapshot.confirm(current, command)

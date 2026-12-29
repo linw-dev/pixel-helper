@@ -44,7 +44,7 @@ internal fun MainActivity.renderNetwork() {
     val system = card()
     listRow(system, R.drawable.ic_pulse, "连接检查", "切换前后对比") { open(Screen.CHECK) }
     listRow(system, R.drawable.ic_pulse, "网络体检", "Google、DNS 与 ICE") { open(Screen.HEALTH) }
-    listRow(system, R.drawable.ic_shield, "Tailscale 出口", "VPN 与节点") { open(Screen.TAIL) }
+    listRow(system, R.drawable.ic_shield, "Tailscale", "组网与出口") { open(Screen.TAIL) }
     listRow(system, R.drawable.ic_nav_apn, "应用网络", "流量与策略") { open(Screen.TRAFFIC) }
     listRow(system, R.drawable.ic_wifi, "系统 Wi-Fi 设置", "") { openSystem(Settings.ACTION_WIFI_SETTINGS) }
     listRow(system, R.drawable.ic_settings, "网络和互联网", "系统设置") { openSystem(Settings.ACTION_WIRELESS_SETTINGS) }

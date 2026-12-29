@@ -90,7 +90,7 @@ private fun MainActivity.previewPrivateImport(items: PrivateArchive.Contents) {
     val drafts = items.drafts.filterNot { it.key in oldDrafts }
     val scenes = items.scenes.filterNot { it.name in oldScenes }
     val body = column()
-    paragraph(body, "跳过本机同名项目。导入只增加草稿和场景，不改变当前网络，也不会启动任何自动场景。")
+    paragraph(body, "跳过本机同名项目。导入只增加草稿和场景，不改变当前网络，场景需手动应用。")
     val includeDrafts = if (drafts.isNotEmpty()) toggle(body, "新增 ${drafts.size} 条预设", true) else null
     presetRows(body, drafts) { rows, entry -> paragraph(rows, "${entry.name}  ·  ${entry.kind}") }
     val includeScenes = if (scenes.isNotEmpty()) toggle(body, "新增 ${scenes.size} 个场景", true) else null

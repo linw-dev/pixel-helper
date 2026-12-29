@@ -45,9 +45,8 @@ class WifiIpv6Control(private val flag: File, private val ifindex: File) {
 }
 
 /** Only these coarse results are allowed out of the local API client. */
-enum class NetProxyStatus(val policy: ProxyState = ProxyState.UNAVAILABLE) {
-    IPV4_ONLY(ProxyState.IPV4_ONLY), OTHER(ProxyState.OTHER), STOPPED(ProxyState.STOPPED),
-    RELOADING, UNKNOWN_MODE, NO_CONFIG, INVALID_CONFIG, UNREACHABLE, DENIED, INVALID_REPLY
+enum class NetProxyStatus {
+    IPV4_ONLY, OTHER, STOPPED, RELOADING, UNKNOWN_MODE, NO_CONFIG, INVALID_CONFIG, UNREACHABLE, DENIED, INVALID_REPLY
 }
 
 /** Runs under su. Neither NetProxy credentials nor network addresses cross the pipe. */
@@ -96,7 +95,6 @@ object WifiIpv6Bridge {
         }
         val wifi = WifiIpv6Control(File(FLAG), File("/sys/class/net/wlan0/ifindex"))
         val input = System.`in`.bufferedReader()
-        val policy = WifiIpv6Policy()
         fun report(reason: String, enabled: Boolean?, warning: Boolean = false) {
             println(JSONObject().put("reason", reason).put("enabled", enabled).put("warning", warning))
             System.out.flush()
@@ -104,22 +102,9 @@ object WifiIpv6Bridge {
         try {
             while (true) {
                 val command = input.readLine() ?: break
-                if (command == WifiIpv6Mode.SYSTEM.name) break
-                val protect = command == "LINKED_GUARD"
-                val mode = if (protect) WifiIpv6Mode.LINKED else WifiIpv6Mode.valueOf(command)
-                // No interface to control. Keep watching for its return without polling NetProxy.
-                if (mode == WifiIpv6Mode.LINKED && !wifi.available()) {
-                    report("NetProxy 联动", null)
-                    continue
-                }
-                val proxy = if (mode != WifiIpv6Mode.LINKED) null else try {
-                    currentMode().policy
-                } catch (_: Exception) {
-                    ProxyState.UNAVAILABLE
-                }
-                val decision = policy.decide(mode, proxy, protect, android.os.SystemClock.elapsedRealtime())
+                val target = WifiIpv6Mode.recorded(command)?.enabled ?: break
                 try {
-                    report(decision.reason, wifi.apply(decision.enabled), decision.uncertain)
+                    report("手动保持", wifi.apply(target))
                 } catch (_: Exception) {
                     report("无法读回网卡设置，请检查 Root 权限", null, true)
                 }

@@ -44,6 +44,7 @@ internal fun Context.applyProxyChange(command: JSONObject, title: String, detail
         undo.remove("revision")
     } else {
         undo.put("after", command.getString("before")).put("before", command.getString("after"))
+        if (kind == "group") undo.put("offline", command.getLong("core") == 0L)
         undo.remove("core")
     }
     val id = NetworkJournal.add(this, title, detail, undo, pending = true)
@@ -54,6 +55,7 @@ internal fun Context.applyProxyChange(command: JSONObject, title: String, detail
     val note = when {
         !result.optBoolean("verified") -> "请重新核对"
         result.optBoolean("responseLost") -> "响应异常，目标值已读回"
+        result.optString("status") == "STOPPED" -> "已保存，代理未启动"
         command.optString("kind") == "mode" && result.optString("active") != command.getString("after") ->
             "已保存，实际模式不同"
         else -> "已读回"
@@ -79,7 +81,10 @@ internal fun MainActivity.renderJournal() {
     page.addView(top)
     for (event in events) {
         val body = card()
-        val undo = event.optJSONObject("undo")
+        val undo = event.optJSONObject("undo")?.takeIf {
+            it.optString("kind") != "wifi" || (WifiIpv6Mode.recorded(it.optString("before")) != null &&
+                WifiIpv6Mode.recorded(it.optString("after")) != null)
+        }
         val pending = event.optBoolean("pending")
         body.addView(text(displayTime(event.getLong("at"), true), 12, MUTED))
         if (undo == null) heading(body, event.getString("title"))
@@ -98,7 +103,7 @@ private fun MainActivity.previewUndo(undo: JSONObject) {
             showError("当前控制方式与记录不同，已保留现状。")
             return
         }
-        confirmWifiMode(WifiIpv6Mode.valueOf(undo.getString("after")))
+        confirmWifiMode(WifiIpv6Mode.recorded(undo.optString("after")) ?: return)
         return
     }
     val app = isAppChange(kind)
@@ -116,6 +121,10 @@ private fun MainActivity.previewUndo(undo: JSONObject) {
             check(current.getString("mode") == undo.getString("mode") && changed) { "当前应用设置与记录不同，已保留现状。" }
             undo.put("revision", current.getString("revision"))
         } else {
+            // Older journal entries always referred to a running core.
+            if (kind == "group") check(undo.optBoolean("offline") == (current.getLong("core") == 0L)) {
+                "代理运行状态已变化，无法在运行时选择与离线默认值之间撤销。"
+            }
             undo.put("core", current.getLong("core"))
             check(runCatching { ProxySnapshot.confirm(current, undo) }.isSuccess) { "当前模式或节点与记录不同，已保留现状。" }
         }

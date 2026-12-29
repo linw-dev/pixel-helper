@@ -5,7 +5,7 @@ internal fun MainActivity.showNetProxyCheck() {
     val body = column()
     heading(body, "核对出站模式与 Wi-Fi IPv6")
     paragraph(body, "通过直接 Root 读取一次本机 NetProxy 服务状态和 wlan0 开关，再与 Android 提供的地址类型对照。")
-    paragraph(body, "不会开启联动、切换节点或修改网卡。只连接本机管理接口，不访问外部网站。")
+    paragraph(body, "不会切换节点或修改网卡。只连接本机管理接口，不访问外部网站。")
     addButton(body, "通过直接 Root 检查", true, this::inspectProxy)
     listRow(body, R.drawable.ic_tune, "NetProxy 控制", "模式与策略组") { open(Screen.PROXY) }
     showPanel("NetProxy 检查", body)
@@ -37,10 +37,11 @@ internal val NetProxyStatus.label get() = when (this) {
     NetProxyStatus.INVALID_REPLY -> "未识别服务响应"
 }
 
-private fun NetProxyStatus.advice(mode: WifiIpv6Mode, flag: Boolean?, guarded: Boolean): String {
+private fun NetProxyStatus.advice(mode: WifiIpv6Mode, flag: Boolean?): String {
     val proxy = when (this) {
-        NetProxyStatus.IPV4_ONLY -> "当前出站符合联动关闭 IPv6 的条件。"
-        NetProxyStatus.OTHER, NetProxyStatus.STOPPED -> "当前出站不要求关闭 IPv6，联动会释放助手的修改。"
+        NetProxyStatus.IPV4_ONLY -> if (flag == true) "当前出站仅使用 IPv4，Wi-Fi IPv6 仍开启，可在网卡页面手动关闭。" else "当前出站仅使用 IPv4。"
+        NetProxyStatus.OTHER -> "当前出站使用其他代理模式。"
+        NetProxyStatus.STOPPED -> "代理已停止。"
         NetProxyStatus.RELOADING -> "启动、重载或停止期间可能暂时读不到模式。请等几秒再检查。"
         NetProxyStatus.UNKNOWN_MODE, NetProxyStatus.INVALID_REPLY -> "请核对 NetProxy 服务版本与当前配置，确认已选出站模式。"
         NetProxyStatus.NO_CONFIG, NetProxyStatus.INVALID_CONFIG -> "请确认已安装并启用 NetProxy 模块，本机管理接口配置可用。"
@@ -50,12 +51,6 @@ private fun NetProxyStatus.advice(mode: WifiIpv6Mode, flag: Boolean?, guarded: B
     val control = when (mode) {
         WifiIpv6Mode.SYSTEM -> "目前由系统管理，助手不会随代理切换。"
         WifiIpv6Mode.ON, WifiIpv6Mode.OFF -> "手动模式优先，切换代理后仍保持你的选择。"
-        WifiIpv6Mode.LINKED -> when {
-            policy == ProxyState.UNAVAILABLE && guarded -> "已设置在无法确认代理状态时关闭 Wi-Fi IPv6。"
-            policy == ProxyState.UNAVAILABLE -> "连续失败 3 次且持续至少 8 秒后，联动会尝试恢复网卡原值。"
-            this == NetProxyStatus.IPV4_ONLY && flag == true -> "网卡还开着 IPv6。请等待一次联动检查，若仍不一致，请查看后台控制状态。"
-            else -> ""
-        }
     }
     return proxy + control
 }
@@ -64,7 +59,7 @@ internal fun MainActivity.showProxyResult(status: NetProxyStatus, flag: Boolean?
     val mode = WifiIpv6Service.mode(this)
     val state = network.state
     val paused = WifiIpv6Service.reading.paused && mode != WifiIpv6Mode.SYSTEM
-    val attention = failed || paused || status.policy == ProxyState.UNAVAILABLE ||
+    val attention = failed || paused || status !in setOf(NetProxyStatus.IPV4_ONLY, NetProxyStatus.OTHER, NetProxyStatus.STOPPED) ||
         (status == NetProxyStatus.IPV4_ONLY && flag == true)
     val point = connectionPoint(status, flag)
     val old = connectionMark
@@ -79,7 +74,7 @@ internal fun MainActivity.showProxyResult(status: NetProxyStatus, flag: Boolean?
         else -> "关闭"
     }
     value(body, "wlan0 IPv6", flagLabel)
-    paragraph(body, status.advice(mode, flag, WifiIpv6Service.protect(this)), if (attention) WARN else INK)
+    paragraph(body, status.advice(mode, flag), if (attention) WARN else INK)
     if (paused) paragraph(body, "当前后台控制已暂停，请到 Wi-Fi IPv6 页重新连接。", WARN)
     separator(body)
     heading(body, "Android 可见的 IPv6")
